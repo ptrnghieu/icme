@@ -96,7 +96,7 @@ def restore(kout, pattern="desc_*.jsonl"):
 def snapshot(kout, name):
     tmp = os.path.join(kout, name + ".tmp")
     with tarfile.open(tmp, "w") as t:
-        for p in sorted(glob.glob(f"{kout}/*.jsonl") + glob.glob(f"{kout}/*.md") + glob.glob(f"{kout}/log_*.txt")):
+        for p in sorted(glob.glob(f"{kout}/*.jsonl") + glob.glob(f"{kout}/*.json") + glob.glob(f"{kout}/*.md") + glob.glob(f"{kout}/log_*.txt")):
             t.add(p, arcname=os.path.basename(p))
     os.replace(tmp, os.path.join(kout, name))
 
