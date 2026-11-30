@@ -10,8 +10,9 @@ Map: p14_prior_aggregators.load_norm_map(MultiMER/track2/build_ensemble_v16.py);
 emotion-wheel vocabulary (208 of 211); every other string is left as is (dropped by the metric if out of vocabulary). As in O1, the
 map is applied to every sample label before decoding.
 
-Report (descriptive): for every (S, X, W, U) cell at N = 16 that the main run scored with O0, the O2 score and O2 - O0 with a 95%
-paired-bootstrap CI (2,000 draws, seed 7: the same draws as t3_score.py).
+Report (descriptive): for every (S, X, W, U) cell at N = 16 that the main run scored with O0, the O2 score, O2 - O0 and (added
+2026-11-30, still before any main-run output was read) O2 - O1 with 95% paired-bootstrap CIs (2,000 draws, seed 7: the same
+draws as t3_score.py). O2 - O1 compares the hand-written map with the automatic e5 map.
 DECISION: at the configuration chosen by the main run (its "Chosen configuration" line), replace its O value by O2 if
 O2 minus that configuration AS CHOSEN (with O0, or with O1 if the main run adopted O1; O1 = --oov_map) has CI lower bound > 0.
 At the reference cell O2 - O0 is reported, not used.
@@ -47,24 +48,28 @@ def main(a):
         prm = fast.pr([dec[k] for k in keys])
         return Fast.f(prm, one), np.array([Fast.f(prm, w) for w in BW])
 
+    o1 = json.load(open(a.oov_map))
     L = [f"# Tier 3, knob O2 (MultiMER NORM_MAP, {len(nm)} entries with an in-vocabulary target); dev MER2025-FG, n = {n}", "",
-         "| cell (S/X/W/U) | O0 | O2 | O2 - O0 [95% CI] |", "|---|---|---|---|"]
+         "| cell (S/X/W/U) | O0 | O1 | O2 | O2 - O0 [95% CI] | O2 - O1 [95% CI] |", "|---|---|---|---|---|---|"]
+    vs1 = {}
     res = {}
     for (S, X) in files:
         for W in ("W0", "W2"):
             for U in ("U0", "U1", "U2m2", "U2m3"):
-                f0, b0 = cell(S, X, W, U, None); f2, b2 = cell(S, X, W, U, nm); d = b2 - b0
+                f0, b0 = cell(S, X, W, U, None); f1, b1 = cell(S, X, W, U, o1); f2, b2 = cell(S, X, W, U, nm); d = b2 - b0; e = b2 - b1
                 res[(S, X, W, U)] = (f2 - f0, np.percentile(d, 2.5), np.percentile(d, 97.5))
-                L.append(f"| {S}/{X}/{W}/{U} | {f0:.2f} | {f2:.2f} | {f2 - f0:+.2f} [{res[(S, X, W, U)][1]:+.2f}, {res[(S, X, W, U)][2]:+.2f}] |")
+                vs1[(S, X, W, U)] = (f2 - f1, np.percentile(e, 2.5), np.percentile(e, 97.5))
+                r, v = res[(S, X, W, U)], vs1[(S, X, W, U)]
+                L.append(f"| {S}/{X}/{W}/{U} | {f0:.2f} | {f1:.2f} | {f2:.2f} | {r[0]:+.2f} [{r[1]:+.2f}, {r[2]:+.2f}] | {v[0]:+.2f} [{v[1]:+.2f}, {v[2]:+.2f}] |")
                 print(L[-1], flush=True)
     ref = res[("S0", "X0", "W0", "U0")]
     ck = (chosen["S"], chosen["X"], chosen["W"], chosen["U"]); dc = res[ck]
     if chosen["O"] == "O1":  # compare with the configuration as chosen
-        f1, b1 = cell(*ck, json.load(open(a.oov_map))); f2, b2 = cell(*ck, nm); d = b2 - b1
-        dc = (f2 - f1, np.percentile(d, 2.5), np.percentile(d, 97.5))
+        dc = vs1[ck]
     L += ["", f"- reference cell: O2 - O0 = {ref[0]:+.2f} [{ref[1]:+.2f}, {ref[2]:+.2f}] (reported, not used)",
           f"- chosen configuration of the main run {chosen}: O2 - {chosen['O']} = {dc[0]:+.2f} [{dc[1]:+.2f}, {dc[2]:+.2f}]",
           f"- cells where O2 - O0 has CI > 0: {sum(1 for v in res.values() if v[1] > 0)} of {len(res)}; CI < 0: {sum(1 for v in res.values() if v[2] < 0)}",
+          f"- cells where O2 - O1 has CI > 0: {sum(1 for v in vs1.values() if v[1] > 0)} of {len(vs1)}; CI < 0: {sum(1 for v in vs1.values() if v[2] < 0)}",
           f"\n**Decision: {'adopt O2' if dc[1] > 0 else 'keep ' + chosen['O']}** at the chosen configuration"
           + (" (the main run had chosen O1; O2 replaces it only under the same rule)" if chosen["O"] == "O1" else "")]
     open(a.report, "w").write("\n".join(L) + "\n"); print("\n".join(L[-5:]))
