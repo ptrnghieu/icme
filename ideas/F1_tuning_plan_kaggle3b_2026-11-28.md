@@ -166,3 +166,19 @@ Ghi trong lúc tầng 3 vẫn đang chạy, sau khi đã xem điểm giữa ch�
 - **Lý do:** bảng e5 có lỗi ngữ nghĩa đã ghi trước khi chấm, và O1 − O0 không có ý nghĩa (+0,15 [−0,15; +0,48]).
 - Đây là lệch có chủ ý khỏi quy tắc và phải được nêu trong bài.
 - Theo mục 7, tầng 7 báo hai dòng: **U2m3** và **U0**, cùng S2 / X0 / O0 / W0, N = 16.
+
+---
+
+## 9. Đăng ký trước: dòng thứ ba trên test, "U2 với m theo quy trình gán nhãn" (user đồng ý 2026-11-30)
+
+Đăng ký trước khi có bất kỳ mô tả hay nhãn nào của OV-MERD+ trong pipeline 3B này. Căn cứ: `ideas/F1_label_density_protocol_2026-11-30.md`.
+
+- **m lấy từ số nguồn nhãn độc lập được gộp khi tạo GT, theo bài gốc:**
+  - **OV-MERD+: m = 2** (hai nhánh ngôn ngữ, OV-MER §2.2);
+  - EmoS-MELD: m = 1, tức U0 (khi tập này được chạy).
+- **Tầng 7 trên OV-MERD+ (3B; sau đó 7B) báo ba dòng, đều bắt buộc, không chọn sau khi thấy điểm:**
+  1. **S2/X0/O0/W0/U2m3** (cấu hình chọn trên dev);
+  2. **S2/X0/O0/W0/U2m2** (m theo quy trình);
+  3. **S2/X0/O0/W0/U0** (CONSTRUCT gốc).
+- Kèm theo: GREEDY (mô tả greedy của cùng mô hình), số nhãn trung bình mỗi tập, chênh lệch từng cặp với CI bootstrap ghép cặp, N = 16.
+- **User chốt: EmoS-MELD hoãn; chạy OV-MERD+ trước.**
