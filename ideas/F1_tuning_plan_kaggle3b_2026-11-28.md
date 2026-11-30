@@ -182,3 +182,22 @@ Ghi trong lúc tầng 3 vẫn đang chạy, sau khi đã xem điểm giữa ch�
   3. **S2/X0/O0/W0/U0** (CONSTRUCT gốc).
 - Kèm theo: GREEDY (mô tả greedy của cùng mô hình), số nhãn trung bình mỗi tập, chênh lệch từng cặp với CI bootstrap ghép cặp, N = 16.
 - **User chốt: EmoS-MELD hoãn; chạy OV-MERD+ trước.**
+
+---
+
+## 10. Kết quả tầng 4 và đăng ký trước tầng 7 (2026-11-30)
+
+**Tầng 4 (P18, tự kiểm chứng) → HOLDS theo quy tắc** (`explore/ovmer/t4_report_2026-11-30.md`).
+- VF (lọc nhãn có P(yes) < τ), cross-fit: 69,10 so với gốc 68,90; **+0,21 [+0,03; +0,39]** → nhận VF, **τ = 0,1** cho test.
+- VB (cộng thưởng): −0,08 [−0,38; +0,23].
+- Chẩn đoán: AUROC của P(yes) 0,641; tỉ lệ mẫu chứa nhãn 0,603; kết hợp 0,650.
+- Đánh giá: tác dụng nhỏ (dưới MDE khoảng 1,0 của tầng 3; đổi tập dự đoán ở 85/1.000 clip). Đây là thành phần phụ, không phải đóng góp chính.
+
+**Đăng ký trước tầng 7** (`explore/ovmer/t7_score.py`), trước khi có nhãn trích hay P(yes) của OV-MERD+:
+- Kho ứng viên chỉ lấy từ 16 mẫu, như trên dev; mô tả greedy chỉ dùng cho dòng GREEDY.
+- Báo bắt buộc 7 dòng, không chọn sau khi thấy điểm:
+  - **M = U2m3 + VF(0,1)** (phương pháp, dòng chính);
+  - U2m3; U2m2 + VF; U2m2; U0 + VF; U0; GREEDY.
+- Báo kèm số nhãn trung bình mỗi tập, và CI bootstrap ghép cặp cho: M so với từng dòng; tác dụng của VF ở mỗi U; U2m3 − U0.
+- Clip không có P(yes) thì giải mã không lọc.
+- Kiểm thử bằng GT giả và P(yes) ngẫu nhiên: chạy đủ, metric chính thức khớp metric nhanh ở mọi dòng.
