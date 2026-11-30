@@ -194,9 +194,20 @@ def decode_set(recs, keys, ew, G, W, U):
     def refs_of(k):
         S, w = flat[k], wts[k]
         if U.startswith("U2"):
-            m = int(U[-1]); ne = [i for i, s in enumerate(S) if s]
-            return [(G.masks([x for j in range(m) for x in S[ne[(t + j) % len(ne)]]]), float(np.mean([w[ne[(t + j) % len(ne)]] for j in range(m)])))
-                    for t in range(len(ne))] if ne else []
+            # union of m samples from m DIFFERENT descriptions (cyclic). With X2 (K draws per description) the unions are formed per
+            # draw index j: draw j of descriptions t, t+1, ..., t+m-1. Fixed 2026-11-30 AFTER the main tier-3 run had shown its
+            # X2 x U2 cells: the first version took m consecutive flat references, i.e. m draws of the SAME description under X2.
+            # For X0 and X1 (K = 1) both versions give identical references (checked).
+            m = int(U[-1]); D = recs[k]["S"]; pos, i = [], 0
+            for ks in D:
+                pos.append(list(range(i, i + len(ks)))); i += len(ks)
+            out = []
+            for j in range(max((len(ks) for ks in D), default=0)):
+                ne = [pos[d][j] for d in range(len(D)) if j < len(pos[d]) and S[pos[d][j]]]
+                for t in range(len(ne)):
+                    idx = [ne[(t + q) % len(ne)] for q in range(m)]
+                    out.append((G.masks([x for ii in idx for x in S[ii]]), float(np.mean([w[ii] for ii in idx]))))
+            return out
         return [(G.masks(s), wt) for s, wt in zip(S, w) if s]
 
     out = {k: construct_cell(flat[k], recs[k]["greedy"], G, ew, wts[k], refs_of(k)) for k in keys}
