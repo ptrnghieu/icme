@@ -105,9 +105,10 @@ def util(ym, ny, sm, a=None, b=None):
     return float(np.mean(fs)) if fs else 0.0
 
 
-def construct_cell(samples, greedy, G, ew, weights=None, refs=None, a=None, b=None):
+def construct_cell(samples, greedy, G, ew, weights=None, refs=None, a=None, b=None, bonus=None):
     """CONSTRUCT with optional sample weights, custom references (list of (masks, weight)) and linearised utility (a, b).
-    With weights=None, refs=None, a=None it reproduces p13_mbr.construct exactly (checked by the test mode)."""
+    bonus (tier 4): {label: value} added to the objective for every label in the set (objective = R-hat + sum of bonuses).
+    With weights=None, refs=None, a=None, bonus=None it reproduces p13_mbr.construct exactly (checked by the test mode)."""
     cnt = {}
     for s, wt in zip(samples, weights or [1.0] * len(samples)):
         for x in set(s):
@@ -130,6 +131,8 @@ def construct_cell(samples, greedy, G, ew, weights=None, refs=None, a=None, b=No
             ym = [c | m for c, m in zip(cur_m, cm[x])]; ny = [v.bit_count() for v in ym]
             us = [util(ym, ny, sm, a, b) for sm, _ in refs]
             u = float(np.mean(us)) if uniform else float(np.average(us, weights=[wt for _, wt in refs]))
+            if bonus:
+                u += sum(bonus.get(y, 0.0) for y in cur) + bonus.get(x, 0.0)
             if gain is None or u > gain[0]:
                 gain = (u, x, ym)
         if gain is None or gain[0] <= best:
