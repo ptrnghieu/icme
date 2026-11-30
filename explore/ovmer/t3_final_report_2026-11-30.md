@@ -3,7 +3,7 @@
 - **Dữ liệu:** 1.000 clip MER2025-FG (dev; không trùng clip nào với OV-MERD+).
 - **Mô hình:** Qwen2.5-Omni-3B fp16 (Kaggle).
 - **Extractor:** Qwen2.5-7B-Instruct, vLLM.
-- **Quy tắc:** đăng ký trước ở  (commit ) và  (, ).
+- **Quy tắc:** đăng ký trước ở `t3_score.py` (commit `dc01d25`) và `t3_o2.py` (`c2eb52c`, `08c447b`).
 - **Thống kê:** bootstrap ghép cặp theo clip, 2.000 lần, cùng các lần lấy mẫu cho mọi so sánh. Mọi khoảng [·] là CI 95%.
 - **Điểm dev của cấu hình được chọn bị thổi phồng do được chọn (winner's curse) và không phải kết quả của bài.** Kết quả cho bài chỉ lấy từ tầng 7.
 
@@ -14,7 +14,7 @@
 | CONSTRUCT − MBR (cùng mẫu) | 0,352 | **0,99** |
 | S1 − S0 (khác mẫu) | 0,515 | **1,44** |
 
-Kiểm tra: ô tham chiếu S0/X0/O0/W0/U0 = 64,65, đúng bằng CONSTRUCT của  (64,65).
+Kiểm tra: ô tham chiếu S0/X0/O0/W0/U0 = 64,65, đúng bằng CONSTRUCT của `p13_mbr` (64,65).
 
 ## 2. Các bộ giải mã so sánh (S0, X0, N = 16)
 
@@ -246,14 +246,14 @@ Kiểm tra: ô tham chiếu S0/X0/O0/W0/U0 = 64,65, đúng bằng CONSTRUCT củ
 
 1. **Nút U giải thích gần như toàn bộ lợi ích**: +3,5 đến +4,0 điểm. U2 (reference là hợp của 2–3 mẫu) làm tập dự đoán dày lên, từ khoảng 2,4–2,6 lên 3,5–3,9 nhãn mỗi tập, và điểm tăng gần như đơn điệu theo độ dày.
    - Dev có nhãn dày (6,23 nhãn/clip), nên lợi ích này **phụ thuộc vào độ dày nhãn của tập**.
-   - Vì vậy tầng 7 phải báo cả U2 và U0 (đăng ký ở commit ).
+   - Vì vậy tầng 7 phải báo cả U2 và U0 (đăng ký ở commit `3861b96`).
 2. **Lấy mẫu (S):** S2 (min-p) giúp ít, khoảng +0,4 đến +1,0. S1 (T = 0,7) làm hại khi dùng U0, nhưng không hại khi dùng U2.
 3. **Extractor (X):** X1 và X2 không khác X0 (±0,3), kể cả sau khi sửa lỗi X2 × U2. Nhiễu của extractor triệt tiêu khi gộp 16 mẫu.
 4. **Trọng số mẫu W2 làm hại** ở gần như mọi ô (−0,1 đến −2,2), vì nó đẩy tập dự đoán về phía thưa hơn.
-5. **Ánh xạ từ ngoài từ vựng:** bảng viết tay (O2) tốt hơn hoặc bằng không ánh xạ ở mọi ô, và tốt hơn bảng e5 (O1). Bảng e5 có lỗi ngữ nghĩa đã ghi nhận trước khi chấm ().
+5. **Ánh xạ từ ngoài từ vựng:** bảng viết tay (O2) tốt hơn hoặc bằng không ánh xạ ở mọi ô, và tốt hơn bảng e5 (O1). Bảng e5 có lỗi ngữ nghĩa đã ghi nhận trước khi chấm (`t2_labelfree_check_2026-11-30.md`).
 6. Các cấu hình không dùng nhãn với U2m3 (68,1–69,1) **cao hơn các luật gộp đã công bố dù các luật đó được chỉnh tham số bằng nhãn dev** (67,1–68,4). Đây vẫn là so sánh trên dev.
 
 ## Ghi chú
 
-- **Lỗi đã sửa:** phiên bản đầu của U2 khi kết hợp X2 lấy hợp của các lần trích từ *cùng một mô tả*. Đã sửa ở commit ; 16 ô † được chạy lại bằng , đánh dấu là phân tích làm sau. Không quyết định nào đổi: ô X2 × U2 cao nhất sau khi sửa (68,25) vẫn thấp hơn cấu hình chốt (69,05).
-- **Thứ tự sự kiện:** quy tắc báo cả U2 và U0 trên test (commit ) được đặt sau khi đã xem điểm giữa chừng của 54 ô.
+- **Lỗi đã sửa:** phiên bản đầu của U2 khi kết hợp X2 lấy hợp của các lần trích từ *cùng một mô tả*. Đã sửa ở commit `182bab1`; 16 ô † được chạy lại bằng `t3_x2u2_posthoc.py`, đánh dấu là phân tích làm sau. Không quyết định nào đổi: ô X2 × U2 cao nhất sau khi sửa (68,25) vẫn thấp hơn cấu hình chốt (69,05).
+- **Thứ tự sự kiện:** quy tắc báo cả U2 và U0 trên test (commit `3861b96`) được đặt sau khi đã xem điểm giữa chừng của 54 ô.
