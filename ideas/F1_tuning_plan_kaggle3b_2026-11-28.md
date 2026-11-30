@@ -156,3 +156,13 @@ Ghi trong lúc tầng 3 vẫn đang chạy, sau khi đã xem điểm giữa ch�
 - Báo kèm số nhãn trung bình mỗi tập dự đoán, và chênh lệch giữa hai dòng với CI bootstrap ghép cặp.
 
 **Câu hỏi phương pháp được mở ra:** chọn mức "dày" (m của U2) mà **không dùng nhãn của tập đích**. Nếu có lời giải, nó phải được đăng ký trước và kiểm tra trên dev trước tầng 7.
+
+---
+
+## 8. Cấu hình chốt sau tầng 3 (2026-11-30)
+
+- Quy tắc tầng 3 chọn S2 / X0 / **O1** / W0 / U2m3, N = 16 (`explore/ovmer/t3_final_report_2026-11-30.md`).
+- **User đổi O1 → O0.** Cấu hình cuối: **S2 / X0 / O0 / W0 / U2m3, N = 16** (dev 68,90).
+- **Lý do:** bảng e5 có lỗi ngữ nghĩa đã ghi trước khi chấm, và O1 − O0 không có ý nghĩa (+0,15 [−0,15; +0,48]).
+- Đây là lệch có chủ ý khỏi quy tắc và phải được nêu trong bài.
+- Theo mục 7, tầng 7 báo hai dòng: **U2m3** và **U0**, cùng S2 / X0 / O0 / W0, N = 16.
