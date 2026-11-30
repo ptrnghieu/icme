@@ -139,3 +139,20 @@ Tổng trên Kaggle khoảng 50–65 GPU-giờ, trong khả năng 200 giờ/tu�
 - `t1_inspect` trên output thật của P17 cho lại đúng các số ngày 27/11 (12,2% mẫu rỗng, 5,8% mẫu chỉ có từ ngoài từ vựng, 1,38 nhóm/mẫu).
 
 **Chưa chạy được ở đây** (chính là việc của tầng 0): Omni-3B fp16 thật trên T4, vLLM trên Turing, tải dữ liệu từ HF, và chạy notebook từ đầu đến cuối.
+
+---
+
+## 7. Đăng ký trước cho tầng 7: báo cả U2 và U0 trên test (user đồng ý 2026-11-30)
+
+Ghi trong lúc tầng 3 vẫn đang chạy, sau khi đã xem điểm giữa chừng của 54 ô. Lúc đó U2m3 hơn U0 khoảng 3,5 điểm trên dev MER2025-FG (chưa có CI).
+
+**Lý do:** U2 làm tăng số nhãn được chọn. Mức tối ưu của nó phụ thuộc vào độ dày nhãn của từng tập: MER2025-FG 6,23 nhãn/clip, OV-MERD+ 3,84, EmoS-MELD 1,34. Lợi ích trên dev vì vậy không chuyển nguyên sang các tập test.
+
+**Quy tắc tầng 7** (mỗi tập test OV-MERD+ và EmoS-MELD, mỗi backbone 3B và 7B):
+- Báo **hai dòng**, cả hai đều bắt buộc:
+  1. cấu hình chọn ở tầng 3 (có U2 nếu tầng 3 nhận U2);
+  2. cùng cấu hình đó nhưng U = U0 (CONSTRUCT gốc).
+- **Không chọn dòng nào sau khi thấy điểm.** Dòng 1 là phương pháp đề xuất; dòng 2 là đối chứng về độ dày nhãn. Bài báo cả hai.
+- Báo kèm số nhãn trung bình mỗi tập dự đoán, và chênh lệch giữa hai dòng với CI bootstrap ghép cặp.
+
+**Câu hỏi phương pháp được mở ra:** chọn mức "dày" (m của U2) mà **không dùng nhãn của tập đích**. Nếu có lời giải, nó phải được đăng ký trước và kiểm tra trên dev trước tầng 7.
