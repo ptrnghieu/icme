@@ -2,7 +2,10 @@
 
 The notebook process never imports torch: all GPU work runs in subprocesses, so a torch upgrade made by setup() takes effect
 without restarting the kernel.
-Data: MER2025-FG only (p17_prepare.py --sets MER2025-FG). OV-MERD+ media and labels are never extracted here.
+Data: prepare(sets=...) builds the items of the given sets only. Tuning (notebooks 12-14) uses MER2025-FG only, so OV-MERD+ media
+and labels are never extracted there; the tier-7 generation notebook (15) prepares OV-MERD+ (labels are not read by any
+generation code).
+Jobs "<CFG>g:i/n" (e.g. S2g) = configuration CFG plus the greedy description (for the GREEDY baseline row on a test set).
 Jobs: "CFG:i/n[:limit]" = sampling configuration CFG on shard i of n (optionally the first `limit` clips of that shard).
   S0 gets 32 samples and the greedy description (the baseline row and the N curve); S1-S3 get 16 samples and no greedy.
 Outputs go to /kaggle/working (desc_<CFG>_<i>of<n>.jsonl, logs, t*_out.tar); big files stay in WORK (/tmp).
@@ -63,7 +66,7 @@ def secrets():
         pass
 
 
-def prepare(work, models=(OMNI,)):
+def prepare(work, models=(OMNI,), sets="MER2025-FG"):
     """MER2025-FG items (English subtitles) and model weights. Returns the items path."""
     os.environ["HF_HOME"] = f"{work}/hf"
     from huggingface_hub import hf_hub_download, snapshot_download
@@ -72,11 +75,11 @@ def prepare(work, models=(OMNI,)):
         sh(f"git clone -q --depth 1 https://github.com/zeroQiaoba/AffectGPT {aff}")
     z = hf_hub_download(repo_id="MERChallenge/MER2026", repo_type="dataset", filename="video_7z/video_track2_train_human/video_split.zip",
                         local_dir=f"{work}/MER2026", token=os.environ["HF_TOKEN"])
-    items = f"{work}/items_fg.jsonl"
-    sh(f"{sys.executable} {HERE}/p17_prepare.py --affectgpt {aff} --mer26zip {z} --work {work}/media --out {items} --sets MER2025-FG")
+    items = f"{work}/items_fg.jsonl" if sets == "MER2025-FG" else f"{work}/items_{sets.replace('+', 'p').replace(',', '_')}.jsonl"
+    sh(f"{sys.executable} {HERE}/p17_prepare.py --affectgpt {aff} --mer26zip {z} --work {work}/media --out {items} --sets {sets}")
     n = sum(1 for _ in open(items))
-    assert all(json.loads(l)["ds"] == "MER2025-FG" for l in open(items)), "items must hold MER2025-FG only"
-    print("MER2025-FG items:", n, flush=True)
+    assert all(json.loads(l)["ds"] in sets.split(",") for l in open(items)), f"items must hold {sets} only"
+    print(f"{sets} items:", n, flush=True)
     for m in models:
         snapshot_download(m)
     return items
@@ -132,12 +135,15 @@ def run_queues(jobs, items, kout, budget_h, hard_h, t0, tar_name, extra=""):
 def queue(a):
     for job in a.jobs.split(","):
         parts = job.split(":"); cfg, shard = parts[0], parts[1]; limit = parts[2] if len(parts) > 2 else "0"
+        greedy = GREEDY.get(cfg, 0)
+        if cfg.endswith("g") and cfg[:-1] in N_SAMPLES:  # e.g. S2g = S2 plus the greedy description
+            cfg, greedy = cfg[:-1], 1
         left = (a.deadline - time.time()) / 3600 - 0.15  # margin: model loading happens before the describe clock starts
         if left <= 0.05:
             print("== job", job, "skipped: no time left", flush=True); continue
         print(f"== job {job} | {left:.2f} h left", flush=True)
         r = subprocess.run([sys.executable, f"{HERE}/t1_describe.py", "--items", a.items, "--out", os.path.join(a.kout, out_name(job)),
-                            "--cfg", cfg, "--n_samples", str(N_SAMPLES[cfg]), "--greedy", str(GREEDY[cfg]), "--shard", shard,
+                            "--cfg", cfg, "--n_samples", str(N_SAMPLES[cfg]), "--greedy", str(greedy), "--shard", shard,
                             "--limit", limit, "--hours", f"{left:.3f}", "--model", a.model, "--chunk", str(a.chunk)])
         print(f"== job {job} return code {r.returncode}", flush=True)
 
