@@ -1,0 +1,182 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,shapes.misc,decorations.pathreplacing,shadows,backgrounds}
+
+% palette
+\definecolor{pA}{HTML}{3B6FB6}\definecolor{pAf}{HTML}{EEF3FB}
+\definecolor{pB}{HTML}{2A9D8F}\definecolor{pBf}{HTML}{EAF6F4}
+\definecolor{pC}{HTML}{C8553D}\definecolor{pCf}{HTML}{FBEFEC}
+\definecolor{pD}{HTML}{4A6FA5}\definecolor{pDf}{HTML}{F1F5FB}
+\definecolor{gScared}{HTML}{F4A261}\definecolor{gSad}{HTML}{6C9BD2}\definecolor{gHappy}{HTML}{7BC47F}
+\definecolor{gGray}{HTML}{B8BEC6}\definecolor{ink}{HTML}{2B2F36}\definecolor{okG}{HTML}{2E9E44}\definecolor{noR}{HTML}{D0453B}
+
+\tikzset{
+  panel/.style={draw=#1, dashed, line width=1pt, rounded corners=8pt, fill=#1!4},
+  ptitle/.style={font=\bfseries\normalsize, text=ink, anchor=north west},
+  chip/.style={draw=#1!70!black, fill=#1!55, rounded corners=4pt, font=\footnotesize, inner xsep=4pt, inner ysep=2.2pt, text=ink},
+  arr/.style={-{Stealth[length=3mm,width=2.2mm]}, line width=1.1pt, draw=ink!70},
+  thinarr/.style={-{Stealth[length=2mm]}, line width=0.8pt, draw=ink!60},
+  lbl/.style={font=\footnotesize, text=ink, align=center},
+  small/.style={font=\scriptsize, text=ink!80, align=center},
+}
+\newcommand{\okmark}[2][okG]{\draw[#1, line width=1.6pt, line cap=round] ($#2+(-0.12,0.0)$) -- ($#2+(-0.03,-0.1)$) -- ($#2+(0.14,0.13)$);}
+\newcommand{\crossmark}[2][noR]{\draw[#1, line width=1.5pt, line cap=round] ($#2+(-0.1,-0.1)$) -- ($#2+(0.1,0.1)$) ($#2+(-0.1,0.1)$) -- ($#2+(0.1,-0.1)$);}
+\newcommand{\snowflake}[2]{%
+  \begin{scope}[shift={#1}, scale=#2, draw=pA!70, line width=0.9pt, line cap=round]
+    \foreach \a in {0,60,120}{\draw (\a:-0.2) -- (\a:0.2);
+      \draw (\a:0.12) -- ++(\a+40:0.06); \draw (\a:0.12) -- ++(\a-40:0.06);
+      \draw (\a:-0.12) -- ++(\a+140:0.06); \draw (\a:-0.12) -- ++(\a-140:0.06);}
+  \end{scope}}
+
+\begin{document}
+\begin{tikzpicture}[font=\small, text=ink]
+
+%=================== PANEL A ===================
+\draw[panel=pA] (0,3.9) rectangle (5.55,9.6);
+\node[ptitle] at (0.15,9.5) {Step 1: Sample the inner crowd};
+
+% clip icon (film strip)
+\begin{scope}[shift={(0.95,7.85)}]
+  \fill[ink!85, rounded corners=2pt] (-0.75,-0.5) rectangle (0.75,0.5);
+  \fill[gSad!25] (-0.55,-0.33) rectangle (0.55,0.33);
+  \foreach \x in {-0.62,-0.38,...,0.66}{\fill[white] (\x,0.38) rectangle ++(0.1,0.08); \fill[white] (\x,-0.46) rectangle ++(0.1,0.08);}
+  \fill[pA!80] (-0.13,-0.17) -- (-0.13,0.17) -- (0.17,0) -- cycle;
+\end{scope}
+\node[small] at (0.95,7.12) {video frames};
+% waveform
+\draw[pA!85, line width=0.9pt] plot[domain=0.2:1.7, samples=90, smooth] (\x,{6.6+0.22*sin(\x*1500)*sin(\x*115)});
+\node[small] at (0.95,6.18) {audio track};
+% subtitle bubble
+\node[draw=ink!50, fill=white, rounded corners=5pt, font=\scriptsize\itshape, inner sep=3pt, text width=1.45cm, align=center] (sub) at (0.95,5.25) {``Where is he? It's late...''};
+\fill[white, draw=ink!50] ($(sub.south)+(-0.12,0.01)$) -- ($(sub.south)+(0.0,-0.18)$) -- ($(sub.south)+(0.1,0.01)$);
+\fill[white] ($(sub.south)+(-0.11,0.03)$) rectangle ($(sub.south)+(0.09,-0.03)$);
+\node[small] at (0.95,4.35) {subtitle};
+\draw[decorate, decoration={brace, amplitude=5pt, mirror}, ink!50, line width=0.8pt] (1.85,4.3) -- (1.85,8.45);
+
+% MLLM icon
+\begin{scope}[shift={(2.95,6.55)}]
+  \fill[pA!15, draw=pA, line width=1pt, rounded corners=6pt, drop shadow={opacity=0.15}] (-0.7,-0.7) rectangle (0.7,0.7);
+  \fill[pA!70, rounded corners=2pt] (-0.36,-0.36) rectangle (0.36,0.36);
+  \foreach \t in {-0.22,0,0.22}{
+    \draw[pA!70, line width=1pt] (\t,0.36) -- (\t,0.5); \draw[pA!70, line width=1pt] (\t,-0.36) -- (\t,-0.5);
+    \draw[pA!70, line width=1pt] (0.36,\t) -- (0.5,\t); \draw[pA!70, line width=1pt] (-0.36,\t) -- (-0.5,\t);}
+  \node[font=\scriptsize\bfseries, text=white] at (0,0) {MLLM};
+\end{scope}
+\snowflake{(3.62,7.2)}{1.0}
+\node[lbl, text width=1.6cm] at (2.95,5.4) {\textbf{Frozen MLLM}\\[-1pt]{\scriptsize Qwen2.5-Omni}};
+\node[small, text=pA] at (3.0,7.65) {no training};
+\draw[arr] (2.0,6.55) -- (2.2,6.55);
+
+% sampled descriptions (stack of cards)
+\begin{scope}[shift={(4.65,6.6)}]
+  \foreach \d/\o in {2/0.24,1/0.12,0/0}{
+    \fill[white, draw=pA!60, line width=0.8pt, rounded corners=2pt, drop shadow={opacity=0.12}] ($(-0.5,-0.65)+(\o,\o)$) rectangle ($(0.5,0.65)+(\o,\o)$);}
+  \foreach \y in {0.42,0.22,0.02,-0.18,-0.38}{\draw[gGray, line width=1pt] (-0.36,\y) -- (0.3,\y);}
+  \node[font=\scriptsize\bfseries, text=pA] at (0.0,-0.52) {$d_j$};
+\end{scope}
+\draw[arr] (3.68,6.55) -- (4.08,6.55);
+\node[lbl, text width=1.3cm] at (4.85,5.4) {$N$ samples\\[-1pt]{\scriptsize $d_1,\dots,d_N$}};
+\node[small] at (3.85,4.35) {$N{=}16$, min-$p$ 0.05};
+
+%=================== PANEL B ===================
+\draw[panel=pB] (5.75,3.9) rectangle (11.15,9.6);
+\node[ptitle] at (5.9,9.5) {Step 2: Extract \& group};
+
+% funnel (extractor)
+\begin{scope}[shift={(6.45,7.85)}]
+  \fill[pB!25, draw=pB, line width=1pt] (-0.55,0.45) -- (0.55,0.45) -- (0.12,-0.1) -- (0.12,-0.5) -- (-0.12,-0.5) -- (-0.12,-0.1) -- cycle;
+  \foreach \y in {0.3,0.15}{\draw[pB, line width=0.6pt] ($(-0.55,0.45)!{(0.45-\y)/0.55}!(-0.12,-0.1)$) -- ($(0.55,0.45)!{(0.45-\y)/0.55}!(0.12,-0.1)$);}
+\end{scope}
+\node[lbl, text width=1.3cm] at (6.45,6.9) {\textbf{Extractor}\\[-1pt]{\scriptsize LLM}};
+\draw[arr] (5.35,6.75) -- (5.85,7.6);
+
+% label lists
+\node[small, anchor=west] at (7.25,8.75) {label lists ($\le$4 words each)};
+\foreach \i/\y in {1/8.25,2/7.6,3/6.95,4/6.3}{\node[font=\footnotesize\bfseries, text=pB!80!black] at (7.5,\y) {$L_{\i}$};}
+\node[chip=gScared, anchor=west] at (7.85,8.25) {anxious}; \node[chip=gSad, anchor=west] at (9.15,8.25) {sad};
+\node[chip=gScared, anchor=west] at (7.85,7.6) {worried}; \node[chip=gSad, anchor=west] at (9.15,7.6) {disappointed};
+\node[chip=gScared, anchor=west] at (7.85,6.95) {nervous}; \node[chip=gSad, anchor=west] at (9.15,6.95) {sad};
+\node[chip=gHappy, anchor=west] at (7.85,6.3) {calm};
+\draw[thinarr] (6.95,7.75) -- (7.25,7.75);
+
+% emotion wheel icon
+\begin{scope}[shift={(7.35,4.95)}]
+  \foreach \a/\c in {0/gScared,60/gSad,120/gHappy,180/pC!45,240/pD!45,300/gGray}{
+    \fill[\c, draw=white, line width=1pt] (0,0) -- (\a:0.62) arc (\a:\a+60:0.62) -- cycle;}
+  \fill[white] (0,0) circle (0.2);
+  \node[font=\tiny\bfseries] at (0,0) {$w$};
+\end{scope}
+\node[lbl, anchor=west] at (8.1,5.25) {\textbf{5 emotion wheels}};
+\node[small, anchor=west, text width=2.9cm, align=left] at (8.1,4.72) {each word $\to$ a level-1 group on every wheel; synonyms share a group};
+\draw[thinarr] (8.55,6.05) -- (7.75,5.6);
+
+%=================== PANEL C ===================
+\draw[panel=pC] (11.35,3.9) rectangle (17.6,9.6);
+\node[ptitle] at (11.5,9.5) {Step 3: Expected-utility decoding};
+
+% bar chart: word-level support
+\begin{scope}[shift={(11.75,7.1)}]
+  \node[font=\footnotesize\bfseries, anchor=west] at (-0.1,1.65) {Word-level vote};
+  \draw[ink!50, line width=0.6pt] (0,0) -- (2.35,0); \draw[ink!50, line width=0.6pt] (0,0) -- (0,1.35);
+  \foreach \x/\h/\c in {0.12/2/gSad,0.5/1/gScared,0.88/1/gScared,1.26/1/gScared,1.64/1/gSad,2.02/1/gHappy}{
+    \fill[\c] (\x,0) rectangle ++(0.26,{0.3*\h});}
+  \draw[noR, dashed, line width=0.8pt] (-0.05,0.6) -- (2.4,0.6); \node[font=\tiny, text=noR, anchor=south east] at (2.4,0.6) {threshold $N/2$};
+  \node[font=\tiny, anchor=north] at (1.18,-0.02) {sad\, anx.\, wor.\, ner.\, dis.\, calm};
+  \node[small, anchor=west] at (-0.1,-0.5) {votes split $\Rightarrow$ \{\textit{sad}\}};
+\end{scope}
+
+% bar chart: group-level support
+\begin{scope}[shift={(14.85,7.1)}]
+  \node[font=\footnotesize\bfseries, anchor=west] at (-0.1,1.65) {Group-level support};
+  \draw[ink!50, line width=0.6pt] (0,0) -- (2.35,0); \draw[ink!50, line width=0.6pt] (0,0) -- (0,1.35);
+  \foreach \x/\h/\c in {0.2/3/gScared,0.95/3/gSad,1.7/1/gHappy}{\fill[\c] (\x,0) rectangle ++(0.5,{0.3*\h});}
+  \node[font=\tiny, anchor=north] at (1.18,-0.02) {scared \quad\; sad \quad\;\; happy};
+  \node[font=\tiny, text=ink!70] at (0.45,1.05) {3/4}; \node[font=\tiny, text=ink!70] at (1.2,1.05) {3/4}; \node[font=\tiny, text=ink!70] at (1.95,0.45) {1/4};
+  \node[small, anchor=west] at (-0.1,-0.5) {synonyms pooled};
+\end{scope}
+
+% greedy trace
+\node[font=\footnotesize\bfseries, anchor=west] at (11.55,6.05) {Greedy construction};
+\node[font=\scriptsize, anchor=west, text=ink!75] at (11.55,5.68) {$\hat R(Y)=\frac{1}{N}\sum_j \mathrm{EW\text{-}F}(Y,L_j)$};
+\node[font=\scriptsize, anchor=west] at (11.55,5.28) {$t{=}0$: \;$Y=\emptyset$};
+\node[font=\scriptsize, anchor=west] at (11.55,4.88) {$t{=}1$: \;+};
+\node[chip=gScared, anchor=west, font=\scriptsize] at (12.3,4.88) {anxious}; \node[font=\scriptsize, anchor=west] at (13.45,4.88) {$\hat R{=}0.53$}; \okmark{(14.8,4.9)}
+\node[font=\scriptsize, anchor=west] at (11.55,4.47) {$t{=}2$: \;+};
+\node[chip=gSad, anchor=west, font=\scriptsize] at (12.3,4.47) {sad}; \node[font=\scriptsize, anchor=west] at (13.45,4.47) {$\hat R{=}0.72$}; \okmark{(14.8,4.49)}
+\node[font=\scriptsize, anchor=west, text=ink!60] at (11.55,4.1) {$t{=}3$: no gain $\Rightarrow$ stop}; \crossmark{(14.8,4.1)}
+
+% output
+\draw[arr, draw=pC] (15.05,4.75) -- (15.35,4.75);
+\node[draw=pC, line width=1pt, fill=white, rounded corners=6pt, minimum width=2.05cm, minimum height=1.45cm, drop shadow={opacity=0.15}] (outbox) at (16.4,4.75) {};
+\node[font=\footnotesize\bfseries, text=pC] at (16.4,5.25) {Output $\hat Y$};
+\node[chip=gScared, font=\scriptsize] at (16.0,4.68) {anxious}; \node[chip=gSad, font=\scriptsize] at (16.9,4.68) {sad};
+\node[font=\tiny, text=ink!70] at (16.4,4.2) {$\hat R$: 0.72 (vote: 0.43)};
+
+%=================== BOTTOM: prompt / response ===================
+\draw[draw=pD, line width=1pt, rounded corners=8pt, fill=pDf] (0,0) rectangle (13.55,3.65);
+% lightbulb
+\begin{scope}[shift={(0.38,3.2)}]
+  \fill[yellow!70!orange] (0,0.05) circle (0.15); \fill[ink!50] (-0.07,-0.16) rectangle (0.07,-0.07);
+  \foreach \a in {30,90,150}{\draw[yellow!60!orange, line width=0.7pt] (\a:0.21) -- (\a:0.3);}
+\end{scope}
+\node[anchor=north west, text width=12.75cm, font=\scriptsize, align=left] at (0.6,3.55) {%
+\textbf{\color{pA}Description prompt} (official OV-MER): \textit{Subtitle content of the video: \{sub\}. As an expert in the field of emotions, please focus on the facial expressions, body movements, environment, subtitle content, etc., in the video to discern clues related to the emotions of the individual. Please provide a detailed description and ultimately predict the emotional state of the individual in the video.}\\[3pt]
+\textbf{\color{pA}Sampled description $d_j$} (illustrative): The woman frowns and keeps glancing towards the door; her voice is fast and slightly trembling as she asks where he is. She appears anxious, and her lowered eyes suggest she is also sad.\\[3pt]
+\textbf{\color{pB}Extraction prompt} (official, abridged): \textit{Please assume the role of an expert in the field of emotions. \dots\ please identify the emotional states of the main character \dots\ output only the clearly identifiable emotional categories in a list format. Please remember that you can only output at most four labels for each input. \dots\ Input: $d_j$; Output:}\\[3pt]
+\textbf{\color{pB}Label list $L_j$}: [anxious, sad]};
+
+% legend
+\draw[draw=ink!40, line width=0.8pt, rounded corners=8pt, fill=gGray!12] (13.75,0) rectangle (17.6,3.65);
+\node[font=\footnotesize\bfseries, anchor=west] at (13.95,3.3) {Legend};
+\node[chip=gScared, anchor=west, font=\scriptsize] at (13.95,2.78) {word}; \node[font=\scriptsize, anchor=west] at (14.75,2.78) {colour = wheel-1 group};
+\fill[gScared] (14.0,2.25) rectangle ++(0.25,0.18); \fill[gSad] (14.3,2.25) rectangle ++(0.25,0.18); \fill[gHappy] (14.6,2.25) rectangle ++(0.25,0.18);
+\node[font=\scriptsize, anchor=west] at (14.95,2.33) {scared / sad / happy};
+\okmark{(14.12,1.85)} \node[font=\scriptsize, anchor=west] at (14.35,1.85) {added: $\hat R$ increases};
+\crossmark{(14.12,1.42)} \node[font=\scriptsize, anchor=west] at (14.35,1.42) {rejected: no gain, stop};
+\snowflake{(14.12,0.98)}{0.8} \node[font=\scriptsize, anchor=west] at (14.35,0.98) {frozen, no training};
+\node[font=\tiny, anchor=west, text=ink!70, text width=3.4cm, align=left] at (13.95,0.42) {Toy example; $\hat R$ values computed with the official EW metric.};
+\end{tikzpicture}
+\end{document}
