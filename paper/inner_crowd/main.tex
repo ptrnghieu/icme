@@ -6,6 +6,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage{microtype}
 \usepackage{amsmath,amssymb}
+\usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{xcolor}
@@ -87,39 +88,8 @@ with $\bar R_w$ defined likewise; an empty prediction scores $P=R=0$. Two proper
 
 \begin{figure*}[t]
 \centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[
-  font=\sffamily\small,
-  box/.style={draw=#1!80!black, fill=#1!8, rounded corners=3pt, line width=0.8pt, minimum height=1.9cm, text width=2.3cm, align=center, inner sep=2pt},
-  arr/.style={-{Stealth[length=2.4mm]}, line width=0.9pt, draw=cE},
-  lab/.style={font=\sffamily\footnotesize, text=cE},
-  pb/.style={draw=#1!70, fill=#1!6, rounded corners=2pt, align=left, font=\sffamily\footnotesize, anchor=north west, inner sep=3pt}
-]
-\node[font=\sffamily\bfseries, anchor=west] at (-1.1,1.45) {(a) Pipeline};
-\node[box=cE] (in) {\textbf{Clip}\\[1pt]video frames\\audio track\\subtitle};
-\node[box=cA, right=0.42cm of in] (mllm) {\textbf{Frozen MLLM}\\[1pt]Qwen2.5-Omni\\samples $N$\\descriptions};
-\node[box=cA, right=0.42cm of mllm] (ext) {\textbf{Extractor}\\[1pt]official prompt\\$\to$ label lists\\$L_1,\dots,L_N$};
-\node[box=cC, right=0.42cm of ext] (wheel) {\textbf{Wheel groups}\\[1pt]words $\to$\\level-1 groups\\on 5 wheels};
-\node[box=cB, right=0.42cm of wheel, text width=2.75cm] (util) {\textbf{Expected utility}\\[2pt]$\R(Y)=$\\[1pt]$\frac{1}{N}\sum_{j}\EWF(Y,L_j)$};
-\node[box=cB, right=0.42cm of util] (con) {\textbf{Greedy}\\\textbf{construction}\\[1pt]add the word\\with the largest\\gain in $\R$};
-\node[box=cE, right=0.42cm of con, text width=1.2cm] (out) {\textbf{Set}\\[1pt]$\hat Y$};
-\draw[arr] (in) -- (mllm); \draw[arr] (mllm) -- (ext); \draw[arr] (ext) -- (wheel);
-\draw[arr] (wheel) -- (util); \draw[arr] (util) -- (con); \draw[arr] (con) -- (out);
-\draw[arr, dashed, draw=cB] (con.south) -- ++(0,-0.4) -| (util.south);
-\node[lab, anchor=north] at ($(util.south)!0.5!(con.south)+(0,-0.42)$) {repeat while $\R$ grows ($\le$ 6 words)};
-\draw[decorate, decoration={brace, amplitude=4pt}, cE] (mllm.north west)++(0,0.12) -- ($(ext.north east)+(0,0.12)$) node[midway, above=4pt, lab]{stage 1: sampling (GPU)};
-\draw[decorate, decoration={brace, amplitude=4pt}, cE] (wheel.north west)++(0,0.12) -- ($(con.north east)+(0,0.12)$) node[midway, above=4pt, lab]{stage 2: decoding (CPU, no labels)};
-
-\begin{scope}[yshift=-2.55cm]
-\node[font=\sffamily\bfseries, anchor=west] at (-1.1,0) {(b) Why decode at group level};
-\node[pb=cE, text width=3.35cm] (s) at (-1.1,-0.35) {$L_1$: \{anxious, serious\}\\ $L_2$: \{worried\}\\ $L_3$: \{nervous, tense\}\\ $L_4$: \{calm\}};
-\node[pb=cB, text width=3.9cm] (v) at (2.85,-0.35) {\textbf{Word-level vote}\\ each word appears once (support 1/4): the shared state is lost or tied};
-\node[pb=cC, text width=3.9cm] (g) at (7.45,-0.35) {\textbf{Group-level agreement}\\ anxious, worried, nervous and tense share a group on a wheel: support 3/4};
-\node[pb=cA, text width=4.1cm] (m) at (12.05,-0.35) {\textbf{Measured on dev} (11{,}664 candidates): AUROC for a correct candidate is 0.615 with word frequency and 0.837 with group frequency};
-\draw[arr] (s.east) -- (v.west); \draw[arr] (v.east) -- (g.west); \draw[arr] (g.east) -- (m.west);
-\end{scope}
-\end{tikzpicture}}
-\caption{\textbf{(a)} \textsc{Construct}. A frozen MLLM is sampled $N$ times; an extractor turns each description into a label list; the decoder builds the set with the highest expected EW-F against the sampled lists. Stage 2 uses no labels and runs on CPU. \textbf{(b)} Agreement between samples is counted at the level the metric scores. Example lists are illustrative; the AUROC values are measured (Table~\ref{tab:signals}).}
+\includegraphics[width=\textwidth]{fig_pipeline.pdf}
+\caption{Overview of \textsc{Construct}. \textbf{Step 1:} a frozen MLLM is sampled $N$ times with the official description prompt. \textbf{Step 2:} an extractor LLM turns each description into a list of at most four emotion words, and every word is mapped to a level-1 group on each of the five emotion wheels. \textbf{Step 3:} the decoder grows the set with the highest expected EW-F against the sampled lists and stops when no word increases it. In the toy example (values computed with the official metric), a word-level vote keeps only \textit{sad} ($\hat R{=}0.43$), whereas group-level decoding recovers both states ($\hat R{=}0.72$). On the development set, group frequency identifies correct candidates far better than word frequency (AUROC 0.837 vs.\ 0.615; Table~\ref{tab:signals}). Step 3 uses no labels and runs on CPU. The description shown in the prompt box is illustrative.}
 \label{fig:pipeline}
 \end{figure*}
 
