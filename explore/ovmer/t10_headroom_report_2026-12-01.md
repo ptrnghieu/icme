@@ -79,3 +79,18 @@ AUROC của p(g|x) để nhận biết nhóm có trong GT: dev 0,76–0,81 (từ
   - Phân biệt hai loại thông tin: **độ phủ** (nhãn đúng có trong mẫu: có, trần chọn tập con 87–89) và **khả năng nhận ra** (mẫu cho biết nhãn nào đúng mà không cần GT: AUROC tốt nhất 0,84 trong các tín hiệu đã thử).
   - Chưa kiểm tra: nội dung lời mô tả (lý do theo từng modality), cấu trúc đồng xuất hiện giữa các nhóm, bộ chấm điểm học trên tập khác có nhãn.
 - Tần suất ở cấp nhãn (0,62) yếu hơn hẳn cấp nhóm (0,84). Điều này giải thích vì sao bỏ phiếu khớp chính xác (Agent-MER) yếu, và vì sao MultiMER phải viết tay 211 luật gộp từ đồng nghĩa (bỏ chúng đi mất 3,83 EW-F1).
+
+## Tín hiệu từ lời mô tả (`explore/ovmer/t12_desc_signals.py`, chỉ dev; tiêu chí +0,02 AUROC đặt trước, commit trước khi chạy)
+
+| Đặc trưng | AUROC riêng | AUROC OOF khi thêm vào tần suất nhóm | Tăng so với tần suất nhóm |
+|---|---|---|---|
+| tần suất nhóm (gốc) | 0,837 | 0,837 | – |
+| có nhắc từ cùng nhóm trong lời mô tả | 0,803 | 0,840 | +0,003 |
+| có nhắc trong 2 câu cuối (phần kết luận) | 0,747 | 0,838 | +0,001 |
+| câu nhắc có từ rào đón (hedge) | 0,298 (ngược chiều) | 0,839 | +0,002 |
+| câu nhắc có phủ định | 0,455 | 0,837 | +0,000 |
+| số loại manh mối modality trong câu nhắc | 0,709 | 0,842 | +0,005 |
+| vị trí nhắc đầu tiên | 0,781 | 0,842 | +0,005 |
+| **mọi đặc trưng** | | **0,842** | **+0,005 → KHÔNG ĐẠT** |
+
+Các đặc trưng rút từ lời mô tả không thêm thông tin nào ngoài tần suất nhóm. HyDRA (2603.16463, Phụ lục G) cũng tự nêu: "backbone perception as an upstream bottleneck".
