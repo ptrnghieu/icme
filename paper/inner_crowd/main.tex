@@ -1,0 +1,399 @@
+\documentclass[11pt]{article}
+\usepackage[review]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,backgrounds,decorations.pathreplacing}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\SetAlFnt{\small}
+
+\definecolor{cA}{HTML}{1F5FA8}
+\definecolor{cB}{HTML}{C8553D}
+\definecolor{cC}{HTML}{2A9D8F}
+\definecolor{cD}{HTML}{8D6CAB}
+\definecolor{cE}{HTML}{6C757D}
+\definecolor{boxfill}{HTML}{F3F6FA}
+
+\newcommand{\EWF}{\mathrm{EW\text{-}F}}
+\newcommand{\R}{\hat{R}}
+
+\title{Wisdom of the Inner Crowd: Training-Free Set Decoding for\\Open-Vocabulary Multimodal Emotion Recognition}
+
+\author{Anonymous ACL submission}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Open-vocabulary multimodal emotion recognition (OV-MER) asks a model to describe a clip with a free-form set of emotion words, and scores the set with an emotion-wheel F-score (EW-F) that groups synonyms on five emotion wheels and averages precision and recall over the corpus. Multimodal large language models (MLLMs) are trained with token likelihood, and closing the gap to this set-level metric has so far relied on reinforcement learning. We study the opposite route: treat the stochastic outputs of a single frozen MLLM as an \emph{inner crowd} and decode, at inference time, the label set with the highest expected EW-F under that crowd. The decoder (\textsc{Construct}) builds a new set greedily instead of voting over or selecting among samples, and it measures agreement at the level the metric scores, i.e.\ emotion-wheel groups. With a 3B zero-shot backbone and no training, \textsc{Construct} improves EW-F on OV-MERD+ by 8.6 points over greedy decoding (68.4 vs.\ 59.8), reaches the level reported for an RL-trained 7B model, and remains 2.3 points below the current best system. A pre-registered tuning study on a development set shows that decoding knobs tuned there do not transfer, and a headroom analysis shows why: the correct labels are present in the samples (oracle subset selection reaches 87--89), but no label-free signal we tested identifies them better than group-level sample frequency (AUROC 0.84), which the decoder already uses. We report these negative results in full.
+\end{abstract}
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+
+Emotion recognition is moving from closed label sets to open-vocabulary description \citep{lian2024ovmer,lian2026mer}. In OV-MER, a model receives a video clip with its audio and subtitle and outputs any number of emotion words; the reference is a set of words such as \{\textit{worried, nervous, serious}\}. Because annotators and models use different words for the same state, the official metric maps every word to its group on five emotion wheels and computes a set-level F-score, averaged over wheels \citep{lian2024ovmer,lian2025affectgpt}. The metric is defined on \emph{sets of groups}, while MLLMs are trained to maximise the likelihood of \emph{token sequences}. AffectGPT-R1 states this mismatch directly and addresses it by using the EW metric as a reinforcement-learning reward \citep{lian2025affectgptr1,lian2026affectgptrl}; MER-R1 adds separate precision and recall rewards and trains on 16 H100 GPUs \citep{han2026merr1}.
+
+This paper asks how much of the gap can be closed \emph{without training}. A single stochastic MLLM, sampled several times, behaves like a small crowd of noisy annotators; in psychology the average of repeated guesses from one person is known as the ``crowd within'' \citep{vul2008crowd}. Several OV-MER systems already sample more than once: Agent-MER keeps labels that occur in at least $k$ of $N$ runs \citep{lai2025agentmer}, MultiMER votes over 26 models after mapping synonyms with 211 hand-written rules \citep{bao2026multimer}, and a recent benchmark finds Universal Self-Consistency to be the best prompting strategy \citep{han2025pioneering}. These methods aggregate \emph{words}. The metric, however, rewards \emph{groups}: two samples that say \textit{anxious} and \textit{worried} agree under EW-F but split their votes under exact matching.
+
+We formalise decoding as expected-utility maximisation under the inner crowd: given $N$ sampled label lists, return the set $Y$ that maximises the average EW-F of $Y$ against the samples. The resulting decoder, \textsc{Construct}, (i) builds a set that need not equal any sample, unlike minimum Bayes risk (MBR) selection \citep{freitag2022mbr}; (ii) counts agreement at group level on all five wheels, unlike voting; and (iii) needs neither labels nor training. We evaluate it under pre-registered protocols, with decisions taken on a development set before any test score is seen.
+
+\paragraph{Contributions and findings.}
+\begin{itemize}
+\setlength\itemsep{0pt}
+\item \textbf{Method.} A training-free, metric-aligned set decoder for OV-MER and three variants that change the reference distribution (unions of samples), the corpus-level coupling of the metric, and self-verification (Sec.~\ref{sec:method}).
+\item \textbf{Results.} On OV-MERD+, a 3B zero-shot backbone with \textsc{Construct} gains +8.6 EW-F over greedy decoding, equals the published AffectGPT-R1 score, and is 2.3 points below MER-R1 (Sec.~\ref{sec:results}).
+\item \textbf{Negative results.} Knobs tuned on the development set (denser references, self-verification) do not transfer to the test set; we trace this to a difference in label density between datasets (Sec.~\ref{sec:transfer}).
+\item \textbf{Headroom analysis.} The gap to the oracle is a selection gap, not a coverage gap. Group-level frequency carries almost all label-free information we could find (AUROC 0.837); label-level frequency, which voting uses, is much weaker (0.615) (Sec.~\ref{sec:headroom}).
+\end{itemize}
+
+%=====================================================================
+\section{Related Work}
+%=====================================================================
+
+\paragraph{Open-vocabulary MER.} OV-MER introduced the task, the OV-MERD dataset and the EW metrics \citep{lian2024ovmer}; AffectGPT trained an MLLM on the large MER-Caption+ corpus and released OV-MERD+ \citep{lian2025affectgpt}. Later work trains for the set-level metric: AffectGPT-R1/RL with GRPO and an EW reward \citep{lian2025affectgptr1,lian2026affectgptrl}, MER-R1 with recall and precision rewards \citep{han2026merr1}, and HyDRA with a propose--verify--decide format learned by RL on a 0.5B backbone \citep{liu2026hydra}. Our decoder is complementary: it changes only how the outputs of a frozen model are turned into a set.
+
+\paragraph{Aggregating multiple outputs.} Self-consistency takes a majority vote over sampled answers \citep{wang2023selfconsistency}. In OV-MER, Agent-MER uses a $k$-of-$N$ rule \citep{lai2025agentmer}, MultiMER a weighted vote after vocabulary normalisation \citep{bao2026multimer}, and \citet{han2025pioneering} report Universal Self-Consistency. For ambiguous speech emotion, \citet{jia2026decoding} study best-of-$N$ and weighted aggregation with a verifier in a closed label set. EmoRouter reduces the inference cost of Omni-LLM emotion recognition by cascading modalities \citep{yu2026emorouter}.
+
+\paragraph{Decision-theoretic decoding.} MBR decoding selects, among sampled hypotheses, the one with the highest expected utility under a task metric \citep{freitag2022mbr}; its cost is a known issue \citep{vamvas2024linear}. QE-fusion constructs new outputs from spans of several candidates instead of selecting one \citep{vernikos2024combine}. For multi-label prediction, expected F-measure maximisation and its corpus-level counterpart are compared by \citet{ye2012fmeasure}. \textsc{Construct} is an expected-utility maximiser over label sets whose utility is the hierarchical, wheel-grouped EW-F.
+
+%=====================================================================
+\section{Task and Metric}
+\label{sec:task}
+%=====================================================================
+
+Let $V$ be the vocabulary of emotion words that the official toolkit can map. For wheel $w\in\{1,\dots,5\}$, $g_w(y)$ maps a word $y$ to a level-1 group, and $G_w(Y)=\{g_w(y): y\in Y\}$. For clip $i$ with reference $Y_i$ and prediction $\hat Y_i$,
+\begin{gather}
+P_{i,w} = \frac{|G_w(\hat Y_i)\cap G_w(Y_i)|}{|G_w(\hat Y_i)|},\nonumber\\
+R_{i,w} = \frac{|G_w(\hat Y_i)\cap G_w(Y_i)|}{|G_w(Y_i)|},\nonumber\\
+\EWF = \frac{1}{5}\sum_{w=1}^{5}\frac{2\,\bar P_w \bar R_w}{\bar P_w+\bar R_w},\ \ \bar P_w=\frac1n\sum_{i} P_{i,w},
+\label{eq:ewf}
+\end{gather}
+with $\bar R_w$ defined likewise; an empty prediction scores $P=R=0$. Two properties matter for decoding. First, the metric is invariant to synonyms inside a group: predicting both \textit{worried} and \textit{anxious} costs nothing on wheels where they share a group, but adds nothing either. Second, $\EWF$ is the F-score of corpus averages, so the best per-clip decision depends on the balance of $\bar P$ and $\bar R$ over the whole corpus.
+
+%=====================================================================
+\section{Method}
+\label{sec:method}
+%=====================================================================
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\small,
+  box/.style={draw=#1!80!black, fill=#1!8, rounded corners=3pt, line width=0.8pt, minimum height=1.9cm, text width=2.3cm, align=center, inner sep=2pt},
+  arr/.style={-{Stealth[length=2.4mm]}, line width=0.9pt, draw=cE},
+  lab/.style={font=\sffamily\footnotesize, text=cE},
+  pb/.style={draw=#1!70, fill=#1!6, rounded corners=2pt, align=left, font=\sffamily\footnotesize, anchor=north west, inner sep=3pt}
+]
+\node[font=\sffamily\bfseries, anchor=west] at (-1.1,1.45) {(a) Pipeline};
+\node[box=cE] (in) {\textbf{Clip}\\[1pt]video frames\\audio track\\subtitle};
+\node[box=cA, right=0.42cm of in] (mllm) {\textbf{Frozen MLLM}\\[1pt]Qwen2.5-Omni\\samples $N$\\descriptions};
+\node[box=cA, right=0.42cm of mllm] (ext) {\textbf{Extractor}\\[1pt]official prompt\\$\to$ label lists\\$L_1,\dots,L_N$};
+\node[box=cC, right=0.42cm of ext] (wheel) {\textbf{Wheel groups}\\[1pt]words $\to$\\level-1 groups\\on 5 wheels};
+\node[box=cB, right=0.42cm of wheel, text width=2.75cm] (util) {\textbf{Expected utility}\\[2pt]$\R(Y)=$\\[1pt]$\frac{1}{N}\sum_{j}\EWF(Y,L_j)$};
+\node[box=cB, right=0.42cm of util] (con) {\textbf{Greedy}\\\textbf{construction}\\[1pt]add the word\\with the largest\\gain in $\R$};
+\node[box=cE, right=0.42cm of con, text width=1.2cm] (out) {\textbf{Set}\\[1pt]$\hat Y$};
+\draw[arr] (in) -- (mllm); \draw[arr] (mllm) -- (ext); \draw[arr] (ext) -- (wheel);
+\draw[arr] (wheel) -- (util); \draw[arr] (util) -- (con); \draw[arr] (con) -- (out);
+\draw[arr, dashed, draw=cB] (con.south) -- ++(0,-0.4) -| (util.south);
+\node[lab, anchor=north] at ($(util.south)!0.5!(con.south)+(0,-0.42)$) {repeat while $\R$ grows ($\le$ 6 words)};
+\draw[decorate, decoration={brace, amplitude=4pt}, cE] (mllm.north west)++(0,0.12) -- ($(ext.north east)+(0,0.12)$) node[midway, above=4pt, lab]{stage 1: sampling (GPU)};
+\draw[decorate, decoration={brace, amplitude=4pt}, cE] (wheel.north west)++(0,0.12) -- ($(con.north east)+(0,0.12)$) node[midway, above=4pt, lab]{stage 2: decoding (CPU, no labels)};
+
+\begin{scope}[yshift=-2.55cm]
+\node[font=\sffamily\bfseries, anchor=west] at (-1.1,0) {(b) Why decode at group level};
+\node[pb=cE, text width=3.35cm] (s) at (-1.1,-0.35) {$L_1$: \{anxious, serious\}\\ $L_2$: \{worried\}\\ $L_3$: \{nervous, tense\}\\ $L_4$: \{calm\}};
+\node[pb=cB, text width=3.9cm] (v) at (2.85,-0.35) {\textbf{Word-level vote}\\ each word appears once (support 1/4): the shared state is lost or tied};
+\node[pb=cC, text width=3.9cm] (g) at (7.45,-0.35) {\textbf{Group-level agreement}\\ anxious, worried, nervous and tense share a group on a wheel: support 3/4};
+\node[pb=cA, text width=4.1cm] (m) at (12.05,-0.35) {\textbf{Measured on dev} (11{,}664 candidates): AUROC for a correct candidate is 0.615 with word frequency and 0.837 with group frequency};
+\draw[arr] (s.east) -- (v.west); \draw[arr] (v.east) -- (g.west); \draw[arr] (g.east) -- (m.west);
+\end{scope}
+\end{tikzpicture}}
+\caption{\textbf{(a)} \textsc{Construct}. A frozen MLLM is sampled $N$ times; an extractor turns each description into a label list; the decoder builds the set with the highest expected EW-F against the sampled lists. Stage 2 uses no labels and runs on CPU. \textbf{(b)} Agreement between samples is counted at the level the metric scores. Example lists are illustrative; the AUROC values are measured (Table~\ref{tab:signals}).}
+\label{fig:pipeline}
+\end{figure*}
+
+\subsection{The inner crowd}
+For a clip $x$ we draw $N$ descriptions from a frozen MLLM with the official OV-MER description prompt and the English subtitle, and pass each description to an extractor LLM with the official extraction prompt, which returns a list of at most four emotion words. This two-step pipeline is the one used by the official toolkit \citep{lian2025affectgpt,lian2026affectgptrl}. We obtain label lists $L_1,\dots,L_N$; empty lists are kept and contribute zero utility. The lists are samples from the model's predictive distribution $q(\cdot\mid x)$ over label sets; we use them as a Monte Carlo approximation of the posterior over references.
+
+\subsection{Expected-utility set construction}
+For a candidate set $Y$, the expected utility under the inner crowd is
+\begin{gather}
+\R(Y) \;=\; \frac{1}{N}\sum_{j=1}^{N} u(Y, L_j),\label{eq:rhat}\\
+u(Y,L)=\frac{1}{|W_L|}\sum_{w\in W_L} F_w(Y,L),\nonumber
+\end{gather}
+where $F_w$ is the per-clip F-score on wheel $w$ (Eq.~\ref{eq:ewf} for one clip) and $W_L$ is the set of wheels on which $L$ has at least one group. Maximising $\R$ over all subsets of the vocabulary is intractable, but the maximiser contains only words that some sample proposes. We therefore restrict candidates to the $K=12$ in-vocabulary words with the highest sample frequency and grow the set greedily (Algorithm~\ref{alg:construct}). The search stops when no word increases $\R$, or at six words. Unlike MBR, which returns the sample $L_j$ with the highest $\R$, \textsc{Construct} may return a set that no sample contains. Unlike voting, a word gains support from every sample that names any word of the same group.
+
+\begin{algorithm}[t]
+\caption{\textsc{Construct}}
+\label{alg:construct}
+\KwIn{label lists $L_1..L_N$; candidate size $K$; maximum size $M$}
+$C \leftarrow$ top-$K$ in-vocabulary words by the number of lists that contain them\;
+$Y \leftarrow \emptyset$;\ $b \leftarrow -1$\;
+\While{$|Y| < M$}{
+  $y^\star \leftarrow \arg\max_{y\in C\setminus Y} \R(Y\cup\{y\})$ \tcp*{Eq.~\ref{eq:rhat}}
+  \lIf{$\R(Y\cup\{y^\star\}) \le b$}{\textbf{break}}
+  $b \leftarrow \R(Y\cup\{y^\star\})$;\ $Y \leftarrow Y\cup\{y^\star\}$\;
+}
+\Return $Y$ (or the most frequent word if $Y=\emptyset$)
+\end{algorithm}
+
+\subsection{Variants}
+\label{sec:variants}
+We study three variants, each motivated by a property of the metric or the pipeline. All were fixed on the development set before the test run.
+
+\paragraph{Union references (U2$_m$).} The reference sets in OV-MER are typically merged from several annotation passes, so a single sample is sparser than a reference. U2$_m$ replaces each reference $L_j$ in Eq.~\ref{eq:rhat} by the union of $m$ samples drawn from different descriptions (cyclically), which makes the decoder prefer denser sets. U0 denotes the original decoder ($m{=}1$).
+
+\paragraph{Corpus-level linearisation (U1).} Because $\EWF$ is the F-score of corpus means, at the optimum it is locally equivalent to maximising $\sum_i (a P_i + b R_i)$ with $a=\bar R^2/(\bar P+\bar R)^2$ and $b=\bar P^2/(\bar P+\bar R)^2$ \citep[cf.][]{ye2012fmeasure}. U1 estimates $\bar P,\bar R$ from the expected precision and recall of the current decisions under the inner crowd and re-decodes with the linearised utility for three fixed-point iterations.
+
+\paragraph{Self-verification filter (VF).} For every candidate word we ask the same MLLM, with the same inputs, whether the person feels that emotion, and read $P(\text{yes})$ from the first-token logits. VF removes words with $P(\text{yes})<\tau$ from every sample before decoding.
+
+\subsection{Cost}
+Stage~1 is $N$ generations plus $N$ extractor calls; stage~2 runs on CPU in milliseconds per clip. In our runs on one T4 GPU (3B, fp16), 16 sampled descriptions plus one greedy description took 107.5\,s per clip on average (median 83.7\,s); the 7B extractor processed 11.5 prompts/s on two T4 GPUs; VF added 40.4\,s per clip. A controlled per-stage timing that separates greedy decoding from sampling was prepared but has not been run (see Limitations).
+
+%=====================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+%=====================================================================
+
+\paragraph{Data.} \textbf{OV-MERD+} (532 clips, 3.84 reference words per clip) is the test set used by AffectGPT, AffectGPT-R1 and MER-R1 \citep{lian2025affectgpt,lian2025affectgptr1,han2026merr1}. As development set we use the 1{,}000 human-annotated MER2025 open-vocabulary clips (6.23 words per clip) \citep{lian2025mer}; they share no clip with OV-MERD+. All tuning decisions use this set only. Media are used under the MER challenge licence; no media, description or label is redistributed.
+
+\paragraph{Models.} The sampler is Qwen2.5-Omni-3B (thinker only, fp16, zero-shot) \citep{xu2025qwenomni}; the extractor is Qwen2.5-7B-Instruct with vLLM \citep{qwen2024qwen25} and the official prompt. Sampling uses min-$p$ 0.05 with temperature 1 (chosen on the development set among three samplers). A separate earlier run uses Qwen2.5-Omni-7B (Sec.~\ref{sec:results}).
+
+\paragraph{Protocol.} Every experiment was pre-registered in code before its outputs existed, including the decision rule. Uncertainty is a paired bootstrap over clips (2{,}000 draws); brackets are 95\% intervals. The minimum detectable effect for comparisons between decoders on the same samples is about 1.0 EW-F. Tuning followed a fixed order over six knobs (sampler, extraction mode, out-of-vocabulary map, sample weights, utility, $N$) with an interaction check; only the configuration chosen on the development set was run on the test set, together with every pre-registered ablation row.
+
+\paragraph{Baselines.} GREEDY (one greedy description, official extraction); TOPK (the $k$ most frequent words, $k$ = median length of the non-empty lists); MBR (the sampled or greedy list with the highest $\R$); Agent-MER $k$-of-$N$ voting \citep{lai2025agentmer}; the MultiMER rule (vocabulary map, weighted vote, threshold $\tau\cdot\max$, size clipped to [3,6]) \citep{bao2026multimer}. Agent-MER and MultiMER parameters are tuned with labels by 5-fold cross-fitting, which favours them. Published systems are quoted with their protocol: AffectGPT-R1's score is the maximum over checkpoints evaluated on the test set (AffectGPT-RL code, \texttt{statistic.py}); MER-R1 uses the last checkpoint.
+
+%=====================================================================
+\section{Results}
+\label{sec:results}
+%=====================================================================
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+System & Train & EW-F & \#words \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Published (7B-class backbones)}}\\
+AffectGPT & SFT & 62.52 & -- \\
+AffectGPT-R1$^\dagger$ & SFT+RL & 68.39 & -- \\
+MER-R1 & SFT+RL & \textbf{70.68} & -- \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Ours: Qwen2.5-Omni-3B, zero-shot, $N{=}16$}}\\
+GREEDY & -- & 59.84 & 2.18 \\
+\textsc{Construct} (U0) & -- & 67.94 & 2.29 \\
+\quad + VF & -- & 68.02 & 2.27 \\
+\textsc{Construct}-U2$_2$ & -- & 68.68 & 2.85 \\
+\quad + VF & -- & 68.86 & 2.81 \\
+\textsc{Construct}-U2$_3$ & -- & 68.26 & 3.26 \\
+\quad + VF (primary) & -- & 68.40 & 3.23 \\
+\bottomrule
+\end{tabular}
+\caption{OV-MERD+ test results. All seven rows of ours were pre-registered and are reported without selection; ``primary'' is the configuration chosen on the development set. $^\dagger$Maximum over checkpoints scored on this test set.}
+\label{tab:main}
+\end{table}
+
+\paragraph{Main result.} Table~\ref{tab:main} gives the pre-registered test run. The primary configuration improves over greedy decoding of the same model by \textbf{+8.56} [+6.32, +10.75] EW-F. With a 3B backbone and no training it reaches the published AffectGPT-R1 score, which uses a 7B model trained with RL and checkpoint selection on the test set, and it is 2.28 points below MER-R1. All \textsc{Construct} variants lie within one point of each other; none of the pairwise differences is significant (e.g.\ U2$_3$ $-$ U0 = +0.32 [$-$1.12, +1.72]).
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Decoder & Labels & Dev & OV-MERD+ \\
+ & used & 3B & 7B$^\ddagger$ \\
+\midrule
+GREEDY & no & 50.77 & 60.46 \\
+TOPK & no & 57.81 & 64.92 \\
+MBR (select a sample) & no & 62.50 & 68.05 \\
+\textsc{Construct} (U0) & no & 64.65 & 68.91 \\
+\midrule
+Agent-MER vote ($k$ tuned) & yes & 67.06 & 68.27 \\
+MultiMER rule ($\tau$ tuned) & yes & 67.18 & 68.72 \\
+\textsc{Construct}-D ($\beta$ tuned) & yes & 68.36 & 69.07 \\
+\bottomrule
+\end{tabular}
+\caption{Decoders on the same 16 samples. Rows with tuned parameters use 5-fold cross-fitting on the evaluated set. Dev: sampler S0 (temperature 1, top-$p$ 0.95, top-$k$ 50). $^\ddagger$Earlier 7B run whose generation code lacked an end-of-sequence token (see Limitations).}
+\label{tab:decoders}
+\end{table}
+
+\paragraph{Decoders on the same samples.} Table~\ref{tab:decoders} isolates the decoder. Building a set beats selecting a sample (\textsc{Construct} $-$ MBR: +2.15 on dev; +0.87 [+0.16, +1.61] on the 7B test run) and beats frequency truncation by a wide margin. Against the published aggregation rules whose parameters are tuned \emph{with labels}, the label-free \textsc{Construct} is lower on dev and comparable on the test run (68.91 vs.\ 68.27/68.72); the label-tuned \textsc{Construct}-D, which replaces EW-F by an $F_\beta$ utility, is the highest row on both sets but its margin over MultiMER on OV-MERD+ is not significant (+0.35 [$-$0.65, +1.38]).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\columnwidth, height=5.2cm,
+  xmode=log, log basis x=2, xtick={1,2,4,8,16}, xticklabels={1,2,4,8,16},
+  xlabel={number of samples $N$}, ylabel={EW-F on OV-MERD+},
+  ymin=46, ymax=71, grid=both, grid style={gray!20},
+  legend style={font=\scriptsize, at={(0.98,0.03)}, anchor=south east, draw=gray!40},
+  tick label style={font=\scriptsize}, label style={font=\small},
+  every axis plot/.append style={line width=1.1pt, mark size=1.8pt}]
+\addplot[color=cB, mark=*] coordinates {(1,55.56) (2,61.80) (4,66.44) (8,67.90) (16,69.07)};
+\addlegendentry{\textsc{Construct}-D}
+\addplot[color=cA, mark=square*] coordinates {(1,48.52) (2,60.50) (4,64.60) (8,66.97) (16,68.72)};
+\addlegendentry{MultiMER rule}
+\addplot[color=cC, mark=triangle*] coordinates {(1,48.00) (2,59.97) (4,63.35) (8,63.88) (16,68.27)};
+\addlegendentry{Agent-MER vote}
+\addplot[color=cD, mark=diamond*, dashed] coordinates {(1,53.38) (2,57.81) (4,63.36) (8,66.48) (16,68.05)};
+\addlegendentry{MBR}
+\end{axis}
+\end{tikzpicture}
+\caption{EW-F against the number of samples (7B run, OV-MERD+; parameters cross-fitted). Group-level decoding leads when few samples are available and the rules converge at $N{=}16$.}
+\label{fig:ncurve}
+\end{figure}
+
+\paragraph{Sample efficiency.} Figure~\ref{fig:ncurve} shows that the advantage of group-level decoding is largest with few samples: with $N{=}4$ \textsc{Construct}-D reaches 66.44 against 64.60 (MultiMER) and 63.35 (Agent-MER), and with $N{=}8$ 67.90 against 66.97 and 63.88. At $N{=}16$ the rules converge. On the development set the picture differs (see Limitations): with the 3B sampler S2, \textsc{Construct}-U0 is below both rules at every $N$, and \textsc{Construct}-U2$_3$ equals the Agent-MER vote ($k$ chosen with dev labels) at $N{=}4$ (65.54) and exceeds it from $N{=}8$ (67.20 vs.\ 65.91).
+
+%=====================================================================
+\section{Why Tuned Knobs Do Not Transfer}
+\label{sec:transfer}
+%=====================================================================
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{\begin{tabular}{@{}lcc@{}}
+\toprule
+Comparison & Dev & Test \\
+\midrule
+S1 $-$ S0 (lower temperature) & $-$0.69 [$-$1.71, 0.32] & -- \\
+S2 $-$ S0 (min-$p$) & +0.40 [$-$0.54, 1.32] & -- \\
+X2 $-$ X0 (4 extractions) & $-$0.03 [$-$0.32, 0.25] & -- \\
+W2 $-$ W0 (agreement weights) & $-$0.90 [$-$1.45, $-$0.39] & -- \\
+U1 $-$ U0 (corpus linearisation) & +1.10 [0.59, 1.65] & -- \\
+U2$_3$ $-$ U0 (union references) & \textbf{+3.47} [2.52, 4.45] & +0.32 [$-$1.12, 1.72] \\
+VF (self-verification) & +0.21 [0.03, 0.39] & +0.14 [$-$0.15, 0.45] \\
+$N{=}32$ $-$ $N{=}16$ (S0) & +0.80 [0.17, 1.40] & -- \\
+\bottomrule
+\end{tabular}}
+\caption{Pre-registered tuning on the development set and transfer of the adopted knobs to the test set (3B).}
+\label{tab:tuning}
+\end{table}
+
+Table~\ref{tab:tuning} lists the tuning decisions. Only the reference distribution (U) has a large effect on the development set; sampler, extraction and out-of-vocabulary handling are below the detectable effect, and agreement weighting hurts. The two adopted knobs, however, vanish on the test set.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Set (ref.\ words) & Decoder & EW-F & P & R & \#w \\
+\midrule
+\multirow{2}{*}{Dev (6.23)} & U0 & 65.05 & 72.61 & 58.91 & 2.53 \\
+ & U2$_3$ & 68.90 & 65.73 & 72.40 & 3.73 \\
+\midrule
+\multirow{2}{*}{Test (3.84)} & U0 & 67.94 & 69.12 & 66.86 & 2.29 \\
+ & U2$_3$ & 68.26 & 61.31 & 77.09 & 3.26 \\
+\bottomrule
+\end{tabular}
+\caption{Precision and recall (level 1, corpus means) explain the non-transfer of union references (3B, $N{=}16$).}
+\label{tab:pr}
+\end{table}
+
+Table~\ref{tab:pr} explains the result. Union references trade precision for recall. On the development set, whose references hold 6.23 words, recall is the bottleneck of U0 (P 72.6 / R 58.9) and the trade raises the F-score. On OV-MERD+, with 3.84 words per reference, U0 is already balanced (69.1 / 66.9) and the same trade is neutral. The optimal density of the output is a property of how each dataset was annotated, not of the model, and a development set with a different density selects the wrong density. We also tested per-group decision thresholds (one threshold per emotion-wheel group): they gain +0.5 to +0.7 within a dataset under cross-fitting and \emph{lose} 0.4 points when transferred from the development set to the test set (67.60 vs.\ 68.01 for a single threshold).
+
+%=====================================================================
+\section{Where Is the Headroom?}
+\label{sec:headroom}
+%=====================================================================
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Row (3B, $N{=}16$) & Dev & Test$^\ast$ \\
+\midrule
+\textsc{Construct}-U0 & 65.05 & 67.94 \\
+Oracle size along the model's order ($\le$6) & 68.44 & 73.42 \\
+Oracle ranking at the model's size & 67.83 & 74.96 \\
+Size $=$ number of reference words & 67.26 & 65.51 \\
+Best single sample (oracle) & 80.72 & 85.26 \\
+Oracle subset of the 12 candidates & 87.03 & 88.88 \\
+Oracle subset of all sampled words & 89.92 & 90.97 \\
+\midrule
+Ref.\ groups (wheel 1) among 12 candidates & 83.7\% & 88.4\% \\
+\bottomrule
+\end{tabular}
+\caption{Headroom decomposition with oracle rows (use the references). $^\ast$Test rows are descriptive; no decision used them.}
+\label{tab:headroom}
+\end{table}
+
+\paragraph{Coverage is not the bottleneck.} Table~\ref{tab:headroom} decomposes the gap with oracle rows. The 12 candidates already contain 84--88\% of the reference groups, and choosing the right subset of them would reach 87--89 EW-F. Knowing only how many words the reference has does not help (67.26 and 65.51). The gap is a \emph{selection} gap: the correct words are in the inner crowd, but the decoder does not know which ones they are.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lc@{}}
+\toprule
+Label-free signal for a candidate & AUROC \\
+\midrule
+Word frequency in the samples (voting) & 0.615 \\
+\textbf{Group frequency (mean over 5 wheels)} & \textbf{0.837} \\
+Mean position in the sampled lists & 0.523 \\
+Share of lists where the word is first & 0.573 \\
+Self-verification $P(\text{yes})$ & 0.587 \\
+Logistic model on all statistics above (OOF) & 0.839 \\
+\midrule
+Group frequency + 6 description features & 0.842 \\
+\bottomrule
+\end{tabular}
+\caption{How well label-free signals identify correct candidates (dev; 11{,}664 clip--candidate pairs; 51.8\% correct). Description features: mention of the group anywhere and in the final two sentences, hedging, negation, number of modality cues, position of first mention.}
+\label{tab:signals}
+\end{table}
+
+\paragraph{The inner crowd speaks in groups.} Table~\ref{tab:signals} asks which label-free signals separate correct from wrong candidates. Word frequency, the quantity used by voting, reaches an AUROC of only 0.615; the frequency of the candidate's \emph{group} reaches 0.837. This gap is the mechanism behind \textsc{Construct}'s advantage over voting, and it explains why MultiMER needs 211 hand-written synonym rules (removing them costs 3.83 EW-F in their ablation \citep{bao2026multimer}). No other signal adds information: list position, self-verification, and six features read from the descriptions raise the AUROC by at most +0.005, below the +0.02 we had fixed in advance as the threshold for a new method. The decoder already uses the strongest signal we found.
+
+\paragraph{How large is the attainable headroom?} The oracle rows see the realised reference, which is itself random given the clip. OV-MER builds its references by extracting words from a human-checked clue description in two languages and merging them; re-running the extraction on that very description scores 80.05 (English) and 85.16 (Chinese) Fs against the merged reference, and the two language branches agree at 0.82 \citep[Sec.~2.2, Table~2]{lian2024ovmer}. These numbers are for OV-MERD under an earlier metric version, but they indicate that a predictor that sees only the clip, even with a perfect description, would stay well below the 87--89 of our oracle. The remaining gap of our system is therefore dominated by the quality of the descriptions the model produces, in line with the limitation stated by HyDRA \citep{liu2026hydra}.
+
+%=====================================================================
+\section{Conclusion}
+%=====================================================================
+Decoding the label set that maximises expected EW-F under a model's own samples recovers 8.6 EW-F over greedy decoding without any training, and does so by counting agreement at the level the metric scores. Beyond this, the decoding route is close to exhausted: tuned knobs reflect the label density of the tuning data and do not transfer, and the label-free signals we could extract from samples and descriptions carry no information beyond group frequency. Further progress on OV-MER will have to come from better evidence from the model, not from a better decision rule.
+
+%=====================================================================
+\section*{Limitations}
+\label{sec:limits}
+%=====================================================================
+
+\paragraph{Below the state of the art.} The best published system, MER-R1, scores 70.68 on OV-MERD+, 2.28 points above our primary configuration. Our variants differ by less than the detectable effect on the test set, so no variant closes this gap. MER-R1 released no code or checkpoint, so we could not apply \textsc{Construct} to its outputs or measure its inference cost.
+
+\paragraph{One backbone on the test set.} The pre-registered test run uses a 3B backbone. The 7B results (Table~\ref{tab:decoders}, Figure~\ref{fig:ncurve}) come from an earlier run whose generation code did not pass an end-of-sequence token to the model; descriptions then ran to 512 tokens and were cut at the first invented dialogue turn. We did not repeat the 7B run with the corrected code, so the 7B numbers are not directly comparable to the 3B ones and to published 7B systems.
+
+\paragraph{Transfer of tuning.} Our development set (6.23 words per reference) is much denser than OV-MERD+ (3.84). Every knob that changes output density was selected for the wrong density (Sec.~\ref{sec:transfer}). The adopted self-verification filter has no measurable effect on the test set and adds 40.4\,s per clip (38\% of the sampling time). A development set matched in density, such as part of MER-Caption+ (3.58 words per clip), could reduce this problem, but its media availability was not verified and its labels are machine-generated.
+
+\paragraph{Breadth.} The pre-registered test run covers one dataset. An earlier pipeline (3B, Chinese subtitles, 4-bit extractor, missing end-of-sequence token) also improved over greedy decoding on 400 English EmoS-MELD clips (+3.26 [+0.95, +5.58]) and over frequency truncation (+1.89 [+0.46, +3.42]), but not significantly over MBR (+0.42 [$-$0.62, +1.46]); it was not repeated with the corrected pipeline. The method assumes a metric defined on groups of a fixed vocabulary; it does not apply as is to free-text descriptions scored by an LLM judge.
+
+\paragraph{Baselines.} We compare with the published decision rules of Agent-MER and MultiMER on our own samples, not with their full systems (multiple agents, 26 models). We did not run Universal Self-Consistency \citep{han2025pioneering}, which uses an LLM to choose among candidates. The rule baselines were tuned with labels by cross-fitting, which favours them; the label-free \textsc{Construct}-U0 has no such advantage.
+
+\paragraph{Cost.} The method moves cost from training to inference: 16 descriptions and 16 extractor calls per clip instead of one. In our runs this was about 107\,s per clip on one T4 for the sampling stage. We have no controlled measurement of the greedy-only cost, and no measurement of the published systems' inference cost. With few samples ($N{=}4$) the 7B run keeps most of the gain (Figure~\ref{fig:ncurve}), but this was not confirmed on the development set.
+
+\paragraph{Headroom estimates.} The oracle rows use the realised references and overstate what any predictor can reach. Our estimate of the attainable ceiling relies on numbers reported for OV-MERD (332 clips) under an earlier metric version, not on a measurement on OV-MERD+.
+
+\paragraph{Novelty.} Expected-utility decoding is established in machine translation \citep{freitag2022mbr} and constructing outputs beyond the candidates has been proposed there as well \citep{vernikos2024combine}. Our contribution is its form for wheel-grouped, corpus-level set metrics and the accompanying analysis; reviewers may judge this an application of known principles.
+
+\paragraph{Ethics and data.} Emotion recognition can be misused for profiling. All data are used for academic research under their licences; no media, descriptions or annotations are released.
+
+\bibliography{refs}
+
+\end{document}
