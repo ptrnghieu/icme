@@ -201,3 +201,13 @@ Ghi trong lúc tầng 3 vẫn đang chạy, sau khi đã xem điểm giữa ch�
 - Báo kèm số nhãn trung bình mỗi tập, và CI bootstrap ghép cặp cho: M so với từng dòng; tác dụng của VF ở mỗi U; U2m3 − U0.
 - Clip không có P(yes) thì giải mã không lọc.
 - Kiểm thử bằng GT giả và P(yes) ngẫu nhiên: chạy đủ, metric chính thức khớp metric nhanh ở mọi dòng.
+
+---
+
+## 11. Kết quả tầng 7, Omni-3B, OV-MERD+ (2026-12-01)
+
+`explore/ovmer/t7_report_3b_ovmerd_2026-12-01.md` (chạy `t7_score.py` đúng một lần, commit đăng ký trước `8772f52`).
+- **M (U2m3 + VF) 68,40**; U2m3 68,26; U2m2 + VF 68,86; U2m2 68,68; U0 + VF 68,02; U0 67,94; GREEDY 59,84.
+- M − GREEDY +8,56 [+6,32; +10,75]. Không chênh lệch nào giữa các biến thể CONSTRUCT có ý nghĩa: U2m3 − U0 +0,32 [−1,12; +1,72]; VF +0,14 [−0,15; +0,45].
+- **Các nút tune trên dev không chuyển sang OV-MERD+.** Cơ chế (mô tả): U2 đổi precision lấy recall; dev thiếu recall (P 72,6 / R 58,9 ở U0), OV-MERD+ đã cân bằng (69,1 / 66,9).
+- So với số đã công bố: bằng AffectGPT-R1 (68,39, max qua epoch chấm trên test), kém MER-R1 (70,68) 2,28.
