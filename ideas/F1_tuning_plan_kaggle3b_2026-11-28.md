@@ -211,3 +211,27 @@ Ghi trong lúc tầng 3 vẫn đang chạy, sau khi đã xem điểm giữa ch�
 - M − GREEDY +8,56 [+6,32; +10,75]. Không chênh lệch nào giữa các biến thể CONSTRUCT có ý nghĩa: U2m3 − U0 +0,32 [−1,12; +1,72]; VF +0,14 [−0,15; +0,45].
 - **Các nút tune trên dev không chuyển sang OV-MERD+.** Cơ chế (mô tả): U2 đổi precision lấy recall; dev thiếu recall (P 72,6 / R 58,9 ở U0), OV-MERD+ đã cân bằng (69,1 / 66,9).
 - So với số đã công bố: bằng AffectGPT-R1 (68,39, max qua epoch chấm trên test), kém MER-R1 (70,68) 2,28.
+
+---
+
+## 12. Đăng ký trước: so sánh thời gian suy luận và chi phí (user yêu cầu 2026-12-01)
+
+**Đo trên Kaggle** (`explore/ovmer/t8_timing.py`, `t8_summary.py`, notebook `17_t8_timing.ipynb`):
+- 60 clip OV-MERD+ chọn ngẫu nhiên (seed 0), 1 T4 mỗi tiến trình, Omni-3B fp16, đúng đường sinh của pipeline. Không đọc nhãn.
+- Đo từng giai đoạn: đọc media, greedy, 4/8/16 mẫu S2, kiểm chứng P(yes) mỗi ứng viên. Ghi số token sinh ra và bộ nhớ GPU đỉnh.
+- Trích nhãn lấy từ lượt chạy thật: 11,5 prompt/giây trên 2 T4 (notebook 14, OV-MERD+).
+- Bảng chi phí mỗi clip, tính bằng T4-giây: GREEDY; CONSTRUCT N = 4, 8, 16; CONSTRUCT 16 + VF (14,48 ứng viên/clip theo lượt chạy thật).
+
+**Đã có từ lượt chạy thật** (1 T4, OV-MERD+, 532 clip):
+- Sinh 16 mẫu + greedy: trung bình 107,5 giây/clip (median 83,7).
+- Kiểm chứng: 40,4 giây/clip (2,79 giây mỗi ứng viên).
+
+**Chi phí huấn luyện theo bài gốc** (chép lại, không đo):
+- AffectGPT-R1: 1 A100 80 GB, tối đa 60 epoch; không ghi thời gian (2508.01318, mục 4.2).
+- MER-R1: 16 H100; riêng giai đoạn RL khoảng 18 giờ, tức khoảng 288 H100-giờ; không ghi thời gian SFT (2606.27652, Phụ lục C).
+- Phương pháp này: không huấn luyện.
+
+**Giới hạn của phép so sánh:**
+- Không đo được thời gian suy luận của MER-R1 vì không có code hay checkpoint.
+- Đối chứng suy luận một lượt là GREEDY trên cùng backbone.
+- Thời gian 7B đo riêng khi chạy trên vast.ai.
