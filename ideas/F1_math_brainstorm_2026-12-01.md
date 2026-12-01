@@ -73,3 +73,8 @@
    - Dev MER2025-FG: GT gộp dự đoán của các đội đứng đầu, vòng 1 lấy hợp (2504.19423 §3.1). m của tập này cần đọc lại cho chính xác.
    - So: U0, U1, U2m (m theo quy trình), U1 kết hợp U2m.
 2. **H3, một session Kaggle trên dev:** sinh manh mối riêng từng modality cộng trích nhãn hai ngôn ngữ, so với 16 mẫu S2 ở cùng chi phí.
+
+## 4. Quyết định của user (2026-12-01)
+
+- **H1 và H3 bị loại:** mô hình hóa quy trình tạo nhãn không thực tế và khó áp dụng sang dataset khác (trượt C2; reviewer sẽ xem là khớp theo cách xây benchmark). Claude đồng ý.
+- **H2 không thuộc loại này:** nó chỉ phụ thuộc vào định nghĩa của metric EW-F, mà mọi benchmark OV-MER đều dùng. Nhưng lợi ích chỉ +1,10 trên dev, chưa có số trên test, nên không đủ làm đóng góp chính.
