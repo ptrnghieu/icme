@@ -75,5 +75,7 @@ AUROC của p(g|x) để nhận biết nhóm có trong GT: dev 0,76–0,81 (từ
 
 **Kết luận:**
 - Gần như toàn bộ thông tin phân biệt nằm ở tần suất **cấp nhóm**. Các tín hiệu khác không thêm gì (0,838 → 0,839), kể cả tự kiểm chứng.
-- CONSTRUCT đã dùng tần suất cấp nhóm thông qua utility, nên bộ giải mã đã khai thác hết thông tin có trong mẫu. Muốn vượt mức 68–70 thì cần thông tin mới về clip.
+- CONSTRUCT đã dùng tần suất cấp nhóm thông qua utility. **Đính chính (2026-12-01, sau câu hỏi của user):** kết luận đúng chỉ là *trong 6 tín hiệu thống kê đã thử, chỉ tần suất cấp nhóm có ích*. Không được viết "đã khai thác hết thông tin trong mẫu".
+  - Phân biệt hai loại thông tin: **độ phủ** (nhãn đúng có trong mẫu: có, trần chọn tập con 87–89) và **khả năng nhận ra** (mẫu cho biết nhãn nào đúng mà không cần GT: AUROC tốt nhất 0,84 trong các tín hiệu đã thử).
+  - Chưa kiểm tra: nội dung lời mô tả (lý do theo từng modality), cấu trúc đồng xuất hiện giữa các nhóm, bộ chấm điểm học trên tập khác có nhãn.
 - Tần suất ở cấp nhãn (0,62) yếu hơn hẳn cấp nhóm (0,84). Điều này giải thích vì sao bỏ phiếu khớp chính xác (Agent-MER) yếu, và vì sao MultiMER phải viết tay 211 luật gộp từ đồng nghĩa (bỏ chúng đi mất 3,83 EW-F1).
