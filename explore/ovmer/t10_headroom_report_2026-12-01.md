@@ -59,3 +59,21 @@ AUROC của p(g|x) để nhận biết nhóm có trong GT: dev 0,76–0,81 (từ
 - Như vậy sai lệch theo nhóm phụ thuộc vào từng tập. Hướng "hiệu chỉnh theo nhóm" **ĐÃ LOẠI**.
 - Một ngưỡng chung trên tần suất nhóm cho điểm bằng CONSTRUCT-U2m3 (68,87 so với 68,90 trên dev). Mọi luật quyết định chỉ dựa trên tần suất mẫu đều dừng ở khoảng 68–70.
 - Trần 87–89 đòi hỏi thông tin theo từng clip mà tần suất mẫu không chứa (AUROC khoảng 0,8; 11–13% nhóm đúng không xuất hiện trong mẫu nào). Điểm nghẽn là **chất lượng bằng chứng của model**, không phải bộ giải mã.
+
+## Tín hiệu không dùng nhãn nào tách được nhãn đúng khỏi nhãn sai? (`explore/ovmer/t11_signals.py`, chỉ dev)
+
+Đơn vị là cặp (clip, nhãn ứng viên trong kho 12): 11.664 cặp, 51,8% là nhãn đúng.
+
+| Tín hiệu | AUROC |
+|---|---|
+| Tần suất của chính nhãn (cái mà vote và self-consistency dùng) | 0,615 |
+| **Tần suất của nhóm wheel chứa nhãn (trung bình 5 wheel)** | **0,837** |
+| Vị trí trong danh sách; tỉ lệ đứng đầu | 0,523; 0,573 |
+| P(yes) tự kiểm chứng | 0,587 |
+| Độ dài danh sách; độ phân tán của clip | ≤ 0,513 |
+| Logistic OOF: tần suất + nhóm / + mọi tín hiệu | 0,838 / 0,839 |
+
+**Kết luận:**
+- Gần như toàn bộ thông tin phân biệt nằm ở tần suất **cấp nhóm**. Các tín hiệu khác không thêm gì (0,838 → 0,839), kể cả tự kiểm chứng.
+- CONSTRUCT đã dùng tần suất cấp nhóm thông qua utility, nên bộ giải mã đã khai thác hết thông tin có trong mẫu. Muốn vượt mức 68–70 thì cần thông tin mới về clip.
+- Tần suất ở cấp nhãn (0,62) yếu hơn hẳn cấp nhóm (0,84). Điều này giải thích vì sao bỏ phiếu khớp chính xác (Agent-MER) yếu, và vì sao MultiMER phải viết tay 211 luật gộp từ đồng nghĩa (bỏ chúng đi mất 3,83 EW-F1).
