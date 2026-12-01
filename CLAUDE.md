@@ -40,6 +40,22 @@ Nguồn: trang chính thức https://2027.ieeeicme.org (các trang `/about/impor
 - chạy xong thực nghiệm chính trong khoảng 3 tuần với tài nguyên tính toán thực tế của user;
 - trình bày gọn trong 6 trang tính cả references. Cần giới hạn số tài liệu tham khảo và số bảng.
 
+### 2b. ACL 2027 qua ACL Rolling Review: thông tin đã xác minh (2026-12-01; venue đích mới, user chốt cùng ngày)
+
+Nguồn: https://2027.aclweb.org/calls/main/ (HTTP 200), `acl-org/aclrollingreview` trên GitHub (`dates.md`, `cfp.md`, `qualifications.md`), đọc ngày 2026-12-01.
+
+| Mục | Nội dung |
+|---|---|
+| Hạn nộp ARR cho ACL 2027 | **04/01/2027, 23:59 UTC−12 (AoE)**. Phải nộp muộn nhất ở đợt ARR tháng 1/2027. Lịch review, phản hồi tác giả và commitment của đợt này chưa công bố. |
+| Hội nghị | 20–22/08/2027 (workshop 18–19/08, tutorial 17/08) |
+| Quy trình | Nộp ARR, nhận review và meta-review, rồi commit lên ACL. Bài không vào main conference được xét cho Findings. Theme track 2027: "Homogenization and knowledge collapse in LLMs". |
+| Độ dài | Bài long: tối đa 8 trang nội dung (`cfp.md`). |
+| Preprint | Không có anonymity period. Nếu chọn cam kết "no non-anonymous preprint" thì không được đăng preprint cho tới khi có meta-review. |
+| Bài nộp song song liên quan | Bài liên quan có tác giả trùng phải trích dẫn nhau và nộp bản ẩn danh trong mục "concurrent submissions" → áp dụng cho bài COLING 2027 nếu bài ACL cũng về cảm xúc. |
+| **Sustainable reviewing (từ 10/2026)** | Mỗi bài phải có **một service contributor đủ chuẩn**; nếu không, bài vào bốc thăm và có thể bị desk reject. Chuẩn: người có PhD hoặc vị trí postdoc/giảng viên cần ≥ 2 bài ở venue CL lớn (ACL, EMNLP, NAACL, EACL, COLING, TACL, …) hoặc venue liên quan được công nhận (cho track Speech: Interspeech, ICASSP; ML: AAAI, IJCAI, NeurIPS, ICLR, ICML, …); nghiên cứu sinh cần ≥ 3 bài. |
+| Tác giả | Từ 10/2026, mọi tác giả phải có tài khoản OpenReview kèm ORCID. |
+| Các đợt sau | `dates.md` mới liệt kê tới đợt tháng 10/2026. Venue sau ACL 2027 (ví dụ EMNLP 2027) chưa công bố. EMNLP 2026 nhận bài ARR muộn nhất 25/05/2026, nhưng đây không phải lịch 2027. |
+
 ---
 
 ## 3. Năm tiêu chí chọn ý tưởng (bắt buộc đạt cả 5)
@@ -330,3 +346,4 @@ Còn mở:
 | 2026-12-01 | **Brainstorm bản chất xác suất của headroom** (`ideas/F1_math_brainstorm_2026-12-01.md`). Sự thật (2410.01495 §2.2, Hình 2, Bảng 2): GT OV-MERD được trích bằng LLM từ lời mô tả CLUE-Multi (manh mối đã qua người kiểm), qua hai nhánh ngôn ngữ rồi hợp; trích lại từ chính CLUE-Multi chỉ đạt Fs 80,05 / 85,16; hai nhánh tương đồng 0,82. → Trần oracle 87–89 gộp cả phần ngẫu nhiên của quy trình GT; headroom thật khoảng 12–17 điểm, phần lớn là lệch nhận thức (B). Hướng còn lại có cơ sở: luật quyết định khớp quy trình tạo GT (hợp m nhánh, H1), quyết định cho metric tỉ số trên corpus (U1, H2), sinh mẫu mô phỏng quy trình GT (H3). Chưa kiểm tra novelty. |
 | 2026-12-01 | **User loại các hướng mô hình hóa quy trình tạo nhãn (H1: hợp m nhánh; H3: sinh mẫu mô phỏng quy trình GT)** vì không thực tế và khó áp dụng sang dataset khác. Claude đồng ý (trượt C2). H2 (quyết định cho metric tỉ số trên corpus, U1) không phụ thuộc quy trình gán nhãn, nhưng lợi ích nhỏ (+1,10 dev). |
 | 2026-12-01 | **User yêu cầu viết tài liệu tổng kết F1 trước khi dừng** (`paper/inner_crowd/main.tex`, `main.pdf`; 8 trang, style ACL chính thức, review mode): 'Wisdom of the Inner Crowd: Training-Free Set Decoding for OV-MER'. Gồm abstract, introduction, related work, task và metric, phương pháp (Hình 1 TikZ: pipeline và lý do gộp ở cấp nhóm; Algorithm 1), setup, kết quả (Bảng 1–2, Hình 2 đường cong theo N), vì sao nút tune không chuyển giao (Bảng 3–4), phân tích headroom (Bảng 5–6), conclusion, limitations đầy đủ. Mọi số lấy từ report trong repo; tài liệu tham khảo đã kiểm tra metadata (arXiv API, OpenAlex, trang đầu PDF). |
+| 2026-12-01 | **User chọn phương án B: không nộp ICME 2027; venue đích là ACL; topic không bó hẹp vào MLLM-MER.** Đã xác minh thông tin ACL 2027 / ARR (§2b): hạn ARR 04/01/2027 (AoE), tức chỉ còn 34 ngày, gần như cùng sức ép thời gian với ICME; bài long 8 trang; cần một service contributor đủ chuẩn, nếu không thì bài vào bốc thăm; bài COLING 2027 đang review phải được trích dẫn chéo nếu liên quan. Chờ user xác nhận: (1) nhắm ACL 2027 (04/01) hay một đợt ARR sau; (2) nhóm có service contributor đủ chuẩn chưa; (3) phạm vi topic (vẫn trong affective computing hay rộng hơn). |
