@@ -19,6 +19,8 @@ Differences from p17_describe.py, all intended:
     generation_config.json sets no eos_token_id, so without them generate never stops at the end of the answer: every sequence runs
     to max_new_tokens and, after its own end token, writes invented dialogue turns (tier 0, 2026-11-28: every one of 864 samples held
     >= 1 <|endoftext|>; P17 used the same code path). With them, stop strings also take effect (finished rows are padded);
+  - --prompt direct (tier 9, 2026-12-01): PROMPT_DIRECT asks for the label list itself (no description, no extractor); used with
+    --max_new 64. Default --prompt official keeps the behaviour of every earlier run;
   - the batch of samples restarts at --chunk for every clip; a clip that runs out of memory at batch 1 is retried at lower video
     resolution (PIXEL_LEVELS), recorded as max_pixels.
 Seeds: torch.manual_seed(1000 + s) before the s-th block of 16 samples, as in P17 (common random numbers across configs).
@@ -44,6 +46,11 @@ END_TOKENS = ["<|im_end|>", "<|endoftext|>"]  # end-of-turn ids passed to genera
 # None = qwen-omni-utils default frame size; smaller levels only for clips that run out of memory at batch 1 (same frames and
 # timestamps, lower resolution; the level used is stored per clip so that every configuration can be compared on the same input)
 PIXEL_LEVELS = [None, 256 * 28 * 28, 128 * 28 * 28]
+# Direct label sampling (pre-registered 2026-12-01, tier 9): the official AffectGPT open-vocabulary question
+# (AffectGPT-RL/my_affectgpt/datasets/datasets/base_dataset.py, "Please recognize all possible emotional states of the character.")
+# plus an output-format sentence; no description and no extractor.
+PROMPT_DIRECT = ("Subtitle content of the video: {sub} Please recognize all possible emotional states of the character. "
+                 "Answer with a comma-separated list of English emotion words. Output only the list.")
 STOPS = ["\nHuman:", "\nUser:", "\nAssistant:", "\n用户:", "\n助手:", "\n用户：", "\n助手："]
 BLOCK = 16
 MAX_NEW = 512
@@ -81,7 +88,7 @@ def main(a):
     tk = proc.tokenizer
     eos = [tk.convert_tokens_to_ids(t) for t in END_TOKENS]; pad = tk.convert_tokens_to_ids("<|endoftext|>")
     assert all(isinstance(x, int) and x >= 0 for x in eos + [pad]), (eos, pad)
-    gen = dict(max_new_tokens=MAX_NEW, eos_token_id=eos, pad_token_id=pad)
+    gen = dict(max_new_tokens=a.max_new or MAX_NEW, eos_token_id=eos, pad_token_id=pad)
     if a.stop:
         gen.update(stop_strings=STOPS, tokenizer=tk)
     print("end-of-turn ids", eos, "| pad id", pad, flush=True)
@@ -98,7 +105,7 @@ def main(a):
         video = {"type": "video", "video": it["video"]}
         if max_pixels:
             video["max_pixels"] = max_pixels
-        content = [video, {"type": "text", "text": PROMPT_OFFICIAL.format(sub=it.get("sub", ""))}]
+        content = [video, {"type": "text", "text": (PROMPT_DIRECT if a.prompt == "direct" else PROMPT_OFFICIAL).format(sub=it.get("sub", ""))}]
         conv = [{"role": "system", "content": [{"type": "text", "text": SYSTEM}]}, {"role": "user", "content": content}]
         text = proc.apply_chat_template(conv, add_generation_prompt=True, tokenize=False)
         _, img, vid = process_mm_info(conv, use_audio_in_video=False); aud = [load_audio(it["video"], tmp)]
@@ -126,7 +133,7 @@ def main(a):
                             raise
                         chunk = max(1, chunk // 2); print("OOM: chunk ->", chunk, it["key"], flush=True)
                 samples += got; nt += [x for x, _ in gn]; ended += [e for _, e in gn]; seeds.append(s)
-        return dict(key=it["key"], ds=it["ds"], ok=True, cfg=a.cfg, model=a.model, greedy=greedy, greedy_n_tok=greedy_n,
+        return dict(key=it["key"], ds=it["ds"], ok=True, cfg=a.cfg, prompt=a.prompt, model=a.model, greedy=greedy, greedy_n_tok=greedy_n,
                     greedy_ended=greedy_end, samples=samples, n_tok=nt, ended=ended, seeds=seeds, prompt_tokens=L0, chunk=chunk,
                     max_pixels=max_pixels)
 
@@ -165,6 +172,8 @@ if __name__ == "__main__":
     ap.add_argument("--limit", type=int, default=0); ap.add_argument("--hours", type=float, default=99)
     ap.add_argument("--model", default="Qwen/Qwen2.5-Omni-3B"); ap.add_argument("--dtype", default="float16")
     ap.add_argument("--chunk", type=int, default=8); ap.add_argument("--chunk_by_len", type=int, default=1)
+    ap.add_argument("--prompt", choices=["official", "direct"], default="official")
+    ap.add_argument("--max_new", type=int, default=0, help="max_new_tokens (0 = MAX_NEW, 512)")
     a = ap.parse_args()
     assert a.n_samples % BLOCK == 0, "n_samples must be a multiple of 16"
     main(a)

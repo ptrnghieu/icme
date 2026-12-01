@@ -235,3 +235,21 @@ Ghi trong lúc tầng 3 vẫn đang chạy, sau khi đã xem điểm giữa ch�
 - Không đo được thời gian suy luận của MER-R1 vì không có code hay checkpoint.
 - Đối chứng suy luận một lượt là GREEDY trên cùng backbone.
 - Thời gian 7B đo riêng khi chạy trên vast.ai.
+
+---
+
+## 13. Đăng ký trước tầng 9: lấy mẫu trực tiếp danh sách nhãn (user đồng ý 2026-12-01)
+
+**Mục đích:** giảm chi phí mỗi mẫu. Bỏ bước sinh mô tả khoảng 123 token và bỏ extractor 7B; mỗi mẫu là một danh sách nhãn tối đa 64 token.
+
+**Prompt** (`PROMPT_DIRECT`, `explore/ovmer/t1_describe.py`): câu hỏi OV chính thức của AffectGPT ("Please recognize all possible emotional states of the character.", `base_dataset.py`) cộng một câu quy định định dạng. Cấu hình S2, 16 mẫu + 1 greedy, Omni-3B fp16.
+
+**Chấm** (`explore/ovmer/t9_score.py`, chỉ dùng dev MER2025-FG):
+- Các dòng: D-U0, D-U2m3, X-U0, X-U2m3 (X = dữ liệu mô tả của tầng 3), D-GREEDY.
+- **Quyết định:** D-U2m3 − X-U2m3 có cận dưới CI > −1,0 thì sinh trực tiếp **không kém hơn**.
+- Nếu không kém hơn, phép đo thời gian có kiểm soát của notebook 17 (giai đoạn D16 so với N16 + extractor) sẽ quyết định có dùng sinh trực tiếp cho lượt test kế tiếp hay không. Lượt test đó sẽ được đăng ký riêng.
+- Thống kê không dùng nhãn: số nhãn mỗi mẫu, tỉ lệ rỗng, tỉ lệ ngoài từ vựng, tỉ lệ có chữ Trung, tỉ lệ chạm 64 token.
+
+**Notebook:** `18_t9_direct.ipynb`. Ô 2 là phép kiểm tra video MER-Caption+ (`check_mercaption_media.py`, chỉ in số lượng). Notebook 17 có thêm các giai đoạn đo cho sinh trực tiếp (thêm vào trước khi notebook 17 được chạy).
+
+**Kiểm thử:** mock GPU cho đường `--prompt direct` qua `kaggle_t1.py queue`; chấm với GT giả. Script kiểm tra video được chạy thử với HF giả lập và một file zip cục bộ.
