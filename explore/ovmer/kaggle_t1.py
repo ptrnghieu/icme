@@ -5,6 +5,7 @@ without restarting the kernel.
 Data: prepare(sets=...) builds the items of the given sets only. Tuning (notebooks 12-14) uses MER2025-FG only, so OV-MERD+ media
 and labels are never extracted there; the tier-7 generation notebook (15) prepares OV-MERD+ (labels are not read by any
 generation code).
+Direct label sampling (tier 9): run_queues(..., extra="--prompt direct --max_new 64") writes direct_<CFG>_<i>of<n>.jsonl.
 Jobs "<CFG>g:i/n" (e.g. S2g) = configuration CFG plus the greedy description (for the GREEDY baseline row on a test set).
 Jobs: "CFG:i/n[:limit]" = sampling configuration CFG on shard i of n (optionally the first `limit` clips of that shard).
   S0 gets 32 samples and the greedy description (the baseline row and the N curve); S1-S3 get 16 samples and no greedy.
@@ -24,9 +25,9 @@ def sh(cmd, check=True):
     return subprocess.run(cmd, shell=True, check=check)
 
 
-def out_name(job):
+def out_name(job, prompt="official"):
     cfg, shard = job.split(":")[:2]
-    return f"desc_{cfg}_{shard.replace('/', 'of')}.jsonl"
+    return f"{'direct' if prompt == 'direct' else 'desc'}_{cfg}_{shard.replace('/', 'of')}.jsonl"
 
 
 def setup(work):
@@ -142,9 +143,9 @@ def queue(a):
         if left <= 0.05:
             print("== job", job, "skipped: no time left", flush=True); continue
         print(f"== job {job} | {left:.2f} h left", flush=True)
-        r = subprocess.run([sys.executable, f"{HERE}/t1_describe.py", "--items", a.items, "--out", os.path.join(a.kout, out_name(job)),
+        r = subprocess.run([sys.executable, f"{HERE}/t1_describe.py", "--items", a.items, "--out", os.path.join(a.kout, out_name(job, a.prompt)),
                             "--cfg", cfg, "--n_samples", str(N_SAMPLES[cfg]), "--greedy", str(greedy), "--shard", shard,
-                            "--limit", limit, "--hours", f"{left:.3f}", "--model", a.model, "--chunk", str(a.chunk)])
+                            "--limit", limit, "--hours", f"{left:.3f}", "--model", a.model, "--chunk", str(a.chunk), "--prompt", a.prompt, "--max_new", str(a.max_new)])
         print(f"== job {job} return code {r.returncode}", flush=True)
 
 
@@ -152,4 +153,5 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("mode", choices=["queue"])
     ap.add_argument("--gpu"); ap.add_argument("--jobs"); ap.add_argument("--items"); ap.add_argument("--kout")
     ap.add_argument("--deadline", type=float); ap.add_argument("--model", default=OMNI); ap.add_argument("--chunk", type=int, default=8)
+    ap.add_argument("--prompt", default="official"); ap.add_argument("--max_new", type=int, default=0)
     queue(ap.parse_args())

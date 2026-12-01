@@ -6,6 +6,8 @@ with torch.cuda.synchronize() around it:
   prep      media reading and processor (process_mm_info, audio, processor call, copy to GPU)
   greedy    one greedy description (do_sample=False)
   N4/N8/N16 4, 8, 16 sampled descriptions (S2), generated with num_return_sequences in batches of start_chunk; seeds as t1_describe
+  prep_direct, Dgreedy, D4/D8/D16  the same with PROMPT_DIRECT (label list, max_new_tokens 64; tier 9, added 2026-12-01
+            before notebook 17 was run)
   verify    P(yes) of --n_verify fixed candidate labels as t4_verify.py (media read once, one forward per candidate);
             reported as time per candidate (media reading included, divided over the candidates)
 plus generated tokens per stage and peak GPU memory per stage (torch.cuda.max_memory_allocated, reset before each stage).
@@ -20,7 +22,7 @@ import argparse, json, os, sys, tempfile, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from p13_mbr import PROMPT_OFFICIAL, SYSTEM  # noqa: E402
 from p17_describe import load_audio  # noqa: E402
-from t1_describe import CFGS, END_TOKENS, MAX_NEW, PIXEL_LEVELS, STOPS, start_chunk  # noqa: E402
+from t1_describe import CFGS, END_TOKENS, MAX_NEW, PIXEL_LEVELS, PROMPT_DIRECT, STOPS, start_chunk  # noqa: E402
 from t4_verify import NO, QUESTION, YES  # noqa: E402
 
 VERIFY_LABELS = ["happy", "sad", "angry", "worried", "surprised", "calm", "frustrated", "nervous"]
@@ -87,20 +89,32 @@ def main(a):
         with torch.no_grad():
             g, s, m = stage(lambda: model.generate(**inp, use_audio_in_video=True, do_sample=False, **gen))
             rec["sec"]["greedy"], rec["mem_gb"]["greedy"], rec["tok"]["greedy"] = s, m, ntok(g[:, L0:]); del g
-            for N in (4, 8, 16):
+            def sample_stage(inp, L0, N, gk, tag):
                 def sample():
                     torch.manual_seed(1000); got, chunk = 0, start_chunk(L0, a)
                     while got < N:
                         k = min(chunk, N - got)
                         try:
-                            o = model.generate(**inp, use_audio_in_video=True, do_sample=True, num_return_sequences=k, **CFGS["S2"], **gen)
+                            o = model.generate(**inp, use_audio_in_video=True, do_sample=True, num_return_sequences=k, **CFGS["S2"], **gk)
                         except torch.cuda.OutOfMemoryError:
                             torch.cuda.empty_cache()
                             if chunk == 1:
                                 raise
                             chunk = max(1, chunk // 2); continue
-                        rec["tok"][f"N{N}"] = rec["tok"].get(f"N{N}", 0) + ntok(o[:, L0:]); got += k; del o
-                _, s, m = stage(sample); rec["sec"][f"N{N}"], rec["mem_gb"][f"N{N}"] = s, m
+                        rec["tok"][tag] = rec["tok"].get(tag, 0) + ntok(o[:, L0:]); got += k; del o
+                _, s, m = stage(sample); rec["sec"][tag], rec["mem_gb"][tag] = s, m
+            for N in (4, 8, 16):
+                sample_stage(inp, L0, N, gen, f"N{N}")
+            # direct label sampling (tier 9): PROMPT_DIRECT, max_new_tokens 64; same media
+            gd = dict(gen, max_new_tokens=64)
+            dinp, s, m = stage(lambda: build(media(it, mp), PROMPT_DIRECT.format(sub=it.get("sub", ""))))
+            rec["sec"]["prep_direct"], rec["mem_gb"]["prep_direct"] = s, m
+            L1 = dinp["input_ids"].shape[1]
+            g, s, m = stage(lambda: model.generate(**dinp, use_audio_in_video=True, do_sample=False, **gd))
+            rec["sec"]["Dgreedy"], rec["mem_gb"]["Dgreedy"], rec["tok"]["Dgreedy"] = s, m, ntok(g[:, L1:]); del g
+            for N in (4, 8, 16):
+                sample_stage(dinp, L1, N, gd, f"D{N}")
+            del dinp
             del inp; torch.cuda.empty_cache()
 
             def verify():  # as t4_verify.py: media read once per clip, then one forward pass per candidate

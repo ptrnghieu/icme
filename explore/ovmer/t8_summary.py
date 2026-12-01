@@ -7,6 +7,7 @@ times --cands candidates per clip from the production run):
   GREEDY          prep + greedy + 1 extraction prompt
   CONSTRUCT N     prep + N_N + N extraction prompts           (N = 4, 8, 16)
   CONSTRUCT 16+VF CONSTRUCT 16 + cands x verify_per_cand
+  DIRECT ...      prep_direct + Dgreedy or D_N (label lists sampled directly; no extraction)
 Training compute reported by the papers (copied, read 2026-12-01; not measured here):
   AffectGPT-R1 (2508.01318, Sec. 4.2): one A100 80 GB, up to 60 epochs, training time not reported.
   MER-R1 (2606.27652, Appendix C): SFT 2 epochs + RL 1 epoch (3,262 steps) on 16 H100; RL stage about 18 h (= about 288 H100-hours);
@@ -18,7 +19,7 @@ Usage: python t8_summary.py --timing timing_0of2.jsonl,timing_1of2.jsonl --extra
 import argparse, json
 import numpy as np
 
-STAGES = ["prep", "greedy", "N4", "N8", "N16", "verify_per_cand"]
+STAGES = ["prep", "greedy", "N4", "N8", "N16", "prep_direct", "Dgreedy", "D4", "D8", "D16", "verify_per_cand"]
 
 
 def main(a):
@@ -37,6 +38,9 @@ def main(a):
     for N in (4, 8, 16):
         pipes[f"CONSTRUCT N={N}"] = m["prep"] + m[f"N{N}"] + N * ext
     pipes["CONSTRUCT N=16 + VF"] = pipes["CONSTRUCT N=16"] + a.cands * m["verify_per_cand"]
+    pipes["DIRECT GREEDY (no extractor)"] = m["prep_direct"] + m["Dgreedy"]
+    for N in (4, 8, 16):
+        pipes[f"DIRECT CONSTRUCT N={N} (no extractor)"] = m["prep_direct"] + m[f"D{N}"]
     g = pipes["GREEDY"].mean()
     L += ["", f"## Pipelines: T4 GPU-seconds per clip (extraction {ext:.3f} GPU-s per prompt; verification {a.cands} candidates per clip)",
           "| pipeline | mean | median | x GREEDY (mean) | T4-hours for 532 clips (OV-MERD+) |", "|---|---|---|---|---|"]
