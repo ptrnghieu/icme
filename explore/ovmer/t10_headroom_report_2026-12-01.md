@@ -36,3 +36,26 @@ Script: `explore/ovmer/t10_headroom.py`. Dòng oracle dùng GT. **Mọi quyết 
 
 - wheel-1 GT groups covered: pool of 12 88.4%, full pool 91.2%
 - mean CONSTRUCT-U0 set size 2.29
+
+## Lỗi theo nhóm wheel-1 (CONSTRUCT-U0)
+- dev: *surprised* recall 0,33 (GT 335, dự đoán 154); *disgusted* precision 0,37; *mad* precision 0,49.
+- OV-MERD+: *surprised* recall 0,40; *disgusted* precision 0,22; *sad* và *scared* bị dự đoán thừa (222 so với 154; 212 so với 160).
+- Với ngưỡng oracle cho độ dài tiền tố, giới hạn cùng ≤ 6 nhãn: thứ tự của model và thứ tự tần suất cho dev 68,44 / 73,38 và OV 73,42 / 76,07.
+
+## Giả thuyết "hiệu chỉnh theo nhóm rồi quyết định" (`explore/ovmer/t10_group_thresholds.py`; không gian nhóm, p(g|x) = tỉ lệ mẫu chạm nhóm g)
+
+| | dev | OV-MERD+ (mô tả) |
+|---|---|---|
+| CONSTRUCT-U0 (không gian nhãn) | 65,05 | 67,94 |
+| Một ngưỡng chung, chọn trên chính tập đó | 68,87 (t = 0,19) | 68,12 (t = 0,25) |
+| Ngưỡng riêng từng nhóm, chọn trên chính tập đó (oracle) | 70,28 | 70,05 |
+| Cross-fit 5 phần: ngưỡng chung / ngưỡng riêng từng nhóm | 68,86 / 69,60 | 67,81 / 68,29 |
+| Chuyển dev → OV-MERD+: ngưỡng chung / ngưỡng riêng từng nhóm | | 68,01 / **67,60** |
+
+AUROC của p(g|x) để nhận biết nhóm có trong GT: dev 0,76–0,81 (từng wheel), OV-MERD+ 0,80–0,82. Nhóm có trong GT mà p = 0: 13,4% (dev), 11,3% (OV).
+
+**Kết luận:**
+- Ngưỡng riêng từng nhóm chỉ thêm +0,5–0,7 trong cùng tập (cross-fit), dưới MDE khoảng 1,0, và **làm tệ hơn khi chuyển dev → test** (67,60 so với 68,01 của ngưỡng chung).
+- Như vậy sai lệch theo nhóm phụ thuộc vào từng tập. Hướng "hiệu chỉnh theo nhóm" **ĐÃ LOẠI**.
+- Một ngưỡng chung trên tần suất nhóm cho điểm bằng CONSTRUCT-U2m3 (68,87 so với 68,90 trên dev). Mọi luật quyết định chỉ dựa trên tần suất mẫu đều dừng ở khoảng 68–70.
+- Trần 87–89 đòi hỏi thông tin theo từng clip mà tần suất mẫu không chứa (AUROC khoảng 0,8; 11–13% nhóm đúng không xuất hiện trong mẫu nào). Điểm nghẽn là **chất lượng bằng chứng của model**, không phải bộ giải mã.
