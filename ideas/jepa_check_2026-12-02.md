@@ -22,3 +22,13 @@ Bài JEPA có LeCun đứng tên, 2025–2026: V-JEPA 2 (2506.09985), V-JEPA 2.1
 - World model cảm xúc thường là dự báo trạng thái tương lai → chạm lõi của bài COLING 2027 (forecasting) → loại theo §9.
 - Pretrain JEPA cần compute lớn; trên 2×T4 chỉ làm được với feature V-JEPA 2 đông cứng.
 - Chỗ dùng hợp lệ duy nhất thấy được: V-JEPA 2 đông cứng làm một nhánh so sánh *biểu diễn* trong P19 (VEATIC là video câm, liên tục theo thời gian), chỉ khi P19 cho thấy MLLM không tái tạo được bất đồng của người. Đây là công cụ, không phải hướng mới.
+
+## Vòng 2 (user đề xuất 3 gap: decoder-free fusion, missing modalities, temporal affective dynamics), OpenAlex, abstract
+
+| Gap | Tìm thấy | Đánh giá |
+|---|---|---|
+| Decoder-free multimodal fusion | `abstract.search: JEPA + multimodal fusion` → 15 kết quả: AV-JEPA (2607.15295, LeJEPA audio-visual, không decoder/EMA/negative), Le MuMo JEPA (2603.24327, fusion token), Emotion-JEPA (fusion AMHF), TI-JEPA | Fusion trong MER vốn đã hầu hết không có decoder (contrastive, cross-attention). Phần JEPA thật sự thêm là mục tiêu pretrain SSL → cần pretrain (vượt 2×T4); bản "AV-JEPA trên data cảm xúc" có novelty thấp |
+| Missing modalities | MMIN (ACL 2021, 2021.acl-long.203) đã dự đoán biểu diễn modality thiếu từ modality còn lại = dự đoán trong không gian ẩn; `title: missing modality + abstract: emotion`, từ 2025: 45 bài (MissBench 2603.09874, review EAAI 2026, TAFFC 2026, AAAI 2026, ACM MM 2025/2026, ICASSP 2026); MacJEPA (2610.08192) = JEPA cho modality thiếu theo thời gian (egocentric) | Đông nhất. "JEPA cho missing modality trong MER" gần như MMIN đổi tên |
+| Temporal affective dynamics | AffectVerse (2605.19950, dự đoán biểu diễn tương lai trong Omni), EmWorld (ICML 2026), Video JEPA for FER (2025-10), LEWM (2512.24149), M³WME (2611.02988); continuous emotion: 86 tiêu đề từ 06/2025 (có cả bài về độ trễ của người chấm, Kalman từ review thưa) | Phần dự báo tương lai chạm bài COLING. Phần còn trống: quỹ đạo liên tục trong clip (VEATIC) với latent dự đoán, nhưng continuous VA là mảng cũ (AVEC/ABAW) |
+
+**Đề xuất (nếu theo JEPA):** một premise test rẻ gắn với P19 — feature V-JEPA 2 đông cứng so với CLIP / Omni trên VEATIC_Psych: dự đoán trung bình và độ phân tán của người chấm theo đoạn. Chỉ khi V-JEPA 2 giữ được độ phân tán mà MLLM làm mất thì mới có câu chuyện theme track dựa trên bằng chứng.
