@@ -30,3 +30,19 @@ JEPA dự đoán trong không gian biểu diễn nên ưu tiên feature "dự đ
 - **Venue:** bài thuần thị giác khuôn mặt **không khớp ACL** (không có ngôn ngữ, không khớp theme track). Khớp ACII, ICMI, FG, ACM MM, TAFFC, workshop ABAW. Cần user chốt.
 - **Rủi ro:** n nhỏ (CASME II 255, SAMM 159; LOSO) → CI rộng; vi biểu cảm thường được tiền xử lý (căn mặt, khuếch đại chuyển động), nên phải định nghĩa rõ "giữ thông tin" ở mức nào; cược hai chiều: JEPA giữ được vi tín hiệu thì kết luận yếu hơn (bác một lo ngại).
 - **Đề xuất thiết kế (P21):** đóng băng V-JEPA 2-L, VideoMAE-L, CLIP/SigLIP-L (dùng lại hạ tầng P20); (a) probe tuyến tính LOSO cho vi biểu cảm; (b) tỉ số độ nhạy = khoảng cách embedding onset→apex chia khoảng cách khi thêm nhiễu (sáng, dịch, xoay) trên cùng clip; (c) thật/giả (UvA-NEMO) và (d) biểu cảm lớn (CREMA-D/RAVDESS) làm đối chứng.
+
+## Cập nhật 2026-12-02 (sau khi đọc full text hai bài gốc; user chốt venue ICME 2027, sẽ xin CASME II)
+
+**Giả thuyết đã làm sắc theo Littwin et al.:** JEPA ưu tiên feature dự đoán được giữa các phần của clip (ρ cao), MAE ưu tiên feature phương sai lớn (λ cao). Biểu cảm lớn, kéo dài: λ và ρ đều cao → cả hai học được (khớp ACII 2025). Biểu cảm yếu hoặc thoáng qua (vi biểu cảm): λ thấp và, dưới mặt nạ thời gian, ρ thấp → lý thuyết dự đoán JEPA nén chúng mạnh hơn MAE. Trục cần đo: **cường độ** (yếu ↔ mạnh) và **thời lượng** (thoáng qua ↔ kéo dài).
+
+**Data mở dùng ngay, không chờ duyệt:**
+- CREMA-D câu IEO có thang cường độ: LO 455, MD 455, HI 455, XX 91 clip (91 diễn viên × 5 cảm xúc × 3 mức; đếm từ tên file 2026-12-02). Có cả phiếu chấm của người theo từng modality (`finishedResponses.csv`) → mức chính xác của người theo cường độ làm mốc.
+- RAVDESS video speech: 24 file zip, 13,36 GB, CC BY-NC-SA 4.0 (Zenodo API, record 1188976): cường độ normal / strong.
+- CASME II (vi biểu cảm, thời lượng ngắn): khi được duyệt.
+
+**Thiết kế P21 (phác thảo, chưa đăng ký):** ba encoder đông cứng cỡ ViT-L (V-JEPA 2, VideoMAE, CLIP), cùng 16 frame, cùng attentive probe (bài ACII cho thấy V-JEPA cần attentive probe; probe tuyến tính sẽ thiệt cho JEPA).
+- T1, cường độ: 5-fold độc lập diễn viên; đại lượng chính = tương tác (JEPA − MAE) ở mức yếu trừ ở mức mạnh. MDE ước lượng: khoảng 8 điểm accuracy với CREMA-D (455 clip mỗi mức, hiệu giữa encoder ghép cặp trên cùng clip), khoảng 6 điểm khi gộp RAVDESS → **thiếu power cho hiệu ứng vừa**.
+- T2, độ nhạy không dùng nhãn: với mỗi cặp (diễn viên, cảm xúc), khoảng cách embedding giữa clip LO và HI chia cho khoảng cách khi chỉ thêm nhiễu (sáng, dịch, phóng nhẹ) trên cùng clip. 455 cặp, đại lượng liên tục → nhiều power hơn T1. Đề xuất làm đại lượng chính.
+- T3, vi biểu cảm (CASME II, khi có): độ nhạy onset→apex so với nhiễu; probe LOSO.
+
+**Lịch cho ICME (hạn 30/12, nội bộ 28/12):** 03–05/12 đăng ký trước và code; 06–08/12 chạy Kaggle (trích feature); 09–13/12 phân tích, thêm CASME II nếu kịp; 14–27/12 viết 6 trang.
