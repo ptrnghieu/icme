@@ -50,3 +50,14 @@ Bài JEPA có LeCun đứng tên, 2025–2026: V-JEPA 2 (2506.09985), V-JEPA 2.1
 | 1. Quỹ đạo trạng thái cảm xúc trong latent | AffectVerse (2605.19950), EmWorld (ICML 2026) đã làm; theo lượt lời = forecasting (bài COLING). Phần còn lại: quỹ đạo liên tục trong clip | Góc duy nhất có claim riêng của JEPA kiểm được: so V-JEPA 2 với VideoMAE (tái tạo, cùng cỡ ViT-L) và CLIP theo frame, cùng head thời gian, trên VEATIC. **Rủi ro C2:** VEATIC là bộ video VA liên tục duy nhất ta có (Aff-Wild2, SEWA, RECOLA không có) |
 | 2. Counterfactual / what-if trong latent | Trong MSA: "Counterfactual Reasoning for Out-of-distribution Multimodal Sentiment Analysis" (ACM MM 2022, 98 trích dẫn), 18 tiêu đề counterfactual + MSA/MER. JEPA counterfactual ngoài affect: 2611.24778 (có LeCun) | Nhận dạng cảm xúc không có "action"; can thiệp = sửa một modality, làm được với mọi model bằng nhiễu input (P9 đã làm). Ưu thế riêng của JEPA chưa có cơ sở |
 | 3. Ablation / negative test vào giả thuyết JEPA | — | Là yêu cầu thiết kế bắt buộc, không phải đóng góp. Bài dựng trên nó = bài phân tích → trượt C3 |
+
+## Vòng 5 (4 ý tiếp theo của user), OpenAlex + repo vjepa2
+
+| Ý | Bằng chứng | Kết luận |
+|---|---|---|
+| 1. Quán tính và chuyển pha (sai số dự đoán latent tăng vọt = điểm đổi cảm xúc) | Quán tính cảm xúc là khái niệm vững trong tâm lý học (Kuppens et al., Psychological Science 2010, 867 trích dẫn); đã vào affective computing: EII-SCL (Interspeech 2026, ERC), MF-EDM (Interspeech 2026), InertiaMPDD (arXiv 2026-11). Sai số dự đoán làm ranh giới sự kiện là cơ chế đã có ở video (CoSeg, TNNLS 2023; "Predictive event segmentation", 2023). Chưa thấy bài dùng sai số dự đoán latent kiểu JEPA để định vị điểm đổi cảm xúc trên rating liên tục | Kiểm được trên VEATIC. Phải đóng khung là **phát hiện đồng thời**, không phải đoán trước (đoán trước = forecasting, gần bài COLING). Đối chứng bắt buộc: cắt cảnh và chuyển động camera (VEATIC có clip phim), VideoMAE, sai khác feature CLIP. Rủi ro C2: chỉ VEATIC có rating liên tục |
+| 2. Giới hạn nén của JEPA với vi tín hiệu cảm xúc | Cần data vi biểu cảm (CASME II, SAMM: cần EULA, không có trong danh sách của user) | Bài phân tích → trượt C3; data → trượt C5. Chỉ dùng làm một mục phân tích |
+| 3. Dyadic affective world model (s_t, a_t) → s_{t+1} | Đúng bài toán của Hi-EF (dự báo cảm xúc trong tương tác hai người), dataset của bài COLING | Loại theo §9 |
+| 4. Độ phân tán quỹ đạo latent ↔ bất đồng của người | Cùng câu hỏi với G-b; khác ở thước đo (latent thay vì xác suất token). V-JEPA 2 công bố cả encoder và predictor: `torch.hub` trả về `(encoder, predictor)` (`src/hub/backbones.py`), license MIT, `vitl.pt` 5,13 GB (HTTP 200) | Kiểm được trên VEATIC và CREMA-D/AFFEC (đủ 2 dataset). Predictor là tất định → độ phân tán lấy qua nhiều mask/cửa sổ ngữ cảnh |
+
+**Đề xuất:** gộp ý 1 và 4 thành một premise test (P20) dùng V-JEPA 2 ViT-L (encoder + predictor) đông cứng, chung bước trích feature với P19b.
