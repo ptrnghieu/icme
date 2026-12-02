@@ -42,3 +42,11 @@ Bài JEPA có LeCun đứng tên, 2025–2026: V-JEPA 2 (2506.09985), V-JEPA 2.1
 | 3 | Distributional JEPA khớp phân phối nhãn của người | JEPA xác suất ngoài affect: Var-JEPA (ICML 2026), "Multimodal Futures and Calibrated Uncertainty in JEPA Predictors" (Zenodo 2026), 2611.34830 (epistemic uncertainty JEPA vs RSSM). Phân phối nhãn cảm xúc: SHALA-LLM, AmbER², … (acl_claim_map.md) | Câu hỏi lõi trùng G-a/G-b (P19). Lưu ý khái niệm: bất định của predictor JEPA là về embedding bị che/tương lai, không phải bất đồng giữa người quan sát. Giữ có điều kiện: kiểm bằng P19 + nhánh V-JEPA 2 (P19b) |
 | 4 | Affective cost module / conversational affective world model | Dự báo cảm xúc người dùng ở lượt t+1, t+2 = lõi bài COLING (forecasting, Hi-EF); LEWM (2512.24149), M³WME (2611.02988) | Loại theo §9 (trùng bài COLING) |
 | 5 | Concept-bottleneck JEPA cho giải thích | CBM cho SER (2609.39453), CBM chẩn đoán đóng góp modality trong affective computing (CCIS 2026) | Lõi đã có trong affect; "embedding trừu tượng khó giải thích" đúng với mọi encoder, không riêng JEPA → trượt C4 |
+
+## Vòng 4 (user đề xuất 3 góc "động lực học" để trả lời câu hỏi "vì sao phải JEPA")
+
+| Góc | Bằng chứng | Kết luận |
+|---|---|---|
+| 1. Quỹ đạo trạng thái cảm xúc trong latent | AffectVerse (2605.19950), EmWorld (ICML 2026) đã làm; theo lượt lời = forecasting (bài COLING). Phần còn lại: quỹ đạo liên tục trong clip | Góc duy nhất có claim riêng của JEPA kiểm được: so V-JEPA 2 với VideoMAE (tái tạo, cùng cỡ ViT-L) và CLIP theo frame, cùng head thời gian, trên VEATIC. **Rủi ro C2:** VEATIC là bộ video VA liên tục duy nhất ta có (Aff-Wild2, SEWA, RECOLA không có) |
+| 2. Counterfactual / what-if trong latent | Trong MSA: "Counterfactual Reasoning for Out-of-distribution Multimodal Sentiment Analysis" (ACM MM 2022, 98 trích dẫn), 18 tiêu đề counterfactual + MSA/MER. JEPA counterfactual ngoài affect: 2611.24778 (có LeCun) | Nhận dạng cảm xúc không có "action"; can thiệp = sửa một modality, làm được với mọi model bằng nhiễu input (P9 đã làm). Ưu thế riêng của JEPA chưa có cơ sở |
+| 3. Ablation / negative test vào giả thuyết JEPA | — | Là yêu cầu thiết kế bắt buộc, không phải đóng góp. Bài dựng trên nó = bài phân tích → trượt C3 |
