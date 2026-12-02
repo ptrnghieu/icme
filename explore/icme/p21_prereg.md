@@ -70,9 +70,19 @@ Khoảng tin cậy 95% bằng cluster bootstrap theo actor (B = 2000, seed 0). M
 | C1 PARTIAL | Viết với claim giới hạn ở CREMA-D; thêm CASME II nếu được duyệt trước 13/12 |
 | C1 FAIL | Không có bài "JEPA bỏ mất tín hiệu". Cân nhắc dạng còn lại: kết quả ngược của một lo ngại phổ biến, với cặp ảnh khớp làm bằng chứng. Quyết vào cổng 13/12, cùng user |
 
-## 5. Power (từ pilot CPU trên 6 actor; điền trước khi commit)
+## 5. Power (pilot CPU; điền sau pilot, trước lượt chạy chính)
 
-**Đang chạy.** Pilot trên CPU dùng V-JEPA 2 và VideoMAE thật, trên clip cường độ của 4 actor pilot (1001, 1023, 1045, 1067); không chạy đơn vị tiêm frame, vì quá chậm trên CPU. Cả 6 actor trong `PILOT_ACTORS` vẫn bị loại khỏi kiểm định chính. Các cổng ở §4 được commit **trước** khi có bất kỳ kết quả pilot nào. Phần này sẽ được điền bằng: SD giữa các actor của I (C1), MDE cho 85 actor, và nửa độ rộng CI dự kiến.
+Pilot trên CPU (2026-12-02), V-JEPA 2 và VideoMAE thật, trên clip cường độ của 4 actor pilot (1001, 1023, 1045, 1067): 20 cặp (actor, cảm xúc). Không chạy đơn vị tiêm frame vì quá chậm trên CPU. Cả 6 actor trong `PILOT_ACTORS` vẫn bị loại khỏi kiểm định chính. Các cổng ở §4 đã commit (`da02857`) **trước** khi có bất kỳ kết quả pilot nào và **không đổi** sau pilot. Script: `p21_pilot_power.py` (chỉ đọc hàng pilot).
+
+| Đại lượng | SD theo cặp | SD của trung bình theo actor (4 actor) | MDE (80% power, α = 0,05, 85 actor) | Nửa độ rộng CI dự kiến |
+|---|---|---|---|---|
+| C1: I (lớp cuối) | 1,07 | 0,36 (ước lượng từ SD theo cặp / √5: 0,48) | **0,11–0,15** | 0,08–0,10 |
+| C2: Δ độ dốc | 1,23 | 0,48 (từ SD theo cặp / √5: 0,55) | **0,15–0,17** | 0,10–0,12 |
+
+- Kịch bản bi quan (cận trên 95% của SD khi chỉ có 4 actor, χ² bậc tự do 3): MDE của I là 0,32, của Δ là 0,43.
+- Thang đo để đối chiếu: ở lớp cuối, khoảng chênh L(LO) − L(HI) là −0,41 (VJ) và −0,38 (VM). MDE 0,11–0,15 tương ứng khoảng 30–40% khoảng chênh đó. Đây là mức phát hiện được nếu giả thuyết đúng ở cỡ vừa; hiệu ứng nhỏ hơn sẽ bị bỏ sót.
+- Kiểm định chính có 85 actor CREMA-D, còn RAVDESS chỉ có 24 actor, nên MDE trên RAVDESS lớn hơn khoảng √(85/24) ≈ 1,9 lần nếu phương sai tương đương.
+- **Mô tả, không dùng để quyết định** (4 actor, không đủ để kết luận): điểm ước lượng của I là −0,03 (SE khoảng 0,18–0,24) và của Δ là +0,02. Ở lớp cuối, L của VJ cao hơn VM ở cả hai mức (+0,92 ở LO, +0,95 ở HI). Nghĩa là trên pilot, so với VideoMAE, V-JEPA 2 nhạy với cảm xúc hơn chứ không kém (tính tương đối so với nhiễu), và không thấy dấu hiệu nó kém nhạy riêng với biểu cảm yếu. Khoảng chênh LO − HI tăng theo độ sâu ở cả hai encoder (VJ −0,20 → −0,41; VM −0,18 → −0,38).
 
 ## 6. Giới hạn đã biết trước
 
