@@ -46,3 +46,27 @@ JEPA dự đoán trong không gian biểu diễn nên ưu tiên feature "dự đ
 - T3, vi biểu cảm (CASME II, khi có): độ nhạy onset→apex so với nhiễu; probe LOSO.
 
 **Lịch cho ICME (hạn 30/12, nội bộ 28/12):** 03–05/12 đăng ký trước và code; 06–08/12 chạy Kaggle (trích feature); 09–13/12 phân tích, thêm CASME II nếu kịp; 14–27/12 viết 6 trang.
+
+## Venue (kiểm trang chính thức 2026-12-02)
+| Venue | Hạn | Ghi chú |
+|---|---|---|
+| ICME 2027 (2027.ieeeicme.org/about/important-dates) | Regular paper **30/12/2026** (AoE); rebuttal 26/02–04/03; kết quả 24/03/2027; workshop paper 09/04/2027 | Danh sách special session công bố 14/12/2026 → kiểm xem có session affective |
+| FG 2027 (fg2027.ieee-biometrics.org/dates) | Main đã đóng (30/10/2026); **workshop paper 11/01/2027** | Hội nghị 26–30/04/2027 |
+| ACII 2027 (acii-conf.net/2027) | Chưa có call for papers; đề xuất workshop/challenge hạn 26/01/2027 | Khớp chủ đề nhất; hạn paper chưa công bố |
+| ACM MM 2027 (2027.acmmm.org) | Trang bị chặn bởi bước kiểm tra bot → BỊ CHẶN, không đọc được ngày | |
+| ICMI 2027 | `icmi.acm.org/2027/` trả 404 | |
+
+## Brainstorm thêm (2026-12-02; chưa kiểm novelty từng ý)
+1. **Tiêm vi biểu cảm có kiểm soát (data mở, không chờ CASME II):** chèn k frame đỉnh của clip HI vào clip trung tính cùng diễn viên (k = 2…12 frame, có chuyển tiếp mềm); đối chứng: chèn k frame trung tính của câu khác (biến thiên không mang cảm xúc). Điều khiển trực tiếp "thời lượng" (ρ), có nhãn thật.
+2. **Theo độ sâu (dự đoán riêng của lý thuyết):** Littwin et al. cho rằng thiên kiến của JEPA tăng theo độ sâu → độ nhạy với tín hiệu yếu phải giảm theo lớp nhanh hơn ở V-JEPA so với VideoMAE. Chỉ cần trích feature nhiều lớp.
+3. **"Nhận ra nhưng bỏ đi":** predictor V-JEPA có sai số cao tại frame được tiêm (nó bị bất ngờ) trong khi biểu diễn của encoder không giữ thông tin đó → phân ly giữa phát hiện và mã hóa. Nối thẳng với P20 Q-b.
+4. **Cách sửa có sẵn trong họ JEPA:** V-JEPA 2.1 (thêm mục tiêu cho feature dày đặc) so với V-JEPA 2 → nếu 2.1 giữ tín hiệu yếu tốt hơn thì có "cách sửa" mà không cần huấn luyện.
+5. **Cách sửa rẻ:** gộp feature lớp nông, hoặc thêm luồng chênh lệch frame, vào probe → đo phần độ nhạy lấy lại được. Biến bài thành "chẩn đoán + sửa nhẹ", hợp ICME hơn bài thuần phân tích.
+6. **Mở rộng sang audio (cùng clip CREMA-D, cùng thang cường độ):** data2vec-audio (dự đoán trong không gian ẩn, thuộc họ JEPA theo Littwin et al.) so với wav2vec 2.0 (contrastive) và HuBERT (dự đoán cụm rời rạc) → hai modality, đạt C2, hợp chủ đề multimedia của ICME.
+7. **Mốc so với người:** độ chính xác của người theo cường độ (phiếu CREMA-D theo từng modality) → model mất tín hiệu yếu nhiều hơn hay ít hơn người?
+8. **Theo cỡ model:** V-JEPA 2 L / H / g → thiên kiến có tăng theo cỡ không (chạy suy luận được trên T4).
+
+**Xếp hạng (PI):** lõi = trục cường độ (T2) + (1) tiêm vi biểu cảm + (2) theo độ sâu + (5) hoặc (4) cách sửa. (6) audio đáng giá nhất cho độ rộng nhưng tốn thêm 2–3 ngày. (3), (7), (8) làm phân tích phụ nếu còn chỗ.
+
+## Đánh giá venue (PI)
+ICME khớp chủ đề "Multimedia analysis" và hạn vừa đủ, nhưng (a) reviewer ICME quen bài có phương pháp và bảng SOTA → bài thuần chẩn đoán dễ bị chê "không có đóng góp phương pháp"; (b) 6 trang kể cả references chỉ chứa được 2 trục + 1 cách sửa. Đề xuất: giữ ICME, bắt buộc có cách sửa nhẹ (ý 4 hoặc 5); **cổng 13/12/2026**: nếu đại lượng chính chưa rõ thì chuyển sang ACII 2027 (khớp chủ đề hơn, thêm thời gian cho CASME II/CAS(ME)³) hoặc workshop FG (11/01/2027).
