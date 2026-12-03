@@ -86,6 +86,20 @@ Pilot trên CPU (2026-12-02), V-JEPA 2 và VideoMAE thật, trên clip cường 
 - Kiểm định chính có 85 actor CREMA-D, còn RAVDESS chỉ có 24 actor, nên MDE trên RAVDESS lớn hơn khoảng √(85/24) ≈ 1,9 lần nếu phương sai tương đương.
 - **Mô tả, không dùng để quyết định** (4 actor, không đủ để kết luận): điểm ước lượng của I là −0,03 (SE khoảng 0,18–0,24) và của Δ là +0,02. Ở lớp cuối, L của VJ cao hơn VM ở cả hai mức (+0,92 ở LO, +0,95 ở HI). Nghĩa là trên pilot, so với VideoMAE, V-JEPA 2 nhạy với cảm xúc hơn chứ không kém (tính tương đối so với nhiễu), và không thấy dấu hiệu nó kém nhạy riêng với biểu cảm yếu. Khoảng chênh LO − HI tăng theo độ sâu ở cả hai encoder (VJ −0,20 → −0,41; VM −0,18 → −0,38).
 
+## 5b. Power, tính lại sau amendment 1 (pilot CPU, bộ lấy frame đã sửa; điền trước khi chấm lượt chạy 2)
+
+Cùng 4 actor pilot (1001, 1023, 1045, 1067), 20 cặp; V-JEPA 2 và VideoMAE thật; script `p21_pilot_power.py` (chỉ đọc hàng pilot). Cổng ở §4 không đổi.
+
+| Đại lượng | SD theo cặp | SD của trung bình theo actor (4 actor) | MDE (80% power, α = 0,05, 85 actor) | Nửa độ rộng CI dự kiến |
+|---|---|---|---|---|
+| C1: I (lớp cuối) | 0,90 | 0,29 (từ SD theo cặp / √5: 0,40) | **0,09–0,12** | 0,06–0,09 |
+| C2: Δ độ dốc | 1,31 | 0,38 (từ SD theo cặp / √5: 0,58) | **0,12–0,18** | 0,08–0,12 |
+
+- Kịch bản bi quan (cận trên 95% của SD với 4 actor, χ² bậc tự do 3): MDE của I là 0,26, của Δ là 0,34.
+- Thang đo: ở lớp cuối, khoảng chênh L(LO) − L(HI) là −0,45 (VJ) và −0,55 (VM); MDE 0,09–0,12 tương ứng khoảng 20–25% khoảng chênh đó.
+- RAVDESS (24 actor): MDE lớn hơn khoảng 1,9 lần nếu phương sai tương đương.
+- **Mô tả, không dùng để quyết định** (4 actor): I = +0,10 (trung bình theo actor −0,04; +0,37; +0,32; −0,24); Δ = +0,29. Cả hai **ngược hướng** giả thuyết. Ở lớp cuối, L của VJ cao hơn VM ở cả hai mức (+0,84 ở LO; +0,74 ở HI).
+
 ## 6. Giới hạn đã biết trước
 
 1. **Cặp video không khớp data.** VideoMAE học trên K400, V-JEPA 2 học trên khoảng 1 triệu giờ video. Cặp ảnh I-JEPA/MAE chỉ kiểm được trục cường độ, không kiểm được trục thời lượng.
