@@ -44,10 +44,16 @@ def uniform_idx(n):
 
 
 def frames16(path):
+    """16 frames spread uniformly over the REAL frames of the clip.
+    Amendment 1 (2026-12-03): the registered version took n = len(fr), but decode() pads every requested index past the end of
+    the stream with the last frame, so len(fr) was 10**6 and the input was [frame 0] + 15 x [last frame]. Now n is the decoded
+    frame count. Pure-black frames (mean < 2, a rare CREMA-D defect: 1047_IEO_FEA_LO) are dropped before sampling."""
     from p20_probe import decode
     fr, _, n, _ = decode(path, set(range(10 ** 6)), hist=False)
-    n = len(fr)
-    return [fr[i] for i in uniform_idx(n)]
+    real = [fr[i] for i in range(n) if float(fr[i].mean()) >= 2.0]
+    if not real:
+        raise ValueError(f"no non-black frames in {path}")
+    return [real[i] for i in uniform_idx(len(real))]
 
 
 def perturb(frames, v):
