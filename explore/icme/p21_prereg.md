@@ -72,6 +72,8 @@ Khoảng tin cậy 95% bằng cluster bootstrap theo actor (B = 2000, seed 0). M
 
 ## 5. Power (pilot CPU; điền sau pilot, trước lượt chạy chính)
 
+> **Amendment 1 (2026-12-03):** các số dưới đây tính bằng bộ lấy frame có lỗi (§7), nên **không hợp lệ**. Chúng được thay bằng §5b, tính lại bằng bộ lấy frame đã sửa trên cùng 4 actor pilot, trước khi chấm lượt chạy 2.
+
 Pilot trên CPU (2026-12-02), V-JEPA 2 và VideoMAE thật, trên clip cường độ của 4 actor pilot (1001, 1023, 1045, 1067): 20 cặp (actor, cảm xúc). Không chạy đơn vị tiêm frame vì quá chậm trên CPU. Cả 6 actor trong `PILOT_ACTORS` vẫn bị loại khỏi kiểm định chính. Các cổng ở §4 đã commit (`da02857`) **trước** khi có bất kỳ kết quả pilot nào và **không đổi** sau pilot. Script: `p21_pilot_power.py` (chỉ đọc hàng pilot).
 
 | Đại lượng | SD theo cặp | SD của trung bình theo actor (4 actor) | MDE (80% power, α = 0,05, 85 actor) | Nửa độ rộng CI dự kiến |
@@ -91,3 +93,30 @@ Pilot trên CPU (2026-12-02), V-JEPA 2 và VideoMAE thật, trên clip cường 
 3. **Tiêm frame tạo ra điểm nối nhân tạo.** Điều kiện `ctl` có điểm nối tương tự nhưng không mang cảm xúc, nên kiểm soát phần này.
 4. **Crop giữa** có thể cắt mất một phần khuôn mặt nếu clip có khung rộng (RAVDESS).
 5. **Khoảng cách cosine của feature trung bình** chỉ là một cách đo độ nhạy. Probe ở C3 bổ sung góc nhìn có giám sát.
+
+## 7. Amendment 1 (2026-12-03): lỗi lấy frame, lượt chạy 1 không hợp lệ
+
+**Lỗi (của Claude).**
+- Hàm `frames16` trong `p21_extract.py` gọi `decode(path, set(range(10**6)))`. Hàm `decode` (chung với P20) điền mọi chỉ số yêu cầu vượt quá cuối clip bằng frame cuối, nên `len(fr)` = 10^6.
+- `frames16` lại dùng `n = len(fr)` để chọn 16 chỉ số đều. Vì vậy input thật của mọi model là [frame 0] + 15 × [frame cuối], chứ không phải 16 frame trải đều trên clip.
+- Phạm vi ảnh hưởng: toàn bộ lượt chạy 1 trên Kaggle (C1, C1b, C2, C3) và pilot power ở §5.
+- **P20 không bị ảnh hưởng:** P20 dùng số frame thật do `decode` trả về; trung vị 76 frame mỗi clip CREMA-D, đã kiểm trong output P20.
+
+**Cách phát hiện.**
+- Khi chấm lượt chạy 1, L trên CREMA-D ra ±∞ ở đúng một cặp (1047_FEA, mức LO): khoảng cách do nhiễu bằng 0 ở mọi encoder.
+- Tải lại clip gốc thì thấy frame 0–6 và 62–75 là frame đen thuần. Với lỗi trên, cả 16 frame input đều là frame đen.
+- Ở các clip khác, 15/16 frame input có độ sáng trung bình giống hệt nhau, khớp đúng với lỗi.
+
+**Đã xem gì từ lượt chạy 1** (ghi để minh bạch; input sai nên không mang thông tin về giả thuyết):
+- Bộ chấm chạy một lần, cho C1 FAIL, C1b NOT SUPPORTED, C2 FAIL, C3 FAIL.
+- Trên RAVDESS (không có giá trị vô cực): I = +0,108 [0,003; 0,205]; Δ của C2 = +0,146 [0,032; 0,255].
+- File: `p21_report_INVALID_run1_2026-12-03.md`.
+
+**Thay đổi (cơ học, không đổi quy tắc quyết định ở §4, không đổi đơn vị hay đại lượng):**
+1. `frames16` chọn 16 frame đều trên các frame thật của clip. Frame đen thuần (độ sáng trung bình < 2) bị bỏ trước khi chọn. Đây là lỗi data hiếm: 0/60 clip lấy mẫu ngẫu nhiên có frame đen; chỉ 1047_IEO_FEA_LO được biết là có.
+2. Test hồi quy `tests/test_p21_frames.py`: video tổng hợp, mỗi frame mã hóa số thứ tự của nó, có frame đen ở đầu và cuối. Test yêu cầu 16 frame khác nhau, đúng thứ tự, trải hết clip và không có frame đen. Code cũ trượt test (16 frame đen). Notebook chạy test này trước mọi bước khác và dừng nếu trượt.
+3. `p21_score.py` bỏ các hàng có L hoặc R không hữu hạn và báo số hàng bị bỏ.
+4. Notebook ghi feature vào `feats_a1`, nên không bao giờ dùng lại feature của lượt chạy 1, kể cả khi output cũ được gắn làm input.
+5. Power (§5b) tính lại bằng bộ lấy frame đã sửa, trước khi chấm lượt chạy 2.
+
+Lượt chạy 2 dùng đúng notebook `21_p21_icme.ipynb` ở commit chứa amendment này. `p21_score.py` chạy **một lần** trên output của lượt chạy 2.

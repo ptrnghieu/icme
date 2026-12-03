@@ -1,6 +1,8 @@
 """P21 scorer (CPU). Decision rules of explore/icme/p21_prereg.md section 4; everything else is descriptive.
 
 PRE-REGISTERED 2026-12-03, before any output of the confirmatory run. Run exactly once; later changes are amendments.
+AMENDMENT 1 (2026-12-03, after the first run was found invalid; see p21_prereg.md section 7): rows whose L or R is not finite
+(a zero distance from a degenerate input) are dropped and counted in the report. Decision rules unchanged.
 Pilot actors are excluded from every test. L = log(s / n) per pair, encoder and layer (p21_dist.py).
 C1  (sensitivity-invariance, primary)  I = mean over pairs of [L_VJ(low) - L_VM(low)] - [L_VJ(high) - L_VM(high)], last layer;
     low/high = LO/HI (CREMA-D), normal/strong (RAVDESS). Same with IJ vs MH (matched data and architecture; attribution check).
@@ -33,7 +35,7 @@ def cboot(actors, vals, fn=np.mean, seed=0):
 def pair_table(D, ds, encs, layer=5):
     lo, hi = LOW[ds]
     d = D[(D.kind == "pair") & (D.ds == ds) & (D.layer == layer) & (D.enc.isin(encs)) & (~D.pilot)].copy()
-    d["L"] = np.log(d.s / d.n)
+    d["L"] = np.log(d.s / d.n); d = d[np.isfinite(d.L)]  # amendment 1: drop degenerate rows (s or n = 0)
     w = d.pivot_table(index=["pair", "actor"], columns=["enc", "level"], values="L")
     need = [(e, l) for e in encs for l in (lo, hi)]
     return w.dropna(subset=need).reset_index() if all(c in w.columns for c in need) else None
@@ -55,6 +57,7 @@ def c1b(D):
     ctl = d[d.cond == "ctl"].set_index(["enc", "actor", "k"]).s
     e = d[d.cond == "emo"].copy()
     e["R"] = [np.log(s / ctl.get((en, ac, k), np.nan)) for s, en, ac, k in zip(e.s, e.enc, e.actor, e.k)]
+    e = e[np.isfinite(e.R)]  # amendment 1
     w = e.pivot_table(index=["pair", "actor"], columns=["enc", "k"], values="R").dropna().reset_index()
     if not len(w):
         return None
@@ -67,6 +70,7 @@ def c1b(D):
 def c2(D, ds):
     lo, hi = LOW[ds]
     d = D[(D.kind == "pair") & (D.ds == ds) & (D.enc.isin(["VJ", "VM"])) & (~D.pilot)].copy(); d["L"] = np.log(d.s / d.n)
+    d = d[np.isfinite(d.L)]  # amendment 1
     w = d.pivot_table(index=["pair", "actor"], columns=["enc", "layer", "level"], values="L").dropna().reset_index()
     if not len(w):
         return None
