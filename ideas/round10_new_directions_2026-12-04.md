@@ -141,3 +141,24 @@ Thêm:
 2. **R10-D** để dự phòng: novelty ở mức vừa vì thiết kế OLMo theo giai đoạn đã có trong Narrative Flattening.
 3. **N6 (tài nguyên tiếng Việt)** chỉ mở khi user có nhóm gán nhãn.
 4. Đã loại 3 hạt giống (N1, N2 vì C4; N3 vì C8). Cả ba đều thuộc các vùng affect × LLM đã đông trong năm 2026. Bài học: ở mảng affect × LLM của ACL, mọi ý tưởng "hiển nhiên" đều đã có người làm. Hướng sống được nằm ở chỗ cần một công cụ đo mà ít người dùng (infini-gram, checkpoint theo giai đoạn) hoặc ở tài nguyên ít người có.
+
+## 7. Thăm dò R10-C trên GPU (user đồng ý 2026-12-04; thăm dò theo §4.6 bước 5, ≤ 2 GPU-giờ, không đăng ký trước)
+
+- Notebook `explore/r10/22_r10c_probe.ipynb`, script `explore/r10/r10c_probe.py`, phân tích `explore/r10/r10c_analyze.py`.
+- **ERC zero-shot:** OLMo-2-1124-7B-Instruct, prefill, P(token đầu) của 7 nhãn MELD; tối đa 8 lượt ngữ cảnh trước câu đích. Ba điều kiện:
+  - `orig`: tên nhân vật như trong MELD;
+  - `anon`: mọi tên người nói và tên riêng nhắc trong câu đổi thành "Person A/B/…";
+  - `cue`: `orig` thêm câu "This scene is from the TV show Friends, season S, episode E."
+- **Thuộc lòng:** OLMo-2-1124-7B (base), đọc tiếp câu kế tiếp bằng greedy (1.004 câu đích ≥ 6 từ); thêm chỉ số trùng với ngữ cảnh để loại trường hợp chép lại câu trước.
+- **Phơi nhiễm:** đếm nguyên văn bằng infini-gram trên olmo-mix-1124 cho cả 2.610 câu (`meld_exposure.py`). Nhóm *exposed* là câu ≥ 8 từ có số đếm ≥ 1; nhóm *clean* là câu ≥ 8 từ có số đếm 0.
+- **Tương phản:**
+  - exposed − clean, với nhóm clean chuẩn hóa theo phân bố (nhãn × độ dài) của nhóm exposed;
+  - hiệu chênh lệch kép (orig − anon) và (cue − orig) giữa exposed và clean;
+  - đo trên cả accuracy và P(nhãn đúng); CI bootstrap theo hội thoại.
+- **Kiểm thử:**
+  - test nội dung input (số câu, phân bố nhãn, thứ tự lượt, bản ẩn danh không còn tên 6 nhân vật chính, gợi ý chỉ có ở `cue`);
+  - smoke trên CPU với OLMo-2-1B;
+  - data giả cài hiệu ứng +15: đo được +16,2;
+  - giả thuyết không: CI loại trừ 0 ở 2/32 lần; độ chệch +0,29 ± 0,17 (300 lần mô phỏng).
+- **Power (từ mô phỏng):** SD của tương phản exposed − clean về accuracy khoảng 2,9 điểm, nên MDE khoảng 8 điểm. Thăm dò này chỉ bắt được hiệu ứng lớn; P(nhãn đúng) và hiệu chênh lệch kép ghép cặp trong cùng câu có phương sai thấp hơn.
+- **Quy tắc go/no-go cho thăm dò (ghi trước khi có kết quả):** đi tiếp sang đăng ký trước một pilot quyết định khi có ít nhất một trong hai: (a) exposed − clean (orig, P(nhãn đúng)) > 0 với CI không chứa 0 và hiệu này giảm ở `anon`; (b) model 7B thuộc lòng rõ ở nhóm exposed (LCP ≥ 4 ở ≥ 10% câu exposed, so với clean). Nếu không có cả hai thì đóng R10-C.
