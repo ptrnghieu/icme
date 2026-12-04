@@ -38,3 +38,27 @@ Trạng thái: **thẻ hướng** (§4.6 bước 3); novelty nhanh qua arXiv và
 **C3′:** loại đóng góp đánh giá/phân tích, kèm một metric. Venue: ACL theme track; phương án thay thế là Interspeech hoặc ICASSP.
 
 **C7 (lợi thế riêng):** CREMA-D đã ở L3 cục bộ; hạ tầng đo và kiểm định đã có; GPU Kaggle. **Điểm yếu:** nhóm không phải nhóm làm TTS, nên phần đề xuất cải thiện TTS sẽ mỏng; đóng góp chính là đo lường.
+
+## Thăm dò CPU (user đồng ý 2026-12-04): thiết lập và quy tắc go/no-go, ghi TRƯỚC khi có kết quả
+
+- **Sinh giọng:** CosyVoice2-0.5B (repo `FunAudioLLM/CosyVoice` commit 074ca6d; weights HF), chế độ `inference_instruct2`, chỉ dẫn cảm xúc tiếng Trung ("请用{开心/伤心/生气/害怕/厌恶/平静}的语气说这句话").
+  - Giọng mẫu (prompt) là câu NEU của **một câu khác** câu đích, lấy từ 8 diễn viên CREMA-D (4 nam: 1001, 1005, 1011, 1014; 4 nữ: 1002, 1003, 1004, 1006). 8 diễn viên này bị loại khỏi phía người.
+  - 12 câu × 6 cảm xúc × 8 giọng = 576 câu. Script: `explore/r12/r12_gen_cosyvoice.py`.
+- **Smoke (QA):** 6/6 câu được Whisper base.en đọc lại đúng ("It's 11 o'clock"); F0 và năng lượng khác nhau theo cảm xúc; giọng tổng hợp to hơn người khoảng 10 dB, nên chuẩn hóa peak và chuẩn hóa theo người nói.
+- **Audio người:** 7.442 wav CREMA-D tải qua Git LFS của GitHub, khớp kích thước con trỏ 7.442/7.442. Bản clone cục bộ trước đó chỉ có con trỏ LFS.
+- **Đặc trưng** (`r12_features.py`):
+  - prosody 8 chiều: F0 trung vị và IQR theo semitone, tỉ lệ khung có tiếng, RMS dB trung bình và độ lệch, tốc độ nói, HNR, spectral centroid;
+  - embedding WavLM-base-plus lớp 6 và lớp 12 (mean-pool).
+- **Phân tích** (`r12_analyze.py`):
+  - 11 câu (bỏ IEO vì có nhiều mức cường độ);
+  - z-score theo người nói; với WavLM, PCA 32 chiều fit trên data người, không whitening;
+  - D(e) = trung bình khoảng cách từng cặp giữa 8 người nói cùng câu và cùng cảm xúc;
+  - phía người: 500 tập ngẫu nhiên gồm 4 nam và 4 nữ từ 83 diễn viên còn lại;
+  - độ nhận ra cảm xúc: logistic regression huấn luyện trên người (CV 5 fold theo diễn viên), áp sang giọng tổng hợp.
+- **Kiểm thử:** data giả có độ phân tán của phía tổng hợp bằng 0,4 lần phía người cho tỉ lệ đo được 0,70 ở cả 3 không gian; data giả không có hiệu ứng cho tỉ lệ 0,99.
+- **Quy tắc go/no-go:**
+  - **GO** (viết đăng ký trước cho pilot quyết định với ≥ 2 TTS và ≥ 2 corpus) khi đạt đồng thời:
+    - (i) độ nhận ra cảm xúc của giọng tổng hợp ≥ độ nhận ra của người (CV) trừ 10 điểm, để loại trường hợp "không biểu đạt";
+    - (ii) tỉ lệ D tổng hợp / D người, trung bình 5 cảm xúc không trung tính, ≤ 0,85 ở prosody **và** ở ít nhất một không gian WavLM;
+    - (iii) ở prosody, D tổng hợp thấp hơn phân vị 2,5% của phía người ở ≥ 3/5 cảm xúc không trung tính.
+  - Thiếu bất kỳ điều nào thì **đóng R12-H**.
