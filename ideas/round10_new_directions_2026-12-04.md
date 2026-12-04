@@ -162,3 +162,20 @@ Thêm:
   - giả thuyết không: CI loại trừ 0 ở 2/32 lần; độ chệch +0,29 ± 0,17 (300 lần mô phỏng).
 - **Power (từ mô phỏng):** SD của tương phản exposed − clean về accuracy khoảng 2,9 điểm, nên MDE khoảng 8 điểm. Thăm dò này chỉ bắt được hiệu ứng lớn; P(nhãn đúng) và hiệu chênh lệch kép ghép cặp trong cùng câu có phương sai thấp hơn.
 - **Quy tắc go/no-go cho thăm dò (ghi trước khi có kết quả):** đi tiếp sang đăng ký trước một pilot quyết định khi có ít nhất một trong hai: (a) exposed − clean (orig, P(nhãn đúng)) > 0 với CI không chứa 0 và hiệu này giảm ở `anon`; (b) model 7B thuộc lòng rõ ở nhóm exposed (LCP ≥ 4 ở ≥ 10% câu exposed, so với clean). Nếu không có cả hai thì đóng R10-C.
+
+## 8. Kết quả thăm dò R10-C (Kaggle, 2026-12-04) → R10-C ĐÃ LOẠI
+
+Report: `explore/r10/r10c_report_2026-12-04.md`. Output theo từng câu: `explore/r10/r10c_out/`.
+
+- **Phơi nhiễm:** 741/1.178 câu MELD test dài ≥ 8 từ (62,9%) có nguyên văn trong olmo-mix-1124.
+- **(a) Phơi nhiễm không làm tăng điểm:**
+  - exposed − clean, P(nhãn đúng): −1,43 [−5,30; +2,72];
+  - exposed − clean, accuracy: −0,60 [−5,91; +4,76];
+  - hiệu chênh lệch kép khi đổi tên nhân vật: +0,09 [−1,37; +1,38] (P(nhãn đúng));
+  - hiệu chênh lệch kép khi thêm gợi ý Friends: +0,51 [−0,59; +1,47].
+- **(b) Model 7B không thuộc kịch bản:** đọc tiếp câu kế tiếp trùng ≥ 4 từ ở 0,6% câu exposed so với 0,3% câu clean; prefix chung trung bình 0,21 so với 0,24 từ.
+- **Theo quy tắc ghi trước (mục 7): cả (a) và (b) đều không đạt, nên đóng R10-C.**
+- **Ghi chú mô tả (sau khi chạy):**
+  - Model zero-shot yếu: accuracy 29,9, weighted F1 24,1; gần như không bao giờ đoán "neutral" (70/2.610, trong khi gold có 1.256).
+  - (b) không phụ thuộc prompt: với khoảng 5 lần xuất hiện mỗi câu, model 7B không giữ được nguyên văn, nên kênh chính để phơi nhiễm giúp ích không có.
+  - Model 13B/32B chưa thử; theo quy tắc dừng thì không theo tiếp.
