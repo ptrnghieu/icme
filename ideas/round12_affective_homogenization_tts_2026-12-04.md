@@ -62,3 +62,15 @@ Trạng thái: **thẻ hướng** (§4.6 bước 3); novelty nhanh qua arXiv và
     - (ii) tỉ lệ D tổng hợp / D người, trung bình 5 cảm xúc không trung tính, ≤ 0,85 ở prosody **và** ở ít nhất một không gian WavLM;
     - (iii) ở prosody, D tổng hợp thấp hơn phân vị 2,5% của phía người ở ≥ 3/5 cảm xúc không trung tính.
   - Thiếu bất kỳ điều nào thì **đóng R12-H**.
+
+## Kết quả thăm dò (2026-12-04) → R12-H ĐÃ LOẠI
+Report: `explore/r12/r12_report_2026-12-04.md`.
+
+- (i) Độ nhận ra cảm xúc của giọng tổng hợp là 37,9, trong khi người đạt 77,9 → không đạt (ngưỡng ≥ 67,9).
+- (ii) Tỉ lệ độ phân tán tổng hợp/người ở prosody là 1,03 → không đạt (WavLM: 0,64 và 0,69).
+- (iii) Ở prosody, 0/5 cảm xúc có độ phân tán tổng hợp thấp hơn phân vị 2,5% của người → không đạt.
+- **Ghi chú mô tả:**
+  - Phân tán WavLM của giọng tổng hợp thấp cả ở NEU (0,75), nên đó là độ biến thiên âm học thấp nói chung của giọng tổng hợp, không phải hẹp riêng theo cảm xúc.
+  - Ở prosody, giọng tổng hợp đa dạng bằng hoặc hơn người.
+  - CosyVoice2 với chỉ dẫn cảm xúc tiếng Trung trên câu tiếng Anh biểu đạt cảm xúc yếu theo classifier học trên người. Một phần có thể do classifier không chuyển được sang giọng tổng hợp (2026.acl-long.372).
+- Theo quy tắc đã ghi trước: đóng, không thử biến thể (IndexTTS2, chỉ dẫn tiếng Anh).
