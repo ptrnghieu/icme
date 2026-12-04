@@ -179,3 +179,7 @@ Report: `explore/r10/r10c_report_2026-12-04.md`. Output theo từng câu: `explo
   - Model zero-shot yếu: accuracy 29,9, weighted F1 24,1; gần như không bao giờ đoán "neutral" (70/2.610, trong khi gold có 1.256).
   - (b) không phụ thuộc prompt: với khoảng 5 lần xuất hiện mỗi câu, model 7B không giữ được nguyên văn, nên kênh chính để phơi nhiễm giúp ích không có.
   - Model 13B/32B chưa thử; theo quy tắc dừng thì không theo tiếp.
+
+
+## 9. Đính chính N6 (2026-12-04, đợt 11)
+Kết luận "chưa thấy benchmark cảm xúc speech/video tiếng Việt" ở mục 2 và mục 5 **sai**, vì khi đó chỉ tra arXiv và HF. OpenAlex có: VESC corpus (LNCS 2026), VNEMOS (ICDV 2024), ViMER-Tri trimodal (RIVF 2025), hệ multimodal tiếng Việt (ATiGB 2026), arXiv 2026 về LLM cho SER tiếng Việt, EmoFedProto (EAI 2026). Chưa kiểm data nào trong số này có công khai không. Chi tiết ở `ideas/round11_directions_2026-12-04.md`.
