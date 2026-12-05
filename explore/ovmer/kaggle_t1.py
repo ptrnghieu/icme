@@ -67,6 +67,9 @@ def secrets():
         pass
 
 
+MELD_TAR = "https://huggingface.co/datasets/declare-lab/MELD/resolve/main/MELD.Raw.tar.gz"
+
+
 def prepare(work, models=(OMNI,), sets="MER2025-FG"):
     """MER2025-FG items (English subtitles) and model weights. Returns the items path."""
     os.environ["HF_HOME"] = f"{work}/hf"
@@ -77,7 +80,14 @@ def prepare(work, models=(OMNI,), sets="MER2025-FG"):
     z = hf_hub_download(repo_id="MERChallenge/MER2026", repo_type="dataset", filename="video_7z/video_track2_train_human/video_split.zip",
                         local_dir=f"{work}/MER2026", token=os.environ["HF_TOKEN"])
     items = f"{work}/items_fg.jsonl" if sets == "MER2025-FG" else f"{work}/items_{sets.replace('+', 'p').replace(',', '_')}.jsonl"
-    sh(f"{sys.executable} {HERE}/p17_prepare.py --affectgpt {aff} --mer26zip {z} --work {work}/media --out {items} --sets {sets}")
+    extra = ""
+    if "EmoS-MELD" in sets.split(","):  # EmoS annotations (GitHub, academic use) + MELD train clips streamed from the HF archive
+        emos = f"{work}/emos"
+        if not os.path.isdir(emos):
+            sh(f"git clone -q --depth 1 https://github.com/NLP2CT/EmoS {emos}")
+        sh(f"{sys.executable} -m pip -q install openpyxl", check=False)
+        extra = f" --emos {emos} --meld_tar {MELD_TAR}"
+    sh(f"{sys.executable} {HERE}/p17_prepare.py --affectgpt {aff} --mer26zip {z} --work {work}/media --out {items} --sets {sets}{extra}")
     n = sum(1 for _ in open(items))
     assert all(json.loads(l)["ds"] in sets.split(",") for l in open(items)), f"items must hold {sets} only"
     print(f"{sets} items:", n, flush=True)

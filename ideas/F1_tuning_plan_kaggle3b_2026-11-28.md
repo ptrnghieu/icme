@@ -253,3 +253,11 @@ Ghi trong lúc tầng 3 vẫn đang chạy, sau khi đã xem điểm giữa ch�
 **Notebook:** `18_t9_direct.ipynb`. Ô 2 là phép kiểm tra video MER-Caption+ (`check_mercaption_media.py`, chỉ in số lượng). Notebook 17 có thêm các giai đoạn đo cho sinh trực tiếp (thêm vào trước khi notebook 17 được chạy).
 
 **Kiểm thử:** mock GPU cho đường `--prompt direct` qua `kaggle_t1.py queue`; chấm với GT giả. Script kiểm tra video được chạy thử với HF giả lập và một file zip cục bộ.
+
+---
+
+## 14. Chuyển sang vLLM: tầng 7v (test) và 9v (dev) (đăng ký trước 2026-12-05)
+- Đăng ký trước đầy đủ ở `ideas/F1_vllm_prereg_2026-12-05.md`; smoke ở `explore/ovmer/v1_report_2026-12-05.md`.
+- Ba tập: dev MER2025-FG, OV-MERD+, EmoS-MELD-2 (1.932 clip chưa từng chấm).
+- Quyết định: R1 (M > GREEDY, mỗi tập test), H3 (U2m3 − U0 < 0 trên EmoS-MELD-2, dự đoán khoảng −3,0), T9v (sinh trực tiếp không kém hơn trên dev, biên −1,0).
+- Notebook `explore/ovmer/24_v2_run.ipynb` (A dev, B OV-MERD+, C EmoS-MELD-2); chấm bằng `v2_score.py`, mỗi tập đúng một lần.

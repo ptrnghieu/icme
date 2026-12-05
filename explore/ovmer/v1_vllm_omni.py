@@ -12,7 +12,7 @@ Output lines: {key, ds, ok, engine, prompt, greedy, greedy_n_tok, greedy_ended, 
                sec_greedy, sec_samples (batch generate times divided by the clips in the batch), max_pixels}.
 If a batch fails (for example a prompt longer than --max_model_len), its clips are retried one by one, stepping down the frame
 resolution as t1_describe.py does after an OOM (PIXEL_LEVELS); the level used is recorded as max_pixels.
-Usage: python v1_vllm_omni.py --items items.jsonl --out vllm_official.jsonl --prompt official|direct [--limit 20] [--shard i/n]
+Usage: python v1_vllm_omni.py --items items.jsonl --out vllm_official.jsonl --prompt official|direct [--limit N (0 = all)] [--shard i/n]
         [--n 16] [--greedy 1] [--max_new 512] [--batch 4] [--model Qwen/Qwen2.5-Omni-3B] [--max_model_len 8192] [--gpu_util 0.90]
 """
 import argparse, json, os, sys, tempfile, time
@@ -29,14 +29,16 @@ END_TOKENS = ["<|im_end|>", "<|endoftext|>"]
 PIXEL_LEVELS = [None, 256 * 28 * 28, 128 * 28 * 28]  # = t1_describe.PIXEL_LEVELS
 
 
-def build(it, prompt, proc, tmp, max_pixels=None):
-    """(vLLM input dict, seconds, frame shape). Frames are the qwen-omni-utils output converted to uint8 (T, H, W, 3)."""
+def build(it, prompt, proc, tmp, max_pixels=None, text_turn=None):
+    """(vLLM input dict, seconds, frame shape). Frames are the qwen-omni-utils output converted to uint8 (T, H, W, 3).
+    text_turn replaces the prompt text (used by v2_verify.py); the chat text is then built by the caller from inp['conv']."""
     from qwen_omni_utils import process_mm_info
     t = time.time()
     video = {"type": "video", "video": it["video"]}
     if max_pixels:
         video["max_pixels"] = max_pixels
-    content = [video, {"type": "text", "text": (PROMPT_DIRECT if prompt == "direct" else PROMPT_OFFICIAL).format(sub=it.get("sub", ""))}]
+    turn = text_turn if text_turn is not None else (PROMPT_DIRECT if prompt == "direct" else PROMPT_OFFICIAL).format(sub=it.get("sub", ""))
+    content = [video, {"type": "text", "text": turn}]
     conv = [{"role": "system", "content": [{"type": "text", "text": SYSTEM}]}, {"role": "user", "content": content}]
     text = proc.apply_chat_template(conv, add_generation_prompt=True, tokenize=False)
     _, _, vids = process_mm_info(conv, use_audio_in_video=False)
@@ -45,6 +47,8 @@ def build(it, prompt, proc, tmp, max_pixels=None):
     audio = load_audio(it["video"], tmp)
     inp = {"prompt": text, "multi_modal_data": {"video": frames, "audio": (audio, 16000)},
            "mm_processor_kwargs": {"use_audio_in_video": True}}
+    if text_turn is not None:
+        inp["conv"] = conv
     return inp, time.time() - t, tuple(frames.shape)
 
 
@@ -86,7 +90,7 @@ def main(a):
             for it in batch:
                 try:
                     inp, sm, shape = build(it, a.prompt, proc, tmp)
-                    inps.append(inp); recs.append(dict(key=it["key"], ds=it["ds"], ok=True, engine="vllm", prompt=a.prompt, model=a.model,
+                    inps.append(inp); recs.append(dict(key=it["key"], ds=it["ds"], ok=True, cfg=a.cfg, engine="vllm", prompt=a.prompt, model=a.model,
                                                        sec_media=round(sm, 2), frames=list(shape)))
                 except Exception as e:  # noqa: BLE001
                     fo.write(json.dumps(dict(key=it["key"], ds=it["ds"], ok=False, engine="vllm", err=f"{type(e).__name__}: {str(e)[:300]}")) + "\n")
@@ -136,9 +140,10 @@ def main(a):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--items"); ap.add_argument("--out"); ap.add_argument("--prompt", choices=["official", "direct"], default="official")
-    ap.add_argument("--limit", type=int, default=20); ap.add_argument("--shard", default=""); ap.add_argument("--n", type=int, default=16)
+    ap.add_argument("--limit", type=int, default=0); ap.add_argument("--shard", default=""); ap.add_argument("--n", type=int, default=16)
     ap.add_argument("--greedy", type=int, default=1); ap.add_argument("--max_new", type=int, default=512); ap.add_argument("--batch", type=int, default=4)
     ap.add_argument("--model", default="Qwen/Qwen2.5-Omni-3B"); ap.add_argument("--max_model_len", type=int, default=8192)
     ap.add_argument("--max_num_seqs", type=int, default=64); ap.add_argument("--gpu_util", type=float, default=0.90)
     ap.add_argument("--eager", type=int, default=1); ap.add_argument("--hours", type=float, default=3)
+    ap.add_argument("--cfg", default="S2", help="tag written to every line (t1_extract.py keeps it)")
     main(ap.parse_args())
