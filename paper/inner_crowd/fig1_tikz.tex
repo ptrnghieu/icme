@@ -1,7 +1,7 @@
 % Figure 1 (pipeline + case study): a frozen MLLM's 16 answers form an "inner crowd" of speech bubbles; MBR returns one bubble,
 % CONSTRUCT assembles a new set from words of several bubbles. Content macros (\FO...) come from fig1_data.tex (real case,
 % scratchpad only: MER terms) or fig1_data_placeholder.tex (dummy, committed); both written by fig1_make_data.py.
-% Frames: fig1_frames/f1..f4.jpg if present. Palette and conventions: github.com/ChenLiu-1996/figures4papers (CC BY-NC 4.0;
+% Frames: fig1_frames/f1..f4.jpg if present. (Figure 2 of the paper; Figure 1 is the schematic teaser fig_teaser_tikz.tex.) Palette and conventions: github.com/ChenLiu-1996/figures4papers (CC BY-NC 4.0;
 % conventions only): blue = proposed, red = baseline, neutral grey.
 \definecolor{ink}{HTML}{1F1F1F}\definecolor{inkS}{HTML}{3F3F3F}\definecolor{neu}{HTML}{9AA5B1}\definecolor{neuD}{HTML}{5F6B77}
 \definecolor{blueM}{HTML}{0F4D92}\definecolor{blueL}{HTML}{EAF1FA}\definecolor{redS}{HTML}{B64342}\definecolor{redL}{HTML}{FBEDEC}
@@ -45,13 +45,11 @@
 \node[fomod] at (0.48,2.8) {audio};
 \node[draw=neu, line width=0.7pt, fill=white, rounded corners=3pt, font=\scriptsize\sffamily\itshape, text=ink, text width=2.2cm, align=left, anchor=north west, inner sep=3pt] (sub) at (0.55,2.45) {``\FOsub''};
 \node[fomod] at (0.48,2.15) {text};
-% ---------------- frozen MLLM
-\forobot{(3.45,0.95)}
-\node[font=\scriptsize\sffamily, text=inkS] at (3.45,0.42) {frozen MLLM};
-\draw[foarr, neuD] (sub.south) to[out=-90,in=180] (2.95,1.05);
-\fill[crowdF, draw=neu, line width=0.7pt] (3.85,1.62) circle (0.06); \fill[crowdF, draw=neu, line width=0.7pt] (4.05,1.86) circle (0.09);
-% ---------------- inner crowd
-\begin{pgfonlayer}{fobg}\draw[neu, line width=1.1pt, fill=crowdF, rounded corners=12pt] (4.1,1.6) rectangle (10.6,4.85);\end{pgfonlayer}
+% ---------------- frozen MLLM and its 16 answers
+\node[draw=ink, rounded corners=2pt, line width=0.8pt, inner sep=4pt, font=\scriptsize\sffamily, align=center] (mllm) at (3.2,1.35) {frozen\\MLLM};
+\draw[foarr, neuD] (sub.south) to[out=-90,in=180] (mllm.west);
+\draw[foarr, neuD] (mllm.east) to[out=0,in=180] node[pos=0.55, above, font=\scriptsize\sffamily\bfseries, text=inkS] {$\times$16} (4.1,2.6);
+\begin{pgfonlayer}{fobg}\fill[crowdF, rounded corners=6pt] (4.1,1.6) rectangle (10.6,4.85);\end{pgfonlayer}
 \node[font=\small\sffamily\bfseries, text=ink, anchor=north west] at (4.25,4.78) {Inner crowd};
 \node[font=\scriptsize\sffamily, text=inkS, anchor=north east] at (10.45,4.74) {16 answers of one model};
 \FOcrowd
