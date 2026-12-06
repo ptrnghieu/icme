@@ -60,3 +60,22 @@ Kết quả thô lưu trong scratchpad của phiên:
 | 12-06 | Jia, Li, Wu, …, Dang, *Decoding Ambiguous Emotions with Test-Time Scaling in Audio-Language Models*, arXiv 2602.03873 | arxiv.org/pdf/2602.03873 | Full text | 8 ALM trên IEMOCAP, MSP-Podcast, CREMA-D. Mục tiêu là phân phối cảm xúc K lớp (lớp đóng). Test-time scaling: CoT; beam search (B ứng viên) rồi chọn theo log-likelihood lớn nhất, hoặc trung bình có trọng số các phân phối (Dirichlet mixture, tương đương tổng có trọng số); verifier ALM chấm từng ứng viên. Metric: JS divergence và các đo phân phối. Hạn chế tự nêu: bị giới hạn bởi dataset và lược đồ gán nhãn hiện có. | F1: tiền lệ gộp nhiều output cho cảm xúc (lớp đóng, mục tiêu phân phối); trùng một phần |
 | 12-06 | *ADEPT: RL-Aligned Agentic Decoding of Emotion via Evidence Probing Tools*, arXiv 2602.12714 (ICML 2026) | arxiv.org/pdf/2602.12714 | Phần phương pháp (§1–4) | SLLM thành agent giữ tập cảm xúc ứng viên, gọi công cụ ngữ nghĩa và âm học, xét xử nhãn chính và phụ; huấn luyện GRPO với Evidence Trust Gate; MSP-Podcast 8 lớp, coi nhãn thiểu số là tín hiệu. | F1: không trùng cơ chế (agent + RL, lớp đóng) |
 | 12-06 | *MAGIC-MER: Multi-agent Game-theoretic Consensus Framework for OV-MER*, ACM MM 2026 (10.1145/3767308.3835186) | Abstract (OpenAlex) và code github.com/AKAThoka/Magic-MER | **Chưa đọc full text (ACM bị chặn)** | Theo abstract: trò chơi thông tin không hoàn hảo giữa các LMM khác nhau, chính sách tối ưu bằng CFR; SOTA trên MER-UniBench. Theo code (`OpenSpielGame/MERgame.py`): trọng tài chọn người thắng, đầu ra là nhãn của người thắng; cần huấn luyện CFR. | F1: trùng một phần (đồng thuận nhiều model, chọn); chờ full text |
+
+### Chuang et al., EMNLP 2025 (main). Probing LLM World Models: Enhancing Guesstimation with Wisdom of Crowds Decoding. https://aclanthology.org/2025.emnlp-main.234/
+- Đọc: 2026-12-06, phần chính (tr. 1–5) và danh mục phụ lục.
+- Method: lấy n đường suy luận CoT (T = 1) từ một LLM, lấy trung vị các ước lượng số (WOC decoding); so với self-consistency (mode), greedy, mean. Ẩn dụ "crowd within" (Vul và Pashler, 2008).
+- Kết quả: WOC tốt nhất trên MARBLES, FUTURE, ELECPRED cho 10 LLM; WOC 5 mẫu hơn self-consistency 30 mẫu ở FUTURE và ELECPRED; có thí nghiệm người.
+- Limitations: câu hỏi thiên về Mỹ (bầu cử Đức: lợi ích WOC kém ổn định, phụ lục J); cơ chế chưa rõ.
+- Liên quan F1: cùng ẩn dụ đám đông bên trong và thông điệp "tổng hợp hợp metric thắng vote"; khác bài toán (ước lượng số so với tập nhãn dưới EW-F). Phải trích dẫn; tránh tiêu đề "Wisdom of the Inner Crowd".
+
+### Eikema, Rutkiewicz, Giulianelli, EMNLP 2025 (main). Structure-Conditional Minimum Bayes Risk Decoding. https://aclanthology.org/2025.emnlp-main.1616/
+- Đọc: 2026-12-06, tr. 1–9 (đến hết 6.1; 6.2 đọc lướt).
+- Method: đo cluster optimality (CO) và CORC của MBR trên 3.000 không gian output có cấu trúc ẩn kiểm soát (dialogue act, **cảm xúc** trên DailyDialog, cấu trúc phản hồi; OLMo-2-13B sinh 25 phản hồi mỗi loại). Ba cách sửa utility: cut-off, MBR trong cụm lớn nhất, nhân với cosine của embedding cấu trúc (mpnet fine-tune triplet loss).
+- Kết quả: MBR chuẩn chỉ tối ưu theo cụm ở 36,3% (BERTScore) / 48,3% (BLEURT); Clustering và Structure Embeddings tăng CO 27–39 điểm; AlpacaEval và MT-Bench tăng tới 13,7 điểm win rate.
+- Liên quan F1: cùng ý utility phải đo đồng thuận ở mức cấu trúc; khác ở chỗ bài đó chọn một mẫu, làm sinh văn bản và cần embedding có giám sát, còn F1 dựng tập nhãn cho nhận dạng, không huấn luyện. Verdict: trùng một phần ở ý tưởng chung (miền sinh văn bản), không scoop. Trích dẫn ở mục 3–4 và related work.
+
+### Choi và Li, ACL 2026 (long). ModeX: Evaluator-Free Best-of-N Selection for Open-Ended Generation. https://aclanthology.org/2026.acl-long.655/
+- Đọc: 2026-12-06, abstract, intro, mục 3–5 (5.3 đọc lướt), danh mục phụ lục.
+- Method: đồ thị tương đồng n-gram giữa N mẫu, phân cụm phổ đệ quy (vector Fiedler), chọn tâm cụm; ModeX-Lite cắt nhánh sớm mỗi T bước.
+- Kết quả: hơn single path, LLM judge, perplexity / self-certainty BoN trên CNN/DM, HumanEval, Math-500 (Qwen-7B, Llama); độ trễ 9,1 giây so với 5,5 (single path) và 10,7 (LLM judge); Bảng 1 có dòng Best-of-16 gold standard.
+- Liên quan F1: một bộ **chọn** mẫu (thuộc D_sel trong mệnh đề); mẫu trình bày chi phí trong main.
