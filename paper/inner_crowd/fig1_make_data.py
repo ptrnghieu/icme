@@ -17,7 +17,7 @@ CAPTION = (r"A typical OV-MERD+ clip, chosen by a rule fixed in advance (Appendi
            r"show the wheels on which its group is in the reference (filled: yes; open: no; dash: word not on that wheel). "
            r"Numbers are the per-clip EW-F, averaged over the five wheels.")
 WHEELS = ["wheel1", "wheel2", "wheel3", "wheel4", "wheel5"]
-LEFT_X, RIGHT_X, ROWS = 3.75, 7.8, (3.72, 3.02, 2.32)
+LEFT_X, RIGHT_X, ROWS = 4.25, 8.25, (3.85, 3.15, 2.45)
 
 
 def layout(answers, sel_pos):
