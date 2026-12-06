@@ -1,76 +1,76 @@
-% Figure 2 (pipeline + case study), modelled on Figure 2 of Mei et al. (ACL 2026, GDWM): four numbered stage panels with dashed
-% blue borders, blue bold titles with a lighter parenthetical, fat light-blue arrows between panels. Drawn at the ACL text width
-% (16.0 cm); smallest text 8 pt (\pf). Colours: Okabe-Ito (colour-blind safe); methods also differ by label text.
-% Words without an emotion group: white chip, dashed border, italic (shape cue, not colour only).
+% Figure 2: one OV-MERD+ clip -> the inner crowd of one frozen MLLM -> Select (one answer) vs CONSTRUCT (group votes on the
+% emotion wheel used by the metric). Visual conventions follow Figure 2 of Mei et al. (ACL 2026, GDWM): dashed blue panels,
+% blue bold titles with a lighter parenthetical, flat icons; the structure is this paper's own. Drawn at the ACL text width
+% (16.0 cm); smallest text 8 pt (\pf). Colours: Okabe-Ito (colour-blind safe); words with no group use a dashed chip.
 % Content macros (\FO...) come from fig1_data.tex (real case, scratchpad only: MER terms) or fig1_data_placeholder.tex (dummy).
-\definecolor{pInk}{HTML}{1A1A1A}\definecolor{pSub}{HTML}{3D3D3D}\definecolor{pPanel}{HTML}{3C7DC4}\definecolor{pArrow}{HTML}{8EC3EA}
+\definecolor{pInk}{HTML}{1A1A1A}\definecolor{pSub}{HTML}{3D3D3D}\definecolor{pPanel}{HTML}{3C7DC4}\definecolor{pArrow}{HTML}{5B9BD5}
 \definecolor{pBlue}{HTML}{0072B2}\definecolor{pVerm}{HTML}{D55E00}\definecolor{pGrey}{HTML}{9A9A9A}
 \definecolor{gscared}{HTML}{CC79A7}\definecolor{gsad}{HTML}{56B4E9}\definecolor{gmad}{HTML}{E69F00}\definecolor{ghappy}{HTML}{F0E442}
-\definecolor{gdisgusted}{HTML}{009E73}\definecolor{gsurprised}{HTML}{0072B2}\definecolor{gbad}{HTML}{777777}\definecolor{ggray}{HTML}{BBBBBB}
+\definecolor{gdisgusted}{HTML}{009E73}\definecolor{gsurprised}{HTML}{8C8C8C}\definecolor{gbad}{HTML}{777777}\definecolor{ggray}{HTML}{BBBBBB}
 \providecommand{\pf}{\fontsize{8}{9.6}\selectfont\sffamily}
 \providecommand{\pt}{\fontsize{9}{10.8}\selectfont\sffamily}
 \tikzset{
   ppanel/.style={draw=pPanel, line width=1pt, rounded corners=4pt, dash pattern=on 4pt off 2pt},
   pttl/.style={anchor=north west, inner sep=0, font=\pt, text=pPanel},
-  pfat/.style={-{Triangle[length=2.4mm,width=4.2mm]}, line width=3pt, draw=pArrow},
+  parr/.style={-{Latex[length=2.6mm,width=2.2mm]}, line width=1.3pt, draw=pArrow},
   pchip/.style={solid, draw=#1!80!black, fill=#1!30, text=pInk, rounded corners=2pt, font=\pf, inner xsep=2.5pt, inner ysep=1.5pt, line width=0.5pt},
-  pcard/.style={draw=pInk!30, fill=white, rounded corners=3pt, inner sep=3pt, line width=0.6pt, text width=#1, align=left},
-  plab/.style={font=\pf, text=pSub},
+  pbub/.style={draw=pSub!55, fill=white, rounded corners=5pt, inner sep=3pt, line width=0.6pt, text width=3.45cm, align=left},
 }
 \newcommand{\chip}[2]{\tikz[baseline=(c.base)]\node[pchip=g#1](c){#2};\hspace{1pt}\allowbreak}
 \newcommand{\chipn}[1]{\tikz[baseline=(c.base)]\node[pchip=ggray, fill=white, draw=pSub, dash pattern=on 1.5pt off 1pt, font=\pf\itshape](c){#1};\hspace{1pt}\allowbreak}
-\newcommand{\pframe}[3]{\IfFileExists{fig1_frames/f#3.jpg}
-  {\node[inner sep=0, anchor=north west] at (#1,#2) {\includegraphics[width=0.6cm]{fig1_frames/f#3.jpg}};}
-  {\fill[pGrey!40] (#1,#2) rectangle ++(0.6,-0.3375);}}
 \newcommand{\plock}[1]{\begin{scope}[shift={#1}]
   \draw[pInk, line width=1pt] (-0.09,0.05) -- (-0.09,0.15) arc (180:0:0.09) -- (0.09,0.05);
   \fill[ghappy, draw=pInk, line width=0.7pt, rounded corners=1pt] (-0.15,-0.15) rectangle (0.15,0.06);
   \fill[pInk] (0,-0.045) circle (0.03);\end{scope}}
+% speech bubble with its tail on the left: name, north-west anchor, content
+\newcommand{\pbubble}[3]{\node[pbub, anchor=north west] (#1) at (#2) {#3};
+  \fill[white] ($(#1.west)+(0.02,0.08)$) -- ($(#1.west)+(-0.16,0)$) -- ($(#1.west)+(0.02,-0.08)$) -- cycle;
+  \draw[pSub!55, line width=0.6pt] ($(#1.west)+(0,0.08)$) -- ($(#1.west)+(-0.16,0)$) -- ($(#1.west)+(0,-0.08)$);}
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[x=1cm, y=1cm]
-% panel x-ranges: P1 [0,3.45], P2 [3.78,7.88], P3 [8.21,11.46], P4 [11.79,16.0]
-% ========== 1. Sample
-\draw[ppanel] (0,0) rectangle (3.45,3.7);
-\node[pttl] at (0.12,3.6) {\textbf{1. Sample}};
-\foreach \i/\x/\y in {1/0.15/3.2,2/1.62/3.2,3/0.15/2.37,4/1.62/2.37}{\IfFileExists{fig1_frames/f\i.jpg}
-  {\node[inner sep=0, anchor=north west] at (\x,\y) {\includegraphics[width=1.4cm]{fig1_frames/f\i.jpg}};}
-  {\fill[pGrey!40] (\x,\y) rectangle ++(1.4,-0.7875);}}
-\draw[pSub, line width=0.8pt] plot[domain=0.18:1.0, samples=60, smooth] (\x,{1.15+0.11*sin(\x*1300)*sin(\x*160)});
-\node[draw=pSub!60, fill=white, rounded corners=3pt, font=\pf\itshape, text=pInk, anchor=west, inner sep=2pt, text width=1.85cm, align=left] (sub) at (1.12,1.15) {``\FOsub''};
-\node[draw=pInk, fill=gsad!12, rounded corners=3pt, line width=0.8pt, minimum width=2.0cm, minimum height=0.5cm, font=\pf\bfseries] (mllm) at (1.5,0.38) {MLLM $\times$16};
-\plock{(2.72,0.38)}
-% ========== 2. Extract
-\draw[pfat] (3.48,1.75) -- (3.75,1.75);
-\draw[ppanel] (3.78,0) rectangle (7.88,3.7);
-\node[pttl] at (3.9,3.6) {\textbf{2. Extract}};
-\node[pcard=3.65cm, anchor=north west] (c1) at (3.95,3.15) {\FOcardi};
-\node[pcard=3.65cm, anchor=north west] (c2) at ($(c1.south west)+(0,-0.1)$) {\FOcardii};
-\node[pcard=3.65cm, anchor=north west] (c3) at ($(c2.south west)+(0,-0.1)$) {\FOcardiii};
-\node[font=\pf, text=pSub] at (5.83,0.25) {$\vdots$};
-% ========== 3. Count
-\draw[pfat] (7.91,1.75) -- (8.18,1.75);
-\draw[ppanel] (8.21,0) rectangle (11.46,3.7);
-\node[pttl] at (8.33,3.6) {\textbf{3. Count} (per group)};
-\foreach \g/\n/\u [count=\i] in \FObars {
-  \pgfmathsetmacro{\yy}{2.8-0.55*\i+0.55}
-  \node[font=\pf, text=pInk, anchor=east] at (9.45,\yy) {\g};
-  \fill[g\g] (9.52,\yy-0.16) rectangle ++(0.16*\n,0.32);
-  \ifnum\u=1 \draw[pBlue, line width=1.4pt] (9.52,\yy-0.16) rectangle ++(0.16*\n,0.32);
-  \else \draw[g\g!70!black, line width=0.5pt] (9.52,\yy-0.16) rectangle ++(0.16*\n,0.32);\fi
-  \node[font=\pf, text=pInk, anchor=west] at (9.56+0.16*\n,\yy) {\n};}
-\draw[pSub, line width=0.6pt] (9.52,0.8) -- (9.52,3.05);
-\node[font=\pf, text=pSub, anchor=north] at (10.4,0.62) {answers out of 16};
-% ========== 4. Decide
-\draw[pfat] (11.49,1.75) -- (11.76,1.75);
-\draw[ppanel] (11.79,0) rectangle (16.0,3.7);
-\node[pttl] at (11.91,3.6) {\textbf{4. Decide}};
-\node[font=\pf\bfseries, text=pVerm, anchor=west] at (11.9,2.82) {MBR};
-\node[anchor=west, inner sep=0] at (12.75,2.82) {\FOselset};
-\node[font=\pt\bfseries, text=pVerm, anchor=east] at (15.92,2.82) {\FOscsel};
-\node[font=\pf\bfseries, text=pBlue, anchor=west] at (11.9,1.9) {Ours};
-\node[anchor=west, inner sep=0, text width=2.4cm] at (12.75,1.9) {\FOconset};
-\node[font=\pt\bfseries, text=pBlue, anchor=east] at (15.92,1.9) {\FOsccon};
-\draw[pSub!40, line width=0.5pt] (11.92,1.2) -- (15.9,1.2);
-\node[font=\pf, text=pSub, anchor=west] at (11.9,0.68) {Ref.};
-\node[anchor=west, inner sep=0, text width=3.1cm] at (12.75,0.68) {\FOref};
+% ================= Inner crowd
+\draw[ppanel] (0,0) rectangle (7.9,4.75);
+\node[pttl] at (0.12,4.65) {\textbf{Inner crowd} (one frozen MLLM, 16 answers)};
+\foreach \i/\x/\y in {1/0.15/4.15,2/1.32/4.15,3/0.15/3.45,4/1.32/3.45}{\IfFileExists{fig1_frames/f\i.jpg}
+  {\node[inner sep=0, anchor=north west] at (\x,\y) {\includegraphics[width=1.12cm]{fig1_frames/f\i.jpg}};}
+  {\fill[pGrey!40] (\x,\y) rectangle ++(1.12,-0.63);}}
+\draw[pSub, line width=0.8pt] plot[domain=0.18:2.4, samples=110, smooth] (\x,{2.5+0.1*sin(\x*1200)*sin(\x*120)});
+\node[font=\pf\itshape, text=pInk, anchor=north west, text width=2.3cm, align=left] at (0.1,2.27) {``\FOsub''};
+\node[draw=pInk, fill=gsad!12, rounded corners=3pt, line width=0.8pt, minimum width=1.0cm, minimum height=0.75cm, font=\pf\bfseries] (mllm) at (3.15,2.6) {MLLM};
+\plock{(3.15,3.23)}
+\draw[parr] (2.48,2.6) -- (mllm.west);
+\pbubble{b1}{4.15,4.33}{\FObubblei}
+\pbubble{b2}{$(b1.south west)+(0,-0.13)$}{\FObubbleii}
+\pbubble{b3}{$(b2.south west)+(0,-0.13)$}{\FObubbleiii}
+\pbubble{b4}{$(b3.south west)+(0,-0.13)$}{\FObubbleiv}
+\foreach \b in {b1,b2,b3,b4}{\draw[pSub!45, line width=0.6pt] (mllm.east) -- ($(\b.west)+(-0.16,0)$);}
+\node[font=\pf, text=pSub, anchor=north west] at ($(b4.south west)+(0,-0.06)$) {\dots\ 12 more answers};
+\draw[pVerm, line width=1.3pt, rounded corners=5pt] ($(b1.north west)+(-0.04,0.04)$) rectangle ($(b1.south east)+(0.04,-0.04)$);
+% ================= Select
+\draw[ppanel] (8.4,3.4) rectangle (16.0,4.75);
+\node[pttl] at (8.52,4.65) {\textbf{Select} (MBR, USC: keep one answer)};
+\draw[parr, draw=pVerm!80] ($(b1.east)+(0.06,0)$) to[out=0,in=180] (11.25,3.9);
+\node[anchor=west, inner sep=0] at (11.35,3.9) {\FOselset};
+\node[font=\pt\bfseries, text=pVerm, anchor=east] at (15.9,3.9) {\FOscsel};
+% ================= Construct
+\draw[ppanel] (8.4,0) rectangle (16.0,3.15);
+\node[pttl] at (8.52,3.05) {\textbf{\textsc{Construct}} (vote on the emotion wheel)};
+\coordinate (W) at (10.4,1.74);
+\foreach \g/\n/\u [count=\i] in \FOwheel {
+  \pgfmathsetmacro{\aa}{120-60*(\i-1)}\pgfmathsetmacro{\ab}{\aa-60}\pgfmathsetmacro{\am}{\aa-30}
+  \pgfmathsetmacro{\op}{0.12+0.88*\n/8}
+  \fill[g\g, fill opacity=\op] (W) -- ($(W)+(\aa:0.74)$) arc (\aa:\ab:0.74) -- cycle;
+  \draw[white, line width=0.8pt] (W) -- ($(W)+(\aa:0.74)$);
+  \ifnum\u=1 \draw[pBlue, line width=1.6pt] ($(W)+(\aa:0.78)$) arc (\aa:\ab:0.78);\fi
+  \node[font=\pf\bfseries, text=pInk] at ($(W)+(\am:0.47)$) {\n};
+  \pgfmathtruncatemacro{\side}{cos(\am)>0.3 ? 1 : (cos(\am)<-0.3 ? -1 : 0)}
+  \ifnum\side=1 \node[font=\pf, text=pSub, anchor=west] at ($(W)+(\am:0.84)$) {\g};\fi
+  \ifnum\side=-1 \node[font=\pf, text=pSub, anchor=east] at ($(W)+(\am:0.84)$) {\g};\fi
+  \ifnum\side=0 \node[font=\pf, text=pSub] at ($(W)+(\am:0.9)$) {\g};\fi}
+\draw[parr] (7.95,1.74) -- (9.45,1.74);
+\draw[parr] (11.35,1.74) -- (12.35,1.74);
+\node[anchor=west, inner sep=0, text width=3.5cm] at (12.45,1.74) {\FOconset};
+\node[font=\pt\bfseries, text=pBlue, anchor=north east] at (15.9,3.0) {\FOsccon};
+\draw[pSub!35, line width=0.5pt] (8.55,0.52) -- (15.85,0.52);
+\node[anchor=west, inner sep=0, text width=7.3cm, font=\pf, text=pSub] at (8.55,0.27) {reference\enspace\FOref};
 \end{tikzpicture}}
