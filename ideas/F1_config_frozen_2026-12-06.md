@@ -56,4 +56,13 @@ Code: `t4_score.decode_all(..., "U0", {})`, tương đương `t3_score.construct
 - USC: chưa có. Cấu hình chốt sau khi đọc full text 2512.20938.
 
 ## Amendment
-(chưa có)
+**A1 (2026-12-06, trước mọi lượt chạy USC): cấu hình USC.**
+- Căn cứ: 2512.20938 (đọc full text) không ghi số ứng viên, prompt hay nhiệt độ của USC, và không có code. Vì vậy USC làm theo bài gốc 2311.17311 (đọc full text; prompt ở Hình 6–7).
+- Ứng viên: 16 mô tả đã lấy mẫu (S2), đánh số Response 0..15 theo thứ tự lưu, không gồm greedy. Bài gốc chọn trong tập mẫu; 16 nằm trong dải bài gốc đã thử.
+- Đầu ra của USC = danh sách nhãn đã trích (X0) của mô tả được chọn. Không cần trích nhãn thêm.
+- Prompt nguyên văn bài gốc: "I have generated the following responses to the question: {Q}" rồi "Response i: {mô tả}" (mỗi mô tả một đoạn), rồi "Evaluate these responses. Select the most consistent response based on majority consensus. Start your answer with "The most consistent response is Response X" (without quotes)."
+- Hai biến thể, cả hai đều là dòng bắt buộc:
+  - **USC-self:** chính backbone sinh mẫu (Omni-3B; Omni-7B ở lượt 7B) chọn, với cùng video, audio, system prompt như lúc sinh. {Q} = prompt mô tả chính thức đã điền phụ đề. Giống bài gốc: cùng một model sinh và chọn.
+  - **USC-text:** Qwen2.5-7B-Instruct (model extractor) chọn, chỉ có văn bản. {Q} như trên. Giống 2512.20938: USC đặt ở LLM văn bản.
+- Giải mã greedy, tối đa 32 token mới. Lấy X đầu tiên khớp `Response (\d+)` trong 0..15. Không parse được thì dùng Response 0, và báo tỉ lệ này.
+- max_model_len 24.576 cho USC-self (prompt video cộng 16 mô tả). Clip vượt quá thì dùng Response 0 và báo số clip.
