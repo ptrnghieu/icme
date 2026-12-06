@@ -66,3 +66,9 @@ Code: `t4_score.decode_all(..., "U0", {})`, tương đương `t3_score.construct
   - **USC-text:** Qwen2.5-7B-Instruct (model extractor) chọn, chỉ có văn bản. {Q} như trên. Giống 2512.20938: USC đặt ở LLM văn bản.
 - Giải mã greedy, tối đa 32 token mới. Lấy X đầu tiên khớp `Response (\d+)` trong 0..15. Không parse được thì dùng Response 0, và báo tỉ lệ này.
 - max_model_len 24.576 cho USC-self (prompt video cộng 16 mô tả). Clip vượt quá thì dùng Response 0 và báo số clip.
+
+**A2 (2026-12-06, trước khi chấm USC): chi tiết chạy USC và một quan sát mô tả.**
+- **Lỗi:** USC-self Omni-3B trên một T4 không khởi động được ở `max_model_len` 24.576. vLLM báo KV cache cần 0,84 GiB nhưng chỉ còn 0,56 GiB với `gpu_memory_utilization` 0,90.
+- **Sửa:** mặc định `--gpu_util` của `v4_usc.py` đổi thành 0,95. `max_model_len`, prompt và luật chọn giữ nguyên như A1.
+- **Quan sát trước khi chấm (chỉ đếm lựa chọn, không đọc nhãn):** USC-text (Qwen2.5-7B-Instruct) chọn Response 0 ở 78,4% clip dev và 74,8% clip OV-MERD+. Đây là thiên lệch vị trí của LLM chọn. Vì 16 mẫu được lấy độc lập, chọn Response 0 tương đương chọn ngẫu nhiên một mẫu.
+- USC-text vẫn là dòng đăng ký trước, không đổi. Báo cáo sẽ ghi kèm phân bố lựa chọn.
