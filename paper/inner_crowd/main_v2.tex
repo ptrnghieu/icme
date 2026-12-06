@@ -32,8 +32,8 @@ Placeholder introduction text. Placeholder introduction text. Placeholder introd
 % Figure 1 (teaser) after the first intro paragraph so that it floats to the top of the right column of page 1
 \begin{figure}[t]
 \centering
-\resizebox{\columnwidth}{!}{\input{fig_teaser_tikz}}
-\caption{One frozen MLLM, asked 16 times, gives 16 different label sets: an \emph{inner crowd} (each square is an emotion word, coloured by emotion group). Selection rules such as MBR must return one of these answers. \textsc{Construct} assembles a new set from the words the crowd supports, which no single answer contains. Schematic; a real clip is shown in Figure~\ref{fig:case}.}
+\includegraphics[width=\columnwidth]{fig_teaser.pdf}
+\caption{\textbf{Constructing beats selecting at every crowd size.} EW-F on OV-MERD+ of one frozen 3B MLLM as the number of sampled answers grows. \textsc{Construct} builds a new label set from the answers; MBR selects one of them. With 8 answers, \textsc{Construct} matches MBR with 16. The band spans the scores published for RL-trained MLLMs (AffectGPT-R1, MER-R1).}
 \label{fig:teaser}
 \end{figure}
 Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text.
