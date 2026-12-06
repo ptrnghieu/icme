@@ -21,8 +21,13 @@ A = (0.0, 0.1, 0.25, 0.5, 0.75, 1.0)
 
 def main(a):
     ew = EW(a.mapping); G = Groups(ew); rng = np.random.default_rng(5)
-    rows = {r["name"]: [x.strip() for x in r["openset"].split(",") if x.strip()] for r in csv.DictReader(open(a.gt_csv, encoding="utf-8"))}
-    R = [json.loads(l) for l in open(a.labels)]; R = [r for r in R if r.get("ok") and len(r["samples"]) >= 16]
+    if a.emos:  # EmoS-MELD-2 (v2_emos_split) with the EmoS GT; otherwise a MER csv
+        from v2_emos_split import emos2_keys
+        from v2_score import emos_gt
+        keep = set(emos2_keys(a.emos)[0]); eg = emos_gt(a.emos); rows = {k.split(":", 1)[1]: eg[k] for k in keep}
+    else:
+        rows = {r["name"]: [x.strip() for x in r["openset"].split(",") if x.strip()] for r in csv.DictReader(open(a.gt_csv, encoding="utf-8"))}
+    R = [json.loads(l) for l in open(a.labels)]; R = [r for r in R if r.get("ok") and len(r["samples"]) >= 16 and r["key"].split(":", 1)[1] in rows]
     GT = [rows[r["key"].split(":", 1)[1]] for r in R]
     preds = {x: [] for x in A}; u0 = []; ys = []; fs = []
     for r, gt in zip(R, GT):
@@ -57,5 +62,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     for k in ("labels", "gt_csv", "mapping"):
         ap.add_argument("--" + k)
+    ap.add_argument("--emos", default="")
     ap.add_argument("--R", type=int, default=64)
     main(ap.parse_args())
