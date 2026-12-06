@@ -1,0 +1,25 @@
+%=====================================================================
+\section{Introduction}
+\label{sec:intro}
+%=====================================================================
+Open-vocabulary multimodal emotion recognition (OV-MER) asks a model to describe the emotions of a person in a clip with any number of free-form words, rather than one label from a fixed list \citep{lian2024ovmer}. The prediction is a \emph{set}, and it is scored against a reference set through emotion wheels that map words to emotion groups \citep{lian2025affectgpt}. Multimodal large language models (MLLMs) now set the state of the art on this task, and the strongest systems reach it by training: supervised fine-tuning followed by reinforcement learning \citep{lian2026affectgptrl,han2026merr1}.
+
+A frozen MLLM, asked the same question several times, does not give the same answer. Its samples form what we call, after \citet{vul2008crowd}, an \emph{inner crowd}: a distribution over label sets that one model holds about one clip. When several answers are available, the usual move is to \emph{select} one of them: the most frequent \citep{wang2023selfconsistency}, the one with the highest expected utility against the others \citep[MBR;][]{freitag2022mbr}, or the one an LLM judges most consistent \citep[USC;][]{chen2023usc}, which is the best composite prompting strategy in a recent OV-MER benchmark \citep{han2025pioneering}.
+
+% Figure 1 (teaser) is placed here so that it floats to the top of the right column of page 1.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_teaser.pdf}
+\caption{\textbf{A frozen 3B MLLM approaches RL-trained OV-MER models.} EW-F on OV-MERD+ as the inner crowd grows ($N$ sampled answers). \textsc{Construct} at $N{=}16$ reaches 67.65, 0.4 below AffectGPT-RL and 3.0 below MER-R1, which are trained with SFT and RL and answer once (published scores). Dotted: MBR, which selects one of the $N$ answers.}
+\label{fig:teaser}
+\end{figure}
+
+Selection is the right decision when the output is a sequence that must be read as a whole. In OV-MER it is not: the output is a set of words, and the metric only asks which emotion groups the set covers. The best set for a clip may then be one that no single answer contains, for instance when the crowd splits between a \textit{worried} cluster and a \textit{frustrated} cluster (Figure~\ref{fig:case}). We therefore treat OV-MER decoding as a set-valued decision under the model's own predictive distribution, and propose \textsc{Construct}: it adds words while the expected emotion-wheel F-score against the crowd rises, counting agreement at the level of emotion groups. It has no parameter to tune and needs no training.
+
+Our contributions are:
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item \textbf{Selecting versus constructing.} We formalise both as decision rules over the inner crowd, show that the space of selection is contained in the space of construction, and split the distance to the reference-oracle into coverage, decision space and evidence (\S\ref{sec:method}).
+\item \textbf{A training-free decoder.} With one frozen 3B MLLM and 16 answers, \textsc{Construct} improves over greedy decoding by 5.2 to 13.3 EW-F on three benchmarks and over MBR by 1.0 to 1.9, at about twice the inference cost of greedy decoding (\S\ref{sec:results}). \tbd{USC and the 7B backbone.}
+\item \textbf{Where the gain comes from.} The crowd's evidence lives at the level of emotion groups, not words (AUROC 0.87 against 0.60), and the gain of construction over selection comes entirely from clips whose constructed set matches no answer (\S\ref{sec:analysis}).
+\item \textbf{An evaluation finding.} Benchmarks differ in how many words a reference holds, and this reverses decoders tuned on one benchmark when they are moved to another; a pre-registered prediction of this reversal held (\S\ref{sec:density}). Much of EW-F is also independent of the input. We recommend parameter-free decoding and reporting label density and a permutation baseline.
+\end{itemize}

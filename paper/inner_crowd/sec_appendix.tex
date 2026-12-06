@@ -1,0 +1,66 @@
+%=====================================================================
+\appendix
+%=====================================================================
+\section{The \textsc{Construct} algorithm}
+\label{app:algorithm}
+\input{app_algorithm}
+
+\section{Data}
+\label{app:data}
+\paragraph{EmoS-MELD-2.} EmoS \citep{guo2026emos} annotates MELD clips \citep{poria2019meld} with open-vocabulary emotion words. We pin the EmoS repository to commit \texttt{4fd2d8c} and keep the MELD clips that none of our earlier experiments had scored (1{,}932 clips); one clip has a prompt longer than the 16{,}384-token context and is left out. The release permits academic use; MELD is under GPL-3.0.
+\paragraph{MER data.} MER2025-FG and OV-MERD+ are distributed under the MER challenge terms, which allow academic research and forbid redistribution. We release code and aggregate results only.
+
+\section{Pre-registered decisions}
+\label{app:prereg}
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l l l l}
+\toprule
+Code & Set & Result [95\% CI] & Outcome \\
+\midrule
+R1 & OV & M $-$ GREEDY +6.20 [3.97, 8.28] & holds \\
+R1 & EmoS & M $-$ GREEDY +1.50 [0.25, 2.75] & holds \\
+H3 & EmoS & U2m3 $-$ \textsc{Con.} $-$4.03 [$-$4.85, $-$3.19] & holds \\
+T9v & dev & direct $-$ describe $-$2.85 [$-$3.89, $-$1.83] & fails \\
+H4 & OV & CD($\hat\beta$) $-$ M $-$0.78 [$-$4.12, 0.66] & fails \\
+H4 & EmoS & CD($\hat\beta$) $-$ M +3.10 [$-$0.65, 4.30] & fails \\
+D5 & OV & AUROC group $-$ word +0.267 [0.250, 0.284] & holds \\
+D5 & EmoS & AUROC group $-$ word +0.260 [0.251, 0.270] & holds \\
+D6 & OV & \textsc{Con.} $-$ word F1 +1.36 [0.26, 2.40] & holds \\
+D6 & EmoS & \textsc{Con.} $-$ word F1 +1.01 [0.46, 1.59] & holds \\
+D1--D4 & all & 7B and USC & \tbd{} \\
+\bottomrule
+\end{tabular}
+\caption{Decisions registered before the test labels were read, each scored once. T9v tested whether sampling label lists directly (without descriptions and extraction) is non-inferior on dev (margin $-$1.0); it is not, so we keep descriptions. Amendments (a longer context window for 58 long clips; the USC configuration, fixed after reading \citealp{han2025pioneering} and \citealp{chen2023usc}) were recorded before scoring.}
+\label{tab:prereg}
+\end{table}
+
+\section{Score as a function of the crowd size}
+\label{app:ncurve}
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{l l r r r r r}
+\toprule
+Set & Rule & 1 & 2 & 4 & 8 & 16 \\
+\midrule
+dev & \textsc{Con.} & 52.0 & 60.0 & 61.5 & 63.9 & 65.3 \\
+ & MBR & 52.3 & 54.7 & 58.8 & 61.1 & 63.4 \\
+OV & \textsc{Con.} & 58.2 & 63.3 & 65.5 & 66.8 & 67.7 \\
+ & MBR & 58.2 & 60.2 & 63.7 & 65.5 & 66.6 \\
+EmoS & \textsc{Con.} & 51.1 & 55.1 & 57.1 & 58.6 & 59.5 \\
+ & MBR & 51.5 & 52.1 & 55.8 & 57.7 & 58.5 \\
+\bottomrule
+\end{tabular}
+\caption{EW-F with $N$ sampled answers (subsamples of the 16, 20 draws). Share of reference groups on wheel~1 that the answers cover, $N=1/4/16$: dev 43/71/88\%, OV-MERD+ 57/78/91\%, EmoS-MELD-2 60/83/94\%.}
+\label{tab:ncurve}
+\end{table}
+
+\section{Ablations}
+\label{app:ablations}
+Removing words that the model rejects in a yes/no check (VF) changes \textsc{Construct} by $-$0.07, $-$0.09 and 0.00 EW-F (dev, OV-MERD+, EmoS-MELD-2). The candidate limit $K$ and the size cap $M$ do not bind: with all candidates \textsc{Construct} scores 65.27, 67.62 and 59.45, and with $M=4$ it scores 65.10, 67.58 and 59.44. A recall-only utility changes EW-F by +0.78, $-$6.54 and $-$12.74, another instance of the density effect of \S\ref{sec:density}.
+
+\section{Choice of the clip in Figure~\ref{fig:case}}
+\label{app:fig1}
+The clip was chosen by a rule fixed before looking at per-clip outputs: among OV-MERD+ clips whose constructed set matches no answer and where \textsc{Construct} scores above MBR on the clip, keep those with at most four reference words and a subtitle of at most 25 words, then take the clip whose gain over MBR is closest to the median gain. After seeing the first selected clip, on which the single greedy answer scored highest, we added the condition that \textsc{Construct} is not below greedy decoding on the clip (29 of 156 novel clips qualify). The answers shown are the MBR answer and, for each constructed word, the first answer that contains it.

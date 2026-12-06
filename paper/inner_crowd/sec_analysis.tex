@@ -1,0 +1,60 @@
+%=====================================================================
+\section{Why Construction Helps}
+\label{sec:analysis}
+%=====================================================================
+\subsection{RQ1: the crowd agrees on groups, not on words}
+\label{sec:rq1}
+The 16 answers of the 3B model contain 88, 91 and 94\% of the reference groups on wheel~1 (dev, OV-MERD+, EmoS-MELD-2), but only 36, 42 and 21\% of the reference words. The evidence that a label is correct is also carried by its group: the share of answers that name a word's group separates correct from incorrect words with AUROC 0.867 on OV-MERD+ and 0.842 on EmoS-MELD-2, against 0.600 and 0.581 for the share of answers that name the word itself (differences +0.267 [0.250, 0.284] and +0.260 [0.251, 0.270]). Replacing the group-level utility of \textsc{Construct} by a word-level F1 lowers EW-F by 1.36 [0.26, 2.40] and 1.01 [0.46, 1.59]. Counting agreement at the level the metric scores is therefore part of the method, not a detail.
+
+\subsection{RQ2: construction helps only where it creates a new set}
+\label{sec:rq2}
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l r r r}
+\toprule
+& dev & OV & EmoS \\
+\midrule
+Novel clips & 43.0\% & 29.3\% & 35.3\% \\
+\textsc{Con.} $-$ MBR, novel & +3.40 & +2.83 & +1.85 \\
+& {\scriptsize [2.03, 4.80]} & {\scriptsize [0.32, 5.45]} & {\scriptsize [0.47, 3.25]} \\
+\textsc{Con.} $-$ MBR, other & $-$0.02 & +0.01 & $-$0.00 \\
+& {\scriptsize [$-$0.11, 0.08]} & {\scriptsize [$-$0.07, 0.08]} & {\scriptsize [$-$0.07, 0.06]} \\
+\bottomrule
+\end{tabular}
+\caption{EW-F difference between \textsc{Construct} and MBR (dev, OV-MERD+, EmoS-MELD-2) on clips where the constructed set matches no sampled answer on any of the five wheels (novel) and on the other clips.}
+\label{tab:rq2}
+\end{table}
+The proposition of \S\ref{sec:select-construct} predicts that construction can only gain on clips whose constructed set differs from every answer at the level the metric scores. We split clips by this property, which needs no label (Table~\ref{tab:rq2}). On the other clips the difference to MBR is zero within $\pm$0.11 on all three sets; the whole gain sits on the novel clips, 29--43\% of the data. The gain of construction is thus a gain of the decision space, not of a different scoring of the same answers.
+
+\subsection{Where the remaining gap sits}
+\label{sec:gap}
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l r r r}
+\toprule
+& dev & OV & EmoS \\
+\midrule
+GREEDY & 52.00 & 62.16 & 54.34 \\
+MBR & 63.36 & 66.57 & 58.52 \\
+\textsc{Construct} (greedy) & 65.25 & 67.65 & 59.50 \\
+\quad exact, top-12 & 65.18 & 67.63 & 59.47 \\
+\quad exact, all words & 65.17 & 67.69 & 59.44 \\
+\midrule
+Oracle: best answer & 81.14 & 84.92 & 84.21 \\
+Oracle: subset, top-12 & 87.17 & 88.46 & 88.45 \\
+Oracle: subset, all words & 90.20 & 91.01 & 91.67 \\
+\midrule
+\multicolumn{4}{l}{\textit{Better evidence (AUROC / EW-F)}} \\
+crowd frequency & .86 / 66.8 & .87 / 66.5 & .83 / 55.3 \\
+$a{=}0.25$ & .96 / 72.3 & .96 / 70.5 & .95 / 60.2 \\
+reference & 1 / 79.4 & 1 / 81.2 & 1 / 77.2 \\
+\bottomrule
+\end{tabular}
+\caption{Decomposing the distance to the oracle (EW-F). Bottom: a two-stage rule that scores each group by an evidence value and then maximises expected EW-F assuming independent groups; the evidence is interpolated from the crowd frequency ($a{=}0$) towards the reference ($a{=}1$).}
+\label{tab:gap}
+\end{table}
+Table~\ref{tab:gap} measures the parts of \S\ref{sec:select-construct}. \emph{Search} is not the bottleneck: an exact search over all subsets returns sets within 0.08 EW-F of the greedy search on every set. Neither is \emph{coverage} for the decision: removing the 12-word candidate limit raises the subset oracle by 2.5--3.2 points but does not change \textsc{Construct}. The \emph{decision space} matters for what is reachable (the best subset is 3.5--9.1 points above the best answer), but the largest gap, 21--32 points between \textsc{Construct} and the subset oracle, lies in the \emph{evidence}: the crowd does not rank its own words well enough. The oracle is a loose bound, since references themselves vary: re-extracting labels from the same annotated cues reaches only 80.05 and 85.16 \citep[Table~2]{lian2024ovmer}.
+
+How good would evidence have to be? The bottom block replaces the crowd's group frequency by a mixture with the true reference and decodes each group independently. On dev, every 0.04 of evidence AUROC is worth about 2.3 EW-F. On the test sets, however, the independent rule with the crowd's own evidence is 1.17 and 4.20 points \emph{below} \textsc{Construct}, because it predicts more words (2.98 and 3.50 against 2.30 and 2.60) and sparse references punish them. Scoring against the sampled answers themselves, as \textsc{Construct} does, keeps the number of labels and their co-occurrence as the model produced them; a better evidence source would need a model of the reference size as well.

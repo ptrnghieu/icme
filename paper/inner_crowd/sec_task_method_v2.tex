@@ -7,13 +7,14 @@
 \paragraph{Task.} Given a clip $x$ (video, audio track and subtitle), open-vocabulary MER (OV-MER) asks for a free-form set $\hat Y$ of emotion words that describes the person in the clip \citep{lian2024ovmer}. The reference $Y$ is also a set of free-form words; benchmarks differ in how many words a reference contains (6.23, 3.84 and 1.31 words per clip on the three sets we use; \S\ref{sec:setup}).
 
 \paragraph{Emotion-wheel F-score.} Free-form words are compared through five emotion wheels \citep{lian2025affectgpt}. Let $V$ be the vocabulary that the official mapping covers. For wheel $w\in\{1,\dots,5\}$, $g_w(y)$ maps a word $y\in V$ to a level-1 group and $G_w(Y)=\{g_w(y):y\in Y\}$; unmapped words are dropped. For clip $i$,
-\begin{gather}
-P_{i,w}=\frac{|G_w(\hat Y_i)\cap G_w(Y_i)|}{|G_w(\hat Y_i)|},\quad
-R_{i,w}=\frac{|G_w(\hat Y_i)\cap G_w(Y_i)|}{|G_w(Y_i)|},\nonumber\\
-\EWF=\frac{1}{5}\sum_{w=1}^{5}\frac{2\,\bar P_w\bar R_w}{\bar P_w+\bar R_w},\qquad \bar P_w=\frac{1}{n}\sum_{i=1}^{n}P_{i,w},
+\begin{align}
+P_{i,w}&=\frac{|G_w(\hat Y_i)\cap G_w(Y_i)|}{|G_w(\hat Y_i)|},\nonumber\\
+R_{i,w}&=\frac{|G_w(\hat Y_i)\cap G_w(Y_i)|}{|G_w(Y_i)|},\nonumber\\
+\EWF&=\frac{1}{5}\sum_{w=1}^{5}\frac{2\,\bar P_w\bar R_w}{\bar P_w+\bar R_w},
 \label{eq:ewf}
-\end{gather}
-with $\bar R_w$ defined likewise; clips whose reference maps to no group on wheel $w$ are skipped on that wheel, and an empty prediction scores $P=R=0$. We use the official mapping file and a scorer re-implemented line by line from the official code.
+\end{align}
+where $\bar P_w=\frac{1}{n}\sum_{i}P_{i,w}$
+and $\bar R_w$ is defined likewise; clips whose reference maps to no group on wheel $w$ are skipped on that wheel, and an empty prediction scores $P=R=0$. We use the official mapping file and a scorer re-implemented line by line from the official code.
 
 \paragraph{Words versus groups.} The metric never compares words directly. \textit{Worried}, \textit{anxious} and \textit{nervous} fall in the same group (\textit{scared}) on wheel~1, so predicting \textit{anxious} for a reference \textit{worried} is fully correct there, while predicting both earns nothing extra. This matters for any method that aggregates several model outputs: agreement between outputs has to be measured at the level the metric scores. Across our three sets, the union of 16 sampled answers of a 3B model contains 88--94\% of the reference groups on wheel~1 but only 21--42\% of the reference words (\S\ref{sec:analysis}).
 
@@ -31,11 +32,11 @@ For a clip $x$ we draw $N$ descriptions from a frozen MLLM with the official OV-
 \subsection{Selecting versus constructing}
 \label{sec:select-construct}
 A decision rule maps the crowd to one set $\hat Y$. Using each sampled set as a possible reference, the expected per-clip utility of a candidate set $Y$ is
-\begin{gather}
-\R(Y)=\frac{1}{|J|}\sum_{j\in J}u(Y,L_j),\qquad
-u(Y,L)=\frac{1}{|W_L|}\sum_{w\in W_L}F_w(Y,L),
+\begin{align}
+\R(Y)&=\frac{1}{|J|}\sum_{j\in J}u(Y,L_j),\nonumber\\
+u(Y,L)&=\frac{1}{|W_L|}\sum_{w\in W_L}F_w(Y,L),
 \label{eq:rhat}
-\end{gather}
+\end{align}
 where $J$ indexes the non-empty samples, $F_w(Y,L)=2|G_w(Y)\cap G_w(L)|/(|G_w(Y)|+|G_w(L)|)$ is the per-clip F-score on wheel $w$, and $W_L$ is the set of wheels on which $L$ maps to at least one group. $u$ is the per-clip analogue of Eq.~\ref{eq:ewf}.
 
 \emph{Selection} rules restrict the decision space to the sampled sets, $\mathcal{D}_{\text{sel}}=\{L_1,\dots,L_N\}$. Minimum Bayes risk decoding picks the sample with the highest $\R$ \citep{freitag2022mbr}; Universal Self-Consistency asks an LLM to pick the most consistent sample \citep{chen2023usc}, and is the best of the composite prompting strategies in a recent OV-MER benchmark \citep{han2025pioneering}. In our experiments MBR also considers the greedy answer; the inclusion below then holds with $C$ extended by the greedy words. \emph{Construction} rules search the subsets of the words the crowd proposes, $\mathcal{D}_{\text{con}}=2^{C}$ with $C=V\cap\bigcup_j L_j$.
@@ -48,24 +49,10 @@ The proposition is elementary; its value lies in what it predicts. Construction 
 
 \subsection{\textsc{Construct}}
 \label{sec:construct}
-\textsc{Construct} maximises $\R$ over $\mathcal{D}_{\text{con}}$ greedily (Algorithm~\ref{alg:construct}). It ranks the in-vocabulary words of the crowd by the number of samples that contain them, keeps the $K$ most frequent as candidates, and adds the word that most increases $\R$ until no word increases it or the set reaches $M$ words. Two properties follow from Eq.~\ref{eq:rhat}. First, a candidate gains support from every sample that names any word of the same group, so agreement is counted at the level of the metric. Second, the references are the sampled sets themselves, so the co-occurrence of groups and the number of labels per sample are kept as the model produced them; the rule does not assume that labels are independent.
+\textsc{Construct} maximises $\R$ over $\mathcal{D}_{\text{con}}$ greedily (Algorithm~\ref{alg:construct} in Appendix~\ref{app:algorithm}). It ranks the in-vocabulary words of the crowd by the number of samples that contain them, keeps the $K$ most frequent as candidates, and adds the word that most increases $\R$ until no word increases it or the set reaches $M$ words. Two properties follow from Eq.~\ref{eq:rhat}. First, a candidate gains support from every sample that names any word of the same group, so agreement is counted at the level of the metric. Second, the references are the sampled sets themselves, so the co-occurrence of groups and the number of labels per sample are kept as the model produced them; the rule does not assume that labels are independent.
 
 \paragraph{Constants.} We use $N=16$, $K=12$ and $M=6$, fixed before any test run. $M$ and $K$ do not constrain the decision: across the three sets, \textsc{Construct} reaches six words on 0.1--0.6\% of the clips, and raising $M$ to 12 or removing the candidate limit changes $\EWF$ by at most 0.05. $N$ trades accuracy for cost (\S\ref{sec:analysis}). We call this parameter-free rule U0.
 
-\begin{algorithm}[t]
-\caption{\textsc{Construct} (U0)}
-\label{alg:construct}
-\KwIn{label sets $L_1..L_N$; candidate size $K$; maximum size $M$}
-$C \leftarrow$ top-$K$ in-vocabulary words by the number of sets that contain them\;
-$Y \leftarrow \emptyset$;\ $b \leftarrow -1$\;
-\While{$|Y| < M$}{
-  $y^\star \leftarrow \arg\max_{y\in C\setminus Y} \R(Y\cup\{y\})$ \tcp*{Eq.~\ref{eq:rhat}}
-  \lIf{$\R(Y\cup\{y^\star\}) \le b$}{\textbf{break}}
-  $b \leftarrow \R(Y\cup\{y^\star\})$;\ $Y \leftarrow Y\cup\{y^\star\}$\;
-}
-\Return $Y$ (or the most frequent word if $Y=\emptyset$)
-\end{algorithm}
 
-\paragraph{Per-clip utility and the corpus metric.} Eq.~\ref{eq:ewf} is an F-score of corpus means, whereas $\R$ averages per-clip F-scores. The two are not the same objective: the best per-clip decision depends on the balance of $\bar P$ and $\bar R$ over the corpus \citep{ye2012fmeasure}, which in turn depends on how many words the references contain. Rules that push this balance towards recall can gain on one benchmark and lose on another; \S\ref{sec:density} shows that this is what happens, and why we keep the parameter-free rule.
 
-\paragraph{Cost.} With vLLM on one T4 GPU (3B model, fp16), the 16 samples share one multimodal prefill. Per clip of OV-MERD+, a greedy answer costs 5.3 GPU-seconds (media 0.5, generation 4.6, extraction 0.2) and \textsc{Construct} 10.0 (media 0.5, 16 samples 6.7, 16 extractions 2.8); the decision itself runs on CPU in milliseconds.
+\paragraph{Per-clip utility and the corpus metric.} Eq.~\ref{eq:ewf} is an F-score of corpus means, whereas $\R$ averages per-clip F-scores, so the best per-clip decision depends on the balance of $\bar P$ and $\bar R$ over the corpus \citep{ye2012fmeasure}, and hence on how many words the references hold. \S\ref{sec:density} shows what this does to tuned decoders.
