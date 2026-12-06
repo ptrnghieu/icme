@@ -9,17 +9,30 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage{xcolor}
 \SetAlFnt{\small}
 \newcommand{\EWF}{\mathrm{EW\text{-}F}}
 \newcommand{\R}{\hat{R}}
-\title{Construct, Don't Select: Set-Valued Decoding from an MLLM's Inner Crowd\\for Open-Vocabulary Emotion Recognition}
+\title{Wisdom of the Inner Crowd: When Constructing Label Sets Beats\\Selecting Answers in Open-Vocabulary Emotion Recognition}
 \author{Anonymous ACL submission}
 \begin{document}
 \maketitle
 % Sections 1-2 and 5-9: to be written (outline_v2_2026-12-06.md)
+\InputIfFileExists{fig1_data}{}{\input{fig1_data_placeholder}}
+\begin{figure*}[t]
+\centering
+\input{fig1_tikz}
+\caption{\FOcaption}
+\label{fig:case}
+\end{figure*}
+\section{Introduction (placeholder)}\label{sec:intro}
 \section{Setup (placeholder)}\label{sec:setup}
 \section{Analysis (placeholder)}\label{sec:analysis}\subsection{RQ2}\label{sec:rq2}\subsection{Gap}\label{sec:gap}
 \section{Density (placeholder)}\label{sec:density}
 \input{sec_task_method_v2}
 \bibliography{refs}
+\appendix
+\section{Figure 1 case selection (placeholder)}\label{app:fig1}
 \end{document}

@@ -1,0 +1,66 @@
+% Figure 1: pipeline + case study. Content macros (\FO...) come from fig1_data.tex (real case: kept OUT of the repo, MER terms)
+% or fig1_data_placeholder.tex (dummy content, committed). Frames: fig1_frames/f1..f4.jpg if present, grey boxes otherwise.
+\definecolor{ink}{HTML}{2B2F36}
+\definecolor{gscared}{HTML}{B48EDB}\definecolor{gsad}{HTML}{6C9BD2}\definecolor{gmad}{HTML}{E07A5F}
+\definecolor{ghappy}{HTML}{F2C14E}\definecolor{gdisgusted}{HTML}{7BC47F}\definecolor{gsurprised}{HTML}{F4A6C6}
+\definecolor{gbad}{HTML}{8D99AE}\definecolor{ggray}{HTML}{D3D7DD}
+\definecolor{selC}{HTML}{8D99AE}\colorlet{panC}{ink!55}\definecolor{conC}{HTML}{2A9D8F}
+\tikzset{
+  fochip/.style={draw=#1!70!black, fill=#1!45, rounded corners=2.5pt, font=\scriptsize\sffamily, inner xsep=2.6pt, inner ysep=1.4pt, text=ink},
+  fopanel/.style={draw=#1, line width=0.7pt, rounded corners=5pt, fill=#1!5},
+  fottl/.style={font=\footnotesize\sffamily\bfseries, text=ink, anchor=north west, inner sep=2pt},
+  foarr/.style={-{Stealth[length=2.2mm,width=1.6mm]}, line width=0.8pt, draw=ink!70},
+  fosm/.style={font=\scriptsize\sffamily, text=ink!85},
+}
+\newcommand{\chip}[2]{\tikz[baseline=(c.base)]\node[fochip=g#1](c){#2};\hspace{1.5pt}}
+\newcommand{\foframe}[3]{% x, y, i
+  \IfFileExists{fig1_frames/f#3.jpg}
+    {\node[inner sep=0, anchor=south west] at (#1,#2) {\includegraphics[width=1.38cm,height=0.9cm,keepaspectratio]{fig1_frames/f#3.jpg}};}
+    {\fill[ink!15] (#1,#2) rectangle ++(1.38,0.9); \node[fosm] at ($(#1,#2)+(0.69,0.45)$) {frame #3};}}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm, y=1cm]
+% ---------------- (a) input
+\draw[fopanel=panC] (0,0) rectangle (3.0,4.6);
+\node[fottl] at (0,4.6) {(a) Input clip};
+\foframe{0.08}{3.05}{1}\foframe{1.54}{3.05}{2}\foframe{0.08}{2.05}{3}\foframe{1.54}{2.05}{4}
+\node[fosm, text width=2.75cm, align=left, anchor=north west] at (0.08,1.95) {\textit{Subtitle:} ``\FOsub''};
+\node[fosm, anchor=south west] at (0.08,0.12) {+ audio track};
+% ---------------- arrow: frozen MLLM
+\draw[foarr] (3.05,2.45) -- (4.25,2.45);
+\node[fosm, align=center, anchor=south] at (3.65,2.52) {frozen\\MLLM};
+\node[fosm, align=center, anchor=north] at (3.65,2.36) {$N{=}16$\\samples,\\extractor};
+% ---------------- (b) inner crowd
+\draw[fopanel=panC] (4.3,0) rectangle (8.95,4.6);
+\node[fottl] at (4.3,4.6) {(b) Inner crowd: 16 label sets};
+\foreach \r/\y in {1/3.85,2/3.35,3/2.85,4/2.35,5/1.85,6/1.35,7/0.85}{
+  \node[fosm, anchor=east] at (4.92,\y) {\csname FOid\romannumeral\r\endcsname};
+  \node[anchor=west, inner sep=0] at (4.95,\y) {\csname FOrow\romannumeral\r\endcsname};}
+\node[fosm, anchor=west, text width=4.5cm] at (4.35,0.3) {\FOshown};
+% ---------------- arrows from crowd
+\draw[foarr] (9.0,3.5) -- (9.4,3.5);
+\draw[foarr] (9.0,1.15) -- (9.4,1.15);
+% ---------------- (c) select
+\draw[fopanel=selC] (9.45,2.45) rectangle (16.3,4.6);
+\node[fottl] at (9.45,4.6) {(c) Select one sample (MBR, USC)};
+\node[fosm, anchor=west, text width=6.6cm] at (9.55,3.62) {\FOselnote};
+\node[anchor=west, inner sep=0] at (9.6,2.88) {\FOmbrset};
+\node[font=\footnotesize\sffamily\bfseries, text=ink, anchor=east] at (16.2,2.88) {EW-F \FOmbr};
+% ---------------- (d) construct
+\draw[fopanel=conC] (9.45,0) rectangle (16.3,2.3);
+\node[fottl] at (9.45,2.3) {(d) Construct a new set (ours)};
+\node[fosm, anchor=west] at (9.55,1.68) {support per emotion group (wheel 1)};
+\foreach \g/\c [count=\i] in \FObars {
+  \pgfmathsetmacro{\yy}{1.47-0.262*\i+0.262}
+  \node[fosm, anchor=east] at (11.2,\yy) {\g};
+  \fill[g\g!70] (11.25,\yy-0.08) rectangle ++(1.6*\c/16,0.16);
+  \node[fosm, anchor=west] at (11.27+1.6*\c/16,\yy) {\c/16};}
+\draw[foarr] (13.35,0.95) -- (13.8,0.95);
+\node[anchor=west, inner sep=0, text width=2.4cm] at (13.85,1.05) {\FOuset};
+\node[font=\footnotesize\sffamily\bfseries, text=conC!70!black, anchor=east] at (16.2,0.28) {EW-F \FOuz};
+% ---------------- reference and greedy strip
+\node[fosm, anchor=west] at (0.0,-0.38) {\textbf{Reference:}};
+\node[anchor=west, inner sep=0] at (1.45,-0.38) {\FOref};
+\node[fosm, anchor=west] at (9.45,-0.38) {\textbf{Greedy (one answer):}};
+\node[anchor=west, inner sep=0] at (12.3,-0.38) {\FOgreedy};
+\node[font=\footnotesize\sffamily, text=ink, anchor=east] at (16.2,-0.38) {EW-F \FOgr};
+\end{tikzpicture}}
