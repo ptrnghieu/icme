@@ -59,3 +59,11 @@ Lưu ý: bản camera-ready có 9 trang nội dung; bản nộp ARR chỉ có 8.
 | 9 | Chọn tiêu đề 1; trích dẫn 234, Vul và Pashler 2008, 1616, ModeX, 1410, 793 | Mục 3 | Thêm khoảng 6 mục tài liệu |
 
 Ngân sách sau chỉnh (ước lượng): intro 0,9; mục 3–4 1,25 (bỏ Algorithm 1); setup 0,4; kết quả 1,1; phân tích 1,6; RQ3 0,9; related work 0,45; kết luận 0,2 → khoảng 6,8 / 8 trang.
+
+## 5. Quyết định của user (2026-12-06)
+- Giữ tiêu đề "Wisdom of the Inner Crowd" (theo định hướng); trích dẫn 234 và Vul và Pashler 2008, nói rõ chỗ khác.
+- Đề xuất 1: **không** chuyển related work; giữ ở mục 2 (trang 2), ba chủ đề: OV-MER, MBR decoding (cùng các cách tổng hợp nhiều mẫu), và một chủ đề liên quan (Claude đề xuất: dự đoán dạng tập và quyết định tối ưu F-measure).
+- Đề xuất 2: Hình 1 là case study điển hình lấy từ **OV-MERD+** (benchmark chính). Tiền lệ: MER-R1 Phụ lục E, Bảng 6 (đã xem trang: 4 frame, phụ đề, GT, output).
+- Đề xuất 3, 4: đồng ý (Algorithm 1 xuống phụ lục; tiêu đề theo RQ và dạng kết luận).
+- Đề xuất 5: oracle ghi ở phụ lục, không thêm vào Bảng 1.
+- Đề xuất 6, 7: không đổi (đường cong N giữ dạng hình; không đưa chi phí vào abstract).
