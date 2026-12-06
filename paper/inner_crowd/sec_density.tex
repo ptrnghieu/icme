@@ -1,0 +1,35 @@
+%=====================================================================
+\section{RQ3: Tuned Decoders Do Not Transfer Across Label Densities}
+\label{sec:density}
+%=====================================================================
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_density.pdf}
+\caption{EW-F of a decoder tuned on dev (U2m3) minus the parameter-free \textsc{Construct}, against reference density. Line: dev references thinned to at most $k$ words (mean of 20 draws). Diamonds: the three benchmarks, with 95\% intervals on the test sets.}
+\label{fig:density}
+\end{figure}
+
+A decoder can be tuned. On dev we found that scoring candidate sets against the union of three answers (U2m3), which favours recall, and removing words that the model rejects in a yes/no check (VF) raise EW-F from 65.25 to 69.22. This tuned decoder M then reaches 68.36 on OV-MERD+, above every number in Table~\ref{tab:published} except MER-R1. It is not in Table~\ref{tab:main}, for two reasons.
+
+\paragraph{The tuning reverses with reference density.} Before scoring EmoS-MELD-2, whose references hold 1.31 words against 6.23 on dev, we registered the prediction that U2m3 would fall below \textsc{Construct} there, by about 3 points. It fell by 4.03 [3.19, 4.85]; M scores 55.85 against 59.50. Figure~\ref{fig:density} shows the pattern: the advantage of the tuned decoder grows with the number of words per reference. Thinning the dev references alone reproduces the sign change (from +3.88 at 6.23 words to $-$1.31 at one word), but not the full size of the drop on EmoS-MELD-2, so density explains the direction of the shift and the sets differ in other ways as well. The best $\beta$ of an F$_\beta$ utility moves the same way: 2.5, 1.5 and 0.9 on dev, OV-MERD+ and EmoS-MELD-2.
+
+\paragraph{Its gain on OV-MERD+ is input-independent.} M improves EW-F on OV-MERD+ by 0.71 over \textsc{Construct} but lowers $S-S_{\text{perm}}$ from 34.15 to 30.79 (26.94 against 32.13 on EmoS-MELD-2): it predicts more words (3.36 against 2.30), and the extra recall does not depend on the clip.
+
+\paragraph{A few target labels do not fix it.} We also registered a test of calibrating $\beta$ on 20 labelled clips of the target set. It neither beat M on EmoS-MELD-2 (+3.10 [$-$0.65, 4.30]) nor stayed within one point of M on OV-MERD+ ($-$0.78 [$-$4.12, 0.66]), and it was not above \textsc{Construct} on either set ($-$0.56 and $-$0.07).
+
+\paragraph{Recommendations.} OV-MER results should state the number of words per reference, report $S-S_{\text{perm}}$ next to EW-F, and not carry decoder settings tuned on one benchmark to another. A parameter-free decision rule avoids the last problem by construction.
+
+%=====================================================================
+\section{Conclusion}
+%=====================================================================
+A frozen MLLM already holds a crowd of answers about each clip. In OV-MER, where the output is a set scored by emotion groups, the right use of that crowd is to construct a new set rather than to select one answer. \textsc{Construct} does so without parameters or training, gains over selection exactly where a new set is formed, and brings a 3B model within 0.4 EW-F of an RL-trained system on OV-MERD+. The same analysis shows that EW-F is sensitive to reference density and rewards input-independent coverage, which future comparisons should report. The remaining gap lies in the evidence the crowd provides, which points to evidence sources that are independent of the model's own errors.
+
+\section*{Limitations}
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item We use one model family, Qwen2.5-Omni, \tbd{at 3B and 7B}. Other MLLMs may produce crowds with different diversity.
+\item EW-F depends on the official word-to-group mapping and on an LLM extractor that turns descriptions into words; extraction errors enter every decoder alike, but our conclusions are tied to this evaluation protocol.
+\item Most of the gain of \textsc{Construct} over MBR lies in the input-independent part of EW-F (Table~\ref{tab:main}); the gain over greedy decoding is partly input-dependent. Group frequencies are also over-confident on the sparse EmoS-MELD-2 references (expected calibration error 0.143 against 0.061 on OV-MERD+).
+\item Published systems use other backbones and training data; their scores are copied from the papers, and AffectGPT-RL reports 68.05 in its main table and 68.39 in an ablation table. MER-R1 releases no code, so we cannot compare inference cost.
+\item The sampling configuration was chosen on dev. The oracle bounds in Table~\ref{tab:gap} are loose because references themselves vary.
+\item MER data may not be redistributed; we release code and aggregate results only. The clip shown in Figure~\ref{fig:case} is used with the frames and words needed to illustrate the method.
+\end{itemize}

@@ -14,6 +14,8 @@
 \usetikzlibrary{arrows.meta,calc,positioning,shapes.symbols,backgrounds}
 \usepackage{xcolor}
 \SetAlFnt{\small}
+\usepackage{enumitem}
+\newcommand{\tbd}[1]{\textcolor{red}{[pending\ifx&#1&\else: #1\fi]}}
 \newcommand{\EWF}{\mathrm{EW\text{-}F}}
 \newcommand{\R}{\hat{R}}
 \title{Wisdom of the Inner Crowd: When Constructing Label Sets Beats\\Selecting Answers in Open-Vocabulary Emotion Recognition}
@@ -21,24 +23,11 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-Placeholder abstract of about 170 words. Placeholder abstract of about 170 words. Placeholder abstract of about 170 words. Placeholder abstract of about 170 words. Placeholder abstract of about 170 words. Placeholder abstract of about 170 words. Placeholder abstract of about 170 words. Placeholder abstract of about 170 words. Placeholder abstract of about 170 words. Placeholder abstract of about 170 words. Placeholder abstract of about 170 words. Placeholder abstract of about 170 words. Placeholder abstract of about 170 words. Placeholder abstract of about 170 words. Placeholder abstract of about 170 words. Placeholder abstract of about 170 words. Placeholder abstract of about 170 words.
+Open-vocabulary multimodal emotion recognition (OV-MER) asks for a set of free-form emotion words and scores it against a reference through emotion wheels. A frozen multimodal LLM, sampled several times, gives an \emph{inner crowd} of answers that disagree. Current methods either select one of these answers, with minimum Bayes risk or universal self-consistency, or train the model with reinforcement learning. We argue that the decision should be a set built from the crowd. \textsc{Construct}, a parameter-free decoder, adds the words that raise the expected emotion-wheel F-score against the crowd, counting agreement at the level of emotion groups. With a frozen 3B model and 16 answers, it improves over greedy decoding by 5.2 to 13.3 points on three benchmarks and over MBR by 1.0 to 1.9, and comes within 0.4 points of an RL-trained system on OV-MERD+, at about twice the cost of one greedy answer. Its gain over selection comes entirely from clips where the constructed set matches no answer. The same study shows that decoder settings tuned on one benchmark reverse on another, because benchmarks differ in how many words a reference holds; a pre-registered prediction of this reversal held. We recommend parameter-free decoding and reporting label density and a permutation baseline. \tbd{7B and USC}
 \end{abstract}
-% Sections 1-2 and 5-9: to be written (outline_v2_2026-12-06.md)
-\section{Introduction (placeholder)}\label{sec:intro}
-Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text.
 
-Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text.
-
-% Figure 1 (teaser) after the first intro paragraph so that it floats to the top of the right column of page 1
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{fig_teaser.pdf}
-\caption{\textbf{A frozen 3B MLLM, no training, approaches RL-trained OV-MER models.} EW-F on OV-MERD+ as the inner crowd grows ($N$ sampled answers). \textsc{Construct} at $N{=}16$ reaches 67.65, 0.4 below AffectGPT-RL and 3.0 below MER-R1, which are trained with SFT and RL and answer once (published scores). Dotted: MBR, which selects one of the $N$ answers.}
-\label{fig:teaser}
-\end{figure}
-Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text. Placeholder introduction text.
-
-% Figure 2 (pipeline + case study), full width, top of page 2
+\input{sec_intro}
+% Figure 2 (pipeline + case study), full width; after the teaser in the source so that the teaser stays on page 1
 \InputIfFileExists{fig1_data}{}{\input{fig1_data_placeholder}}
 \begin{figure*}[t]
 \centering
@@ -46,11 +35,11 @@ Placeholder introduction text. Placeholder introduction text. Placeholder introd
 \caption{\FOcaption}
 \label{fig:case}
 \end{figure*}
-\section{Setup (placeholder)}\label{sec:setup}
-\section{Analysis (placeholder)}\label{sec:analysis}\subsection{RQ2}\label{sec:rq2}\subsection{Gap}\label{sec:gap}
-\section{Density (placeholder)}\label{sec:density}
+\input{sec_related}
 \input{sec_task_method_v2}
+\input{sec_setup_results}
+\input{sec_analysis}
+\input{sec_density}
 \bibliography{refs}
-\appendix
-\section{Figure 1 case selection (placeholder)}\label{app:fig1}
+\input{sec_appendix}
 \end{document}
