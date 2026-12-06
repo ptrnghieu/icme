@@ -7,7 +7,8 @@ Modes:
          (v1_vllm_omni.build with the USC text as the user turn). {Q} = the official description prompt with the subtitle.
   text : Qwen2.5-7B-Instruct (the extractor model) selects from text only; same {Q}.
 Greedy decoding, at most 32 new tokens. Choice = the first 'Response <i>' with 0 <= i < 16 in the output; if none, or if the prompt
-does not fit --max_model_len, the choice is 0 and the record says why (parsed False / too_long True).
+does not fit the max_model_len in use, the choice is 0 and the record says why (parsed False / too_long True).
+Amendment A3: in self mode, if the engine cannot start at --max_model_len, it retries at 16,320 tokens (fits one T4 for Omni-3B).
 Output lines: {key, ds, ok, mode, model, choice, parsed, too_long, raw, prompt_tokens, sec}.
 Usage: python v4_usc.py --mode self|text --descs desc_a.jsonl,desc_b.jsonl --items items.jsonl --out usc.jsonl
         [--model Qwen/Qwen2.5-Omni-3B] [--tp 1] [--shard i/n] [--limit N] [--hours H] [--batch 4] [--max_model_len 24576]
@@ -23,6 +24,7 @@ N_RESP = 16
 TAIL = ('Evaluate these responses.\nSelect the most consistent response based on majority consensus.\n'
         'Start your answer with "The most consistent response is Response X" (without quotes).')
 PICK = re.compile(r"Response\s*(\d+)")
+FALLBACK_LEN = (16320,)  # amendment A3 (ideas/F1_config_frozen_2026-12-06.md)
 
 
 def usc_text(question, responses):
@@ -68,7 +70,20 @@ def main(a):
         from transformers import AutoProcessor
         from v1_vllm_omni import build
         proc = AutoProcessor.from_pretrained(model); tok = proc.tokenizer
-        llm = LLM(limit_mm_per_prompt={"audio": 1, "video": 1}, max_num_seqs=a.max_num_seqs, **kw)
+        llm = None
+        # amendment A3: on one T4 the 3B engine cannot hold 24,576 tokens of KV cache; fall back to the longest length that fits.
+        # Prompts longer than the length in use get Response 0 and too_long = True (rule of amendment A1).
+        for L in [a.max_model_len] + [x for x in FALLBACK_LEN if x < a.max_model_len]:
+            kw["max_model_len"] = L
+            try:
+                llm = LLM(limit_mm_per_prompt={"audio": 1, "video": 1}, max_num_seqs=a.max_num_seqs, **kw)
+                break
+            except Exception as e:  # noqa: BLE001 -> engine start-up failure (KV cache does not fit)
+                print(f"engine start failed at max_model_len {L}: {type(e).__name__}: {str(e)[:200]}", flush=True)
+                import gc; gc.collect()
+        if llm is None:
+            raise SystemExit("USC-self: the engine did not start at any max_model_len")
+        print(f"USC-self running with max_model_len {kw['max_model_len']}", flush=True)
     else:
         from transformers import AutoTokenizer
         tok = AutoTokenizer.from_pretrained(model)
@@ -87,7 +102,7 @@ def main(a):
         return {"prompt": tok.apply_chat_template([{"role": "user", "content": text}], tokenize=False, add_generation_prompt=True)}
 
     def rec(k, out=None, err=""):
-        r = dict(key=k, ds=items[k]["ds"], ok=True, mode=a.mode, model=model)
+        r = dict(key=k, ds=items[k]["ds"], ok=True, mode=a.mode, model=model, max_model_len=kw["max_model_len"])
         if out is None:
             r.update(choice=0, parsed=False, too_long=True, raw="", prompt_tokens=None, err=err[:200])
         else:

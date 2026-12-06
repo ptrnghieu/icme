@@ -72,3 +72,10 @@ Code: `t4_score.decode_all(..., "U0", {})`, tương đương `t3_score.construct
 - **Sửa:** mặc định `--gpu_util` của `v4_usc.py` đổi thành 0,95. `max_model_len`, prompt và luật chọn giữ nguyên như A1.
 - **Quan sát trước khi chấm (chỉ đếm lựa chọn, không đọc nhãn):** USC-text (Qwen2.5-7B-Instruct) chọn Response 0 ở 78,4% clip dev và 74,8% clip OV-MERD+. Đây là thiên lệch vị trí của LLM chọn. Vì 16 mẫu được lấy độc lập, chọn Response 0 tương đương chọn ngẫu nhiên một mẫu.
 - USC-text vẫn là dòng đăng ký trước, không đổi. Báo cáo sẽ ghi kèm phân bố lựa chọn.
+
+**A3 (2026-12-06, trước khi chấm USC): USC-self Omni-3B chạy ở độ dài lùi.**
+- **Lỗi lặp lại sau A2:** cả ba lượt notebook 25 (A, B, C) vẫn không khởi động được USC-self 3B. Log vLLM: model chiếm 8,8 GiB, kích hoạt lúc khởi động chiếm 2,8 GiB, nên KV cache chỉ còn 0,56 GiB, trong khi 24.576 token cần 0,84 GiB. Độ dài lớn nhất vừa một T4 là 16.320 token.
+- **Sửa (`v4_usc.py`):** ở chế độ self, nếu engine không khởi động được ở `--max_model_len`, script thử lại ở 16.320 token và ghi độ dài đã dùng vào từng record (`max_model_len`). Prompt dài hơn dùng Response 0 và được đánh dấu `too_long`, đúng luật của A1. Prompt, luật chọn, model và giải mã không đổi. Kiểm thử bằng vLLM giả lập: lần khởi động đầu thất bại, lần thứ hai chạy ở 16.320, prompt quá dài được đánh dấu đúng.
+- **Số clip bị ảnh hưởng (ước lượng trước khi chạy, không dùng nhãn):** độ dài prompt USC-self đo trên bản 7B (cùng tokenizer và cách xử lý video): dev 1/1.000 clip vượt 16.320 token (dài nhất 17.851), OV-MERD+ 0/532. EmoS-MELD-2 ước lượng từ prompt mô tả 3B cộng độ dài 16 mô tả: 2/1.931. Báo cáo sẽ ghi số clip `too_long` thực tế.
+- USC-self 7B chạy tensor parallel trên 2 T4 ở 24.576 token như A1 (không đổi).
+
