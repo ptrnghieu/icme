@@ -98,3 +98,30 @@ SE của H3 và của R1 trên EmoS là ước lượng co giãn theo √n từ 
   - EmoS-MELD-2 lọc đúng (một khóa ngoài tập bị bỏ).
 - `v2_emos_split.py` trên repo EmoS công khai: 2.732 / 400 / 400 → 1.932.
 - `build()` dựng đúng input ở cả 3 mức độ phân giải (test trước đó).
+
+## 10. Amendment 1 (2026-12-06, trước khi chấm bất kỳ tập nào; chưa đọc nhãn nào của lượt chạy)
+**Trạng thái lượt 1** (3 session, code commit 3dd346c; chỉ số đếm, không điểm):
+
+| Lượt | Cổng QA P(yes) | Sinh mẫu ok (X / D) | Trích nhãn | P(yes) |
+|---|---|---|---|---|
+| A dev | r 0,998; VF trùng 100% → PASS | 996 / 997 trên 1.000 | 996 | 996 |
+| B OV-MERD+ | r 0,997; 100% → PASS | 527 / 527 trên 532 | 527 | 527 |
+| C EmoS-MELD-2 | r 0,995; 100% → PASS | 1.883 / 1.883 trên 1.932 | 1.883 | 1.684 (hết giờ session) |
+
+- Tỉ lệ mẫu tự kết thúc 99,3–100%. Không clip nào phải hạ độ phân giải.
+- Tốc độ: 4,8–7,9 giây/clip cho prompt chính thức; kiểm chứng 3,8–7,6 giây/clip.
+
+**Lỗi:**
+- Cả 58 clip lỗi (A 4, B 5, C 49) đều là clip có prompt dài hơn `max_model_len` 8.192 (dài nhất 9.859 token).
+- Ở lần thử lại với độ phân giải thấp hơn, vLLM báo `ValueError: Video doesn't have audio track with audio_in_video=True`. Nguyên nhân của lỗi thứ hai chưa xác định.
+
+**Sửa (áp dụng cho phần còn lại của lượt chạy):**
+- `max_model_len` = 16.384 cho cả sinh mẫu và kiểm chứng. Các clip này chạy ở độ phân giải gốc, không cần bước lùi. Qwen2.5-Omni-3B hỗ trợ ngữ cảnh 32.768 token.
+- Clip đã xong không chạy lại. Với prompt ≤ 8.192 token, `max_model_len` không đổi phép tính.
+- Lượt C chạy tiếp phần kiểm chứng còn thiếu (199 clip).
+
+**Không đổi:** quy tắc quyết định (mục 6), các dòng (mục 5), cổng QA.
+
+**Lý do không chấm ngay:**
+- Các clip lỗi là tập con có hệ thống (video dài), không phải ngẫu nhiên.
+- Mục 5 yêu cầu chấm khi output của tập đã đủ.
