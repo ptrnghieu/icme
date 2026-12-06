@@ -125,3 +125,9 @@ SE của H3 và của R1 trên EmoS là ước lượng co giãn theo √n từ 
 **Lý do không chấm ngay:**
 - Các clip lỗi là tập con có hệ thống (video dài), không phải ngẫu nhiên.
 - Mục 5 yêu cầu chấm khi output của tập đã đủ.
+
+**Ghi chú thêm cho amendment 1 (2026-12-06, vẫn trước khi chấm):**
+- Lần chạy lại thứ nhất hoàn tất phần kiểm chứng còn thiếu của C (P(yes) 1.883/1.883).
+- 58 clip dài vẫn lỗi vì notebook trên Kaggle là bản cũ, không truyền `--max_model_len` (log ghi 8.192).
+- Sửa: giá trị mặc định của `--max_model_len` trong `v1_vllm_omni.py` và `v2_verify.py` đổi thành 16.384, nên notebook bản nào cũng dùng đúng giá trị này.
+- Mọi điều khác không đổi.

@@ -13,7 +13,7 @@ Output lines: {key, ds, ok, engine, prompt, greedy, greedy_n_tok, greedy_ended, 
 If a batch fails (for example a prompt longer than --max_model_len), its clips are retried one by one, stepping down the frame
 resolution as t1_describe.py does after an OOM (PIXEL_LEVELS); the level used is recorded as max_pixels.
 Usage: python v1_vllm_omni.py --items items.jsonl --out vllm_official.jsonl --prompt official|direct [--limit N (0 = all)] [--shard i/n]
-        [--n 16] [--greedy 1] [--max_new 512] [--batch 4] [--model Qwen/Qwen2.5-Omni-3B] [--max_model_len 8192] [--gpu_util 0.90]
+        [--n 16] [--greedy 1] [--max_new 512] [--batch 4] [--model Qwen/Qwen2.5-Omni-3B] [--max_model_len 16384] [--gpu_util 0.90]
 """
 import argparse, json, os, sys, tempfile, time
 
@@ -142,7 +142,7 @@ if __name__ == "__main__":
     ap.add_argument("--items"); ap.add_argument("--out"); ap.add_argument("--prompt", choices=["official", "direct"], default="official")
     ap.add_argument("--limit", type=int, default=0); ap.add_argument("--shard", default=""); ap.add_argument("--n", type=int, default=16)
     ap.add_argument("--greedy", type=int, default=1); ap.add_argument("--max_new", type=int, default=512); ap.add_argument("--batch", type=int, default=4)
-    ap.add_argument("--model", default="Qwen/Qwen2.5-Omni-3B"); ap.add_argument("--max_model_len", type=int, default=8192)
+    ap.add_argument("--model", default="Qwen/Qwen2.5-Omni-3B"); ap.add_argument("--max_model_len", type=int, default=16384)
     ap.add_argument("--max_num_seqs", type=int, default=64); ap.add_argument("--gpu_util", type=float, default=0.90)
     ap.add_argument("--eager", type=int, default=1); ap.add_argument("--hours", type=float, default=3)
     ap.add_argument("--cfg", default="S2", help="tag written to every line (t1_extract.py keeps it)")

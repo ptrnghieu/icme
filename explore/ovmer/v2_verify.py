@@ -139,6 +139,6 @@ if __name__ == "__main__":
     ap.add_argument("--shard", default=""); ap.add_argument("--limit", type=int, default=0); ap.add_argument("--hours", type=float, default=99)
     ap.add_argument("--batch", type=int, default=4); ap.add_argument("--max_cands", type=int, default=24)
     ap.add_argument("--logprobs", type=int, default=20); ap.add_argument("--model", default="Qwen/Qwen2.5-Omni-3B")
-    ap.add_argument("--max_model_len", type=int, default=8192); ap.add_argument("--max_num_seqs", type=int, default=64)
+    ap.add_argument("--max_model_len", type=int, default=16384); ap.add_argument("--max_num_seqs", type=int, default=64)
     ap.add_argument("--gpu_util", type=float, default=0.90)
     main(ap.parse_args())
