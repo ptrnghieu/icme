@@ -72,7 +72,7 @@ def main(a):
     assert all(isinstance(x, int) and x >= 0 for x in stop_ids), stop_ids
     llm = LLM(model=a.model, dtype="half", max_model_len=a.max_model_len, max_num_seqs=a.max_num_seqs,
               gpu_memory_utilization=a.gpu_util, limit_mm_per_prompt={"audio": 1, "video": 1}, enforce_eager=bool(a.eager),
-              seed=0, trust_remote_code=False)
+              seed=0, trust_remote_code=False, tensor_parallel_size=a.tp, disable_custom_all_reduce=True)
     sp_samp = SamplingParams(n=a.n, temperature=1.0, top_p=1.0, min_p=0.05, max_tokens=a.max_new, stop_token_ids=stop_ids, seed=1000)
     sp_greedy = SamplingParams(n=1, temperature=0.0, max_tokens=a.max_new, stop_token_ids=stop_ids)
     tmp = tempfile.mkdtemp(); t0 = time.time()
@@ -146,4 +146,5 @@ if __name__ == "__main__":
     ap.add_argument("--max_num_seqs", type=int, default=64); ap.add_argument("--gpu_util", type=float, default=0.90)
     ap.add_argument("--eager", type=int, default=1); ap.add_argument("--hours", type=float, default=3)
     ap.add_argument("--cfg", default="S2", help="tag written to every line (t1_extract.py keeps it)")
+    ap.add_argument("--tp", type=int, default=1, help="tensor parallel GPUs (Omni-7B on two T4)")
     main(ap.parse_args())
