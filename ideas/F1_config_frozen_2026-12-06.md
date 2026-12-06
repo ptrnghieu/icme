@@ -1,0 +1,59 @@
+# F1: config đóng băng cho mọi kết quả trong bài (user duyệt 2026-12-06)
+
+Mọi lượt chạy và mọi bảng của bài dùng config này. Muốn đổi thì phải ghi thành amendment trong file này, kèm ngày và lý do, trước khi chạy.
+Nguồn kết quả: `ideas/F1_vllm_prereg_2026-12-05.md` (đăng ký trước, amendment 1, addendum 1); `explore/ovmer/v2_report_2026-12-06.md`; `explore/ovmer/v3_report_2026-12-06.md`.
+
+## 1. Pipeline
+| Thành phần | Giá trị | Code |
+|---|---|---|
+| Backbone chính | Qwen2.5-Omni-3B (thinker), fp16 | `v1_vllm_omni.py --model Qwen/Qwen2.5-Omni-3B` |
+| Backbone thứ hai | Qwen2.5-Omni-7B, cùng pipeline (tensor parallel 2 × T4; chưa smoke) | như trên |
+| Engine | vLLM 0.34.0, enforce_eager, max_model_len 16.384, max_num_seqs 64, gpu_memory_utilization 0,90 | `v1_vllm_omni.py` |
+| Input | Frame mặc định của qwen-omni-utils 0.0.9 (bộ đọc torchcodec, lùi về decord nếu không chạy được); audio của video (ffmpeg → 16 kHz); system prompt chính thức; phụ đề tiếng Anh | `v1_vllm_omni.build` |
+| Prompt | Mô tả chính thức `PROMPT_OFFICIAL` (`p13_mbr.py`), tối đa 512 token mới | |
+| Lấy mẫu | S2: temperature 1,0, min_p 0,05, không top-p, không top-k; N = 16 trong một request (seed 1000); thêm 1 request greedy; dừng ở `<\|im_end\|>` / `<\|endoftext\|>` | |
+| Trích nhãn | Extractor chính thức Qwen2.5-7B-Instruct fp16, chế độ X0 (temperature 0,7, top_p 0,8, repetition_penalty 1,05, seed 0), luật cắt "turn", vLLM tensor parallel 2 | `t1_extract.py --mode official` |
+| Parse | `p13_mbr.parse` | |
+
+## 2. Phương pháp chính: U0
+CONSTRUCT với utility EW-F theo nhóm, tính trung bình trên 16 mẫu:
+- ứng viên là 12 nhãn trong từ vựng wheel có tần suất cao nhất;
+- tối đa 6 nhãn, chọn tham lam theo utility;
+- không map OOV (O0), không trọng số (W0), không VF.
+
+Code: `t4_score.decode_all(..., "U0", {})`, tương đương `t3_score.construct_cell` với tham số mặc định. Đây là dòng A5 trong `v2_score.py` và `v3_analysis.py`.
+
+## 3. Các dòng báo cáo
+| Vai trò | Dòng | Ghi chú |
+|---|---|---|
+| Phương pháp | **U0** | |
+| Baseline bắt buộc | GREEDY (mô tả greedy → extractor), TOPK, VOTE (đa số 16 mẫu), MBR (chọn mẫu hoặc greedy có utility kỳ vọng cao nhất), USC (cấu hình chốt sau khi đọc 2512.20938), vote đã hiệu chỉnh (k chọn trên k_cal clip có nhãn) | `p13_mbr.decode`, `v3_analysis.py` |
+| Ablation, chỉ dùng dữ liệu 3B đã có | M = U2m3 + VF(0,1) (tune trên dev); U0 + VF; U2m2; F_β (β 0,5–3,0); sinh trực tiếp (D-U0, D-U2m3, D-GREEDY) | `v2_score.py`, `v3_analysis.py` |
+
+## 4. Metric và thống kê
+- EW-F level-1, metric corpus chính thức (`ew_metric.EW.corpus`, mapping `AffectGPT-RL/emotion_wheel/wheel_mapping.npz`).
+- Báo kèm P, R, số nhãn trung bình mỗi tập, và S − S_perm (20 hoán vị dự đoán giữa các clip, seed 11).
+- So sánh: bootstrap ghép cặp theo clip, 2.000 lượt, seed 7, CI 95% theo phân vị.
+- Một clip chỉ được chấm khi có đủ 16 mẫu. Báo số clip được chấm trên tổng số.
+
+## 5. Tập dữ liệu
+| Tập | Clip | Vai trò | Nhãn GT / clip |
+|---|---|---|---|
+| MER2025-FG | 1.000 | dev | 6,23 |
+| OV-MERD+ | 532 | test | 3,84 |
+| EmoS-MELD-2 | 1.931 / 1.932 | test | 1,31 |
+
+- EmoS-MELD-2 thiếu clip `meld:344_15`: prompt 16.527 token > 16.384.
+- EmoS-MELD-2 được lập bằng `v2_emos_split.py`, repo EmoS ghim ở commit 4fd2d8c.
+
+## 6. Những gì KHÔNG chạy nữa ở các lượt mới
+- **Kiểm chứng P(yes) (VF):** tác dụng gần 0 (U0 + VF − U0: −0,07 / −0,09 / 0,00). Giữ làm ablation từ dữ liệu 3B đã có.
+- **Sinh trực tiếp danh sách nhãn:** T9v không đạt trên dev (−2,85 [−3,89; −1,83]). Giữ làm ablation từ dữ liệu 3B đã có.
+
+## 7. Trạng thái dữ liệu
+- Omni-3B, cả ba tập: đã đủ theo config này. Không chạy lại.
+- Omni-7B: chưa có. Cần smoke tensor parallel rồi chạy sinh mô tả + trích nhãn.
+- USC: chưa có. Cấu hình chốt sau khi đọc full text 2512.20938.
+
+## Amendment
+(chưa có)
