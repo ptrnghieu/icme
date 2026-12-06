@@ -59,8 +59,13 @@ def score_against(M, refs):
 
 def main(a):
     ew = EW(a.mapping); G = Groups(ew)
-    rows = {r["name"]: [x.strip() for x in r["openset"].split(",") if x.strip()] for r in csv.DictReader(open(a.gt_csv, encoding="utf-8"))}
-    R = [json.loads(l) for l in open(a.labels)]; R = [r for r in R if r.get("ok") and len(r["samples"]) >= 16][: (a.limit or None)]
+    if a.emos:  # EmoS-MELD-2 (v2_emos_split) with the EmoS GT; otherwise a MER csv
+        from v2_emos_split import emos2_keys
+        from v2_score import emos_gt
+        keep = set(emos2_keys(a.emos)[0]); eg = emos_gt(a.emos); rows = {k.split(":", 1)[1]: eg[k] for k in keep}
+    else:
+        rows = {r["name"]: [x.strip() for x in r["openset"].split(",") if x.strip()] for r in csv.DictReader(open(a.gt_csv, encoding="utf-8"))}
+    R = [json.loads(l) for l in open(a.labels)]; R = [r for r in R if r.get("ok") and len(r["samples"]) >= 16 and r["key"].split(":", 1)[1] in rows][: (a.limit or None)]
     GT = [rows[r["key"].split(":", 1)[1]] for r in R]
     out = {k: [] for k in ("greedy", "ex12", "ex12c6", "or12", "exall", "exallc6", "orall")}
     better12 = betterall = capped = 0; t0 = time.time(); nsig = []
@@ -100,5 +105,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     for k in ("labels", "gt_csv", "mapping"):
         ap.add_argument("--" + k)
+    ap.add_argument("--emos", default="")
     ap.add_argument("--limit", type=int, default=0)
     main(ap.parse_args())
