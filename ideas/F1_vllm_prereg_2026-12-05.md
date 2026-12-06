@@ -131,3 +131,48 @@ SE của H3 và của R1 trên EmoS là ước lượng co giãn theo √n từ 
 - 58 clip dài vẫn lỗi vì notebook trên Kaggle là bản cũ, không truyền `--max_model_len` (log ghi 8.192).
 - Sửa: giá trị mặc định của `--max_model_len` trong `v1_vllm_omni.py` và `v2_verify.py` đổi thành 16.384, nên notebook bản nào cũng dùng đúng giá trị này.
 - Mọi điều khác không đổi.
+
+## 11. Addendum 1: các phân tích đọc nhãn test (2026-12-06, commit trước khi `v3_analysis.py` đọc nhãn test)
+**Bối cảnh, ghi trung thực:**
+- Các dòng ở mục 5 đã được chấm (`explore/ovmer/v2_report_2026-12-06.md`). Vì vậy tôi đã biết: trên EmoS-MELD-2, U0 hơn M 3,65 điểm; trên OV-MERD+, M hơn U0 0,71.
+- Addendum này hỏi điều **chưa biết**: **chỉ vài clip có nhãn của tập đích có đủ để chọn đúng độ dày hay không**.
+- Code: `explore/ovmer/v3_analysis.py`. Đã chạy trên dev (phân tích tự do) và chạy với GT giả trên EmoS-MELD-2 để kiểm tra code.
+- Mỗi tập test chạy **đúng một lần** sau commit này.
+
+**E1. Hiệu chỉnh độ dày bằng vài clip có nhãn của tập đích (quyết định H4)**
+- Họ bộ giải mã: CD(β) = CONSTRUCT với utility F_β trên mỗi wheel (`p16_density.construct_beta`: 12 ứng viên, tối đa 8 nhãn), β ∈ {0,5; 0,6; 0,7; 0,8; 0,9; 1,0; 1,25; 1,5; 2,0; 2,5; 3,0}.
+- Lý do chọn F_β thay vì U2m: F_β đi được về cả hai phía (β < 1 cho tập thưa hơn U0), còn U2m chỉ làm tập dày lên.
+- Quy trình, với k_cal ∈ {10, 20, 50}:
+  1. 200 lượt rút ngẫu nhiên k_cal clip làm tập hiệu chỉnh (seed 100 + t).
+  2. β̂ là β có EW-F corpus cao nhất trên tập hiệu chỉnh; nếu hòa, chọn β gần 1 nhất theo thang log.
+  3. Chấm CD(β̂) trên các clip còn lại, so với M (cấu hình chốt trên dev) và A5 (U0) trên đúng các clip đó.
+- Điểm ước lượng là trung bình qua 200 lượt rút. CI: mỗi lượt rút lấy một bootstrap ghép cặp của các clip còn lại (seed 7 + t), rồi lấy phân vị 2,5 / 97,5 của 200 hiệu. CI này gộp cả biến thiên do chia tập lẫn do lấy mẫu.
+- **H4 (k_cal = 20):**
+  - EmoS-MELD-2: CD(β̂) − M có cận dưới CI > 0.
+  - OV-MERD+: CD(β̂) − M có cận dưới CI > −1,0 (không kém hơn).
+- **Power:**
+  - Trên dev, độ rộng nửa dưới của CI ở k_cal = 20 là 2,4 điểm (−0,64 [−3,06; +0,36]).
+  - Hiệu ứng kỳ vọng trên EmoS-MELD-2 khoảng +3,5 (A5 − M = +3,65, trừ nhiễu do chọn β trên 20 clip).
+  - MDE xấp xỉ 2,4 nếu độ biến thiên giống dev. Đây là ước lượng chuyển từ dev, tôi ghi giả định này.
+
+**E2.** Cùng quy trình hiệu chỉnh cho luật vote của Agent-MER (giữ nhãn có trong ≥ k của 16 mẫu, k = 1..16). Báo CD(β̂) − vote(k̂). Chỉ mô tả.
+
+**B. Họ bộ giải mã không hiệu chỉnh** (mô tả):
+- Các dòng: GREEDY, TOPK, VOTE (đa số), MBR (mẫu hoặc greedy có utility kỳ vọng cao nhất), A5, M, CD(1,0).
+- Mỗi dòng báo: EW-F, P, R, số nhãn/tập, S − S_perm.
+- Kèm CD(β) trên toàn tập và β oracle, chỉ mô tả vì β oracle dùng mọi nhãn.
+- USC (2512.20938) cần GPU, chưa có trong addendum này.
+
+**C. RQ2** (mô tả):
+- Nhóm "mới" là các clip mà chữ ký nhóm 5 wheel của tập A5 không trùng với mẫu nào. Định nghĩa này không dùng nhãn.
+- Báo A5 − MBR trong từng nhóm (bootstrap 2.000, seed 7).
+- Dự đoán (đã ghi trong `ideas/F1_RQ_review_2026-12-05.md` mục 2): lợi ích dồn vào nhóm "mới". Trên dev: +3,40 ở nhóm mới so với −0,02 ở nhóm còn lại.
+
+**J. Headroom** (mô tả):
+- Tỉ lệ nhóm GT wheel-1 nằm trong hợp 16 mẫu.
+- Oracle chọn mẫu tốt nhất cho mỗi clip.
+
+**Kết quả trên dev (phân tích tự do, chạy trước commit này):**
+- CD(β̂) − M ở k_cal = 20: −0,64 [−3,06; +0,36]. Đúng kỳ vọng, vì M được chọn trên chính dev.
+- CD(β̂) − A5: +3,33 [+1,19; +4,81].
+- β oracle trên dev là 2,5.
