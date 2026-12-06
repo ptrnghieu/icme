@@ -1,11 +1,13 @@
-"""Figure 1 (teaser, one column, top right of page 1), modelled on Figure 1 of Mei et al. (ACL 2026, GDWM): one result plot that
-carries the paper's message. EW-F on OV-MERD+ against the size N of the inner crowd (number of sampled answers), for CONSTRUCT
-(build a new set) and MBR (select one answer), with greedy decoding and RL-trained models as reference levels.
-All numbers are aggregate test results already reported in the repo (no per-clip data):
-  U0 / MBR by N: explore/ovmer/v6_report_addendum2_2026-12-06.md (OV-MERD+ column); GREEDY: explore/ovmer/v2_report_2026-12-06.md;
-  AffectGPT-R1 68.39 and MER-R1 70.68 as published (ideas/F1_experiment_plan_2026-12-06.md).
-Colours: Okabe-Ito (colour-blind safe); every series also differs by marker and line style. Font: Times, 8 pt at column width.
-Usage: python fig_teaser.py --out fig_teaser   (writes fig_teaser.pdf and fig_teaser.png)
+"""Figure 1 (teaser, one column, top right of page 1), modelled on Figure 1 of Mei et al. (ACL 2026, GDWM): one result plot.
+Main comparison: a frozen 3B MLLM with CONSTRUCT, as the inner crowd grows (N = 1..16 sampled answers), against RL-trained OV-MER
+models that answer once. MBR (select one answer) is drawn as a secondary, faint line.
+Numbers (aggregate, OV-MERD+, EW-F):
+  CONSTRUCT (U0) and MBR by N: explore/ovmer/v6_report_addendum2_2026-12-06.md (N = 16: U0 67.65);
+  greedy 62.16: explore/ovmer/v2_report_2026-12-06.md;
+  AffectGPT (SFT) 62.52 and AffectGPT-RL 68.05: arXiv 2605.06126, Table 3 (audio + video + text) [Table 4: 68.05 +- 0.33 over runs];
+  MER-R1 70.68: arXiv 2606.27652 (SFT + GRPO, about 18 h RL on 16 x H100, Appendix C).
+Colours: Okabe-Ito (colour-blind safe); every series also differs by marker. Font: Times, >= 8 pt at column width.
+Usage: python fig_teaser.py --out fig_teaser
 """
 import argparse
 import matplotlib
@@ -13,36 +15,40 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 N = [1, 2, 4, 8, 16]
-U0 = [58.2, 63.3, 65.5, 66.8, 67.7]
+U0 = [58.2, 63.3, 65.5, 66.8, 67.65]
 MBR = [58.2, 60.2, 63.7, 65.5, 66.6]
-GREEDY, AGR1, MERR1 = 62.16, 68.39, 70.68
-BLUE, VERM, GREY, GREEN = "#0072B2", "#D55E00", "#666666", "#009E73"
+GREEDY, AGPT, AGRL, MERR1 = 62.16, 62.52, 68.05, 70.68
+BLUE, VERM, PURP, GREY = "#0072B2", "#D55E00", "#CC79A7", "#7A7A7A"
 
 
 def main(a):
     plt.rcParams.update({"font.family": "serif", "font.serif": ["Nimbus Roman", "Times New Roman", "Times", "DejaVu Serif"],
                          "mathtext.fontset": "stix", "font.size": 8, "axes.labelsize": 8.5, "xtick.labelsize": 8, "ytick.labelsize": 8,
-                         "legend.fontsize": 7.5, "axes.linewidth": 0.8, "pdf.fonttype": 42})
-    fig, ax = plt.subplots(figsize=(3.03, 2.45))
-    x = range(len(N))
-    ax.axhspan(AGR1, MERR1, color=GREEN, alpha=0.10, lw=0)
-    ax.text(0.05, (AGR1 + MERR1) / 2, "RL-trained MLLMs", color="#00704F", va="center", fontsize=8)
-    ax.axhline(GREEDY, color=GREY, ls=":", lw=1.2)
-    ax.text(4.08, GREEDY - 0.45, "greedy", color=GREY, ha="right", va="top", fontsize=8)
-    ax.plot(x, MBR, color=VERM, ls="--", lw=1.4, marker="o", ms=5, mfc="white", mew=1.3, label="MBR (select one answer)", zorder=3)
-    ax.plot(x, U0, color=BLUE, ls="-", lw=1.8, marker="*", ms=10, mec="black", mew=0.6, label="CONSTRUCT (ours)", zorder=4)
-    ax.annotate("", xy=(3, U0[3]), xytext=(4, MBR[4]), arrowprops=dict(arrowstyle="->", color="black", lw=0.9,
-                connectionstyle="arc3,rad=-0.35"))
-    ax.text(3.5, 64.55, "same score with\nhalf the answers", ha="center", va="top", fontsize=8)
-    ax.set_xticks(list(x)); ax.set_xticklabels([str(n) for n in N])
+                         "legend.fontsize": 8, "axes.linewidth": 0.8, "pdf.fonttype": 42})
+    fig, ax = plt.subplots(figsize=(3.03, 2.5))
+    x = list(range(len(N)))
+    # trained models: answer once; dashed guide lines across
+    for y, col, mk, lab, sub in ((MERR1, VERM, "P", "MER-R1", "SFT + RL, 16$\\times$H100"),
+                                 (AGRL, PURP, "^", "AffectGPT-RL", "SFT + RL, A100"),
+                                 (AGPT, GREY, "s", "AffectGPT", "SFT")):
+        ax.axhline(y, color=col, ls=(0, (4, 3)), lw=0.9, alpha=0.8, zorder=1)
+        ax.scatter([0], [y], marker=mk, s=42, color=col, edgecolor="black", lw=0.5, zorder=4)
+        if lab == "AffectGPT":
+            ax.text(4.25, y - 0.3, f"{lab} ({sub})", color="#555555", fontsize=8, va="top", ha="right")
+        else:
+            ax.text(0.14, y + 0.25, f"{lab} ({sub})", color=col, fontsize=8, va="bottom")
+    ax.plot(x, MBR, color="#9A9A9A", ls=":", lw=1.0, marker="o", ms=3, mfc="white", zorder=2)
+    ax.text(4.12, MBR[-1] - 0.35, "MBR", color="#7A7A7A", fontsize=8, va="top", ha="right")
+    ax.plot(x, U0, color=BLUE, ls="-", lw=2.0, marker="*", ms=11, mec="black", mew=0.6, zorder=5)
+    ax.text(2.3, 59.7, "CONSTRUCT (ours)", color=BLUE, fontsize=8.5, fontweight="bold", va="center", ha="left")
+    ax.text(2.3, 58.75, "frozen 3B, no training", color=BLUE, fontsize=8, va="center", ha="left")
+    ax.set_xticks(x); ax.set_xticklabels([str(n) for n in N])
     ax.set_xlabel("Size of the inner crowd (sampled answers $N$)")
     ax.set_ylabel("EW-F on OV-MERD+")
-    ax.set_ylim(57, 71.2); ax.set_xlim(-0.25, 4.25)
-    ax.grid(axis="both", color="#DDDDDD", lw=0.6); ax.set_axisbelow(True)
+    ax.set_ylim(57, 72.2); ax.set_xlim(-0.3, 4.3)
+    ax.grid(axis="y", color="#E3E3E3", lw=0.6); ax.set_axisbelow(True)
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
-    ax.legend(loc="lower right", frameon=True, edgecolor="#999999", fancybox=False, borderpad=0.5)
-    ax.set_title("One frozen 3B MLLM, no training", fontsize=8.5)
     fig.tight_layout(pad=0.3)
     fig.savefig(a.out + ".pdf"); fig.savefig(a.out + ".png", dpi=300)
 

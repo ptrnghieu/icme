@@ -14,7 +14,7 @@
   pttl/.style={anchor=north west, inner sep=0, font=\pt, text=pPanel},
   pfat/.style={-{Triangle[length=2.4mm,width=4.2mm]}, line width=3pt, draw=pArrow},
   pchip/.style={solid, draw=#1!80!black, fill=#1!30, text=pInk, rounded corners=2pt, font=\pf, inner xsep=2.5pt, inner ysep=1.5pt, line width=0.5pt},
-  pcard/.style={draw=pInk!55, dash pattern=on 2pt off 1.5pt, rounded corners=2pt, inner sep=2.5pt, line width=0.5pt, text width=#1, align=left},
+  pcard/.style={draw=pInk!30, fill=white, rounded corners=3pt, inner sep=3pt, line width=0.6pt, text width=#1, align=left},
   plab/.style={font=\pf, text=pSub},
 }
 \newcommand{\chip}[2]{\tikz[baseline=(c.base)]\node[pchip=g#1](c){#2};\hspace{1pt}\allowbreak}
@@ -28,54 +28,49 @@
   \fill[pInk] (0,-0.045) circle (0.03);\end{scope}}
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[x=1cm, y=1cm]
-% panel x-ranges: P1 [0,3.6], P2 [3.93,7.88], P3 [8.21,11.26], P4 [11.59,16.0]
-% ========== 1. Sampling
-\draw[ppanel] (0,0) rectangle (3.6,3.75);
-\node[pttl] at (0.12,3.64) {\textbf{1. Sampling} (inner crowd)};
-\node[plab, anchor=west] at (0.08,2.98) {video};
-\foreach \i in {1,...,4}{\pframe{0.95+0.63*\i-0.63}{3.15}{\i}}
-\node[plab, anchor=west] at (0.08,2.5) {audio};
-\draw[pSub, line width=0.8pt] plot[domain=0.98:3.45, samples=130, smooth] (\x,{2.5+0.1*sin(\x*1100)*sin(\x*85)});
-\node[plab, anchor=west] at (0.08,2.05) {text};
-\node[font=\pf\itshape, text=pInk, anchor=west, text width=2.55cm, align=left] at (0.92,2.05) {``\FOsub''};
-\draw[-{Latex[length=1.8mm]}, pSub, line width=0.8pt] (1.8,1.68) -- (1.8,1.42);
-\node[draw=pInk, fill=gsad!12, rounded corners=3pt, line width=0.8pt, minimum width=2.4cm, minimum height=0.55cm, font=\pf] (mllm) at (1.8,1.1) {MLLM, sampled 16$\times$};
-\plock{(3.25,1.1)}
-\node[plab] at (1.8,0.45) {frozen, no training};
-% ========== 2. Extraction
-\draw[pfat] (3.63,1.87) -- (3.9,1.87);
-\draw[ppanel] (3.93,0) rectangle (7.88,3.75);
-\node[pttl] at (4.05,3.64) {\textbf{2. Extraction} (3 of 16 shown)};
-\node[pcard=3.62cm, anchor=north west] (c1) at (4.07,3.25) {\FOcardi};
-\node[pcard=3.62cm, anchor=north west] (c2) at ($(c1.south west)+(0,-0.09)$) {\FOcardii};
-\node[pcard=3.62cm, anchor=north west] (c3) at ($(c2.south west)+(0,-0.09)$) {\FOcardiii};
-\node[plab, anchor=north west] at ($(c3.south west)+(0,-0.08)$) {+ 13 more answers};
-% ========== 3. Support
-\draw[pfat] (7.91,1.87) -- (8.18,1.87);
-\draw[ppanel] (8.21,0) rectangle (11.26,3.75);
-\node[pttl] at (8.33,3.64) {\textbf{3. Support} (per group)};
-\node[plab, anchor=north west, text width=2.85cm] at (8.33,3.2) {answers (of 16) naming each emotion group};
+% panel x-ranges: P1 [0,3.45], P2 [3.78,7.88], P3 [8.21,11.46], P4 [11.79,16.0]
+% ========== 1. Sample
+\draw[ppanel] (0,0) rectangle (3.45,3.7);
+\node[pttl] at (0.12,3.6) {\textbf{1. Sample}};
+\foreach \i/\x/\y in {1/0.15/3.2,2/1.62/3.2,3/0.15/2.37,4/1.62/2.37}{\IfFileExists{fig1_frames/f\i.jpg}
+  {\node[inner sep=0, anchor=north west] at (\x,\y) {\includegraphics[width=1.4cm]{fig1_frames/f\i.jpg}};}
+  {\fill[pGrey!40] (\x,\y) rectangle ++(1.4,-0.7875);}}
+\draw[pSub, line width=0.8pt] plot[domain=0.18:1.0, samples=60, smooth] (\x,{1.15+0.11*sin(\x*1300)*sin(\x*160)});
+\node[draw=pSub!60, fill=white, rounded corners=3pt, font=\pf\itshape, text=pInk, anchor=west, inner sep=2pt, text width=1.85cm, align=left] (sub) at (1.12,1.15) {``\FOsub''};
+\node[draw=pInk, fill=gsad!12, rounded corners=3pt, line width=0.8pt, minimum width=2.0cm, minimum height=0.5cm, font=\pf\bfseries] (mllm) at (1.5,0.38) {MLLM $\times$16};
+\plock{(2.72,0.38)}
+% ========== 2. Extract
+\draw[pfat] (3.48,1.75) -- (3.75,1.75);
+\draw[ppanel] (3.78,0) rectangle (7.88,3.7);
+\node[pttl] at (3.9,3.6) {\textbf{2. Extract}};
+\node[pcard=3.65cm, anchor=north west] (c1) at (3.95,3.15) {\FOcardi};
+\node[pcard=3.65cm, anchor=north west] (c2) at ($(c1.south west)+(0,-0.1)$) {\FOcardii};
+\node[pcard=3.65cm, anchor=north west] (c3) at ($(c2.south west)+(0,-0.1)$) {\FOcardiii};
+\node[font=\pf, text=pSub] at (5.83,0.25) {$\vdots$};
+% ========== 3. Count
+\draw[pfat] (7.91,1.75) -- (8.18,1.75);
+\draw[ppanel] (8.21,0) rectangle (11.46,3.7);
+\node[pttl] at (8.33,3.6) {\textbf{3. Count} (per group)};
 \foreach \g/\n/\u [count=\i] in \FObars {
-  \pgfmathsetmacro{\yy}{2.2-0.47*\i+0.47}
+  \pgfmathsetmacro{\yy}{2.8-0.55*\i+0.55}
   \node[font=\pf, text=pInk, anchor=east] at (9.45,\yy) {\g};
-  \fill[g\g] (9.52,\yy-0.14) rectangle ++(0.15*\n,0.28);
-  \draw[g\g!70!black, line width=0.5pt] (9.52,\yy-0.14) rectangle ++(0.15*\n,0.28);
-  \node[font=\pf, text=pInk, anchor=west] at (9.54+0.15*\n,\yy) {\n};
-  \ifnum\u=1 \fill[pBlue] (8.35,\yy-0.17) rectangle ++(0.07,0.34);\fi}
-\draw[pSub, line width=0.6pt] (9.52,0.55) -- (9.52,2.42);
-\fill[pBlue] (8.35,0.12) rectangle ++(0.07,0.3);
-\node[font=\pf, text=pBlue, anchor=west] at (8.47,0.27) {used by \textsc{Construct}};
-% ========== 4. Decision
-\draw[pfat] (11.29,1.87) -- (11.56,1.87);
-\draw[ppanel] (11.59,0) rectangle (16.0,3.75);
-\node[pttl] at (11.71,3.64) {\textbf{4. Decision} (one set per clip)};
-\node[font=\pf\bfseries, text=pVerm, anchor=west] at (11.68,3.13) {MBR {\mdseries(one answer)}};
-\node[font=\pf, text=pVerm, anchor=east] at (15.92,3.13) {EW-F \textbf{\FOscsel}};
-\node[anchor=north west, inner sep=0, text width=4.2cm] at (11.71,2.92) {\FOselset};
-\node[font=\pf\bfseries, text=pBlue, anchor=west] at (11.68,2.3) {\textsc{Construct} {\mdseries(new set)}};
-\node[font=\pf, text=pBlue, anchor=east] at (15.92,2.3) {EW-F \textbf{\FOsccon}};
-\node[anchor=north west, inner sep=0, text width=4.2cm] at (11.71,2.09) {\FOconset};
-\draw[pSub!45, line width=0.5pt] (11.71,1.42) -- (15.9,1.42);
-\node[plab, anchor=west] at (11.68,1.2) {reference};
-\node[anchor=north west, inner sep=0, text width=4.2cm] at (11.71,1.0) {\FOref};
+  \fill[g\g] (9.52,\yy-0.16) rectangle ++(0.16*\n,0.32);
+  \ifnum\u=1 \draw[pBlue, line width=1.4pt] (9.52,\yy-0.16) rectangle ++(0.16*\n,0.32);
+  \else \draw[g\g!70!black, line width=0.5pt] (9.52,\yy-0.16) rectangle ++(0.16*\n,0.32);\fi
+  \node[font=\pf, text=pInk, anchor=west] at (9.56+0.16*\n,\yy) {\n};}
+\draw[pSub, line width=0.6pt] (9.52,0.8) -- (9.52,3.05);
+\node[font=\pf, text=pSub, anchor=north] at (10.4,0.62) {answers out of 16};
+% ========== 4. Decide
+\draw[pfat] (11.49,1.75) -- (11.76,1.75);
+\draw[ppanel] (11.79,0) rectangle (16.0,3.7);
+\node[pttl] at (11.91,3.6) {\textbf{4. Decide}};
+\node[font=\pf\bfseries, text=pVerm, anchor=west] at (11.9,2.82) {MBR};
+\node[anchor=west, inner sep=0] at (12.75,2.82) {\FOselset};
+\node[font=\pt\bfseries, text=pVerm, anchor=east] at (15.92,2.82) {\FOscsel};
+\node[font=\pf\bfseries, text=pBlue, anchor=west] at (11.9,1.9) {Ours};
+\node[anchor=west, inner sep=0, text width=2.4cm] at (12.75,1.9) {\FOconset};
+\node[font=\pt\bfseries, text=pBlue, anchor=east] at (15.92,1.9) {\FOsccon};
+\draw[pSub!40, line width=0.5pt] (11.92,1.2) -- (15.9,1.2);
+\node[font=\pf, text=pSub, anchor=west] at (11.9,0.68) {Ref.};
+\node[anchor=west, inner sep=0, text width=3.1cm] at (12.75,0.68) {\FOref};
 \end{tikzpicture}}

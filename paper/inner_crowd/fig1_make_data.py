@@ -11,7 +11,7 @@ from collections import Counter
 
 CAPTION = (r"Pipeline on a typical OV-MERD+ clip, chosen by a rule fixed in advance (Appendix~\ref{app:fig1}). "
            r"(1) A frozen 3B MLLM describes the clip 16 times. (2) The official extractor turns each description into a label set "
-           r"(3 of 16 shown). (3) Support is counted per emotion group, so \textit{worried} and \textit{concerned} back the same group. "
+           r"(3 of 16 shown). (3) Support is counted per emotion group, so \textit{worried} and \textit{concerned} back the same group (blue outline: groups used by \textsc{Construct}). "
            r"(4) MBR returns one of the sampled sets; \textsc{Construct} builds a set that no answer contains. "
            r"Chip colour = emotion group on wheel~1 (dashed chip: word with no group); scores are per-clip EW-F, averaged over the five wheels.")
 ROMAN = ["i", "ii", "iii"]
