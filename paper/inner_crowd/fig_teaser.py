@@ -5,7 +5,7 @@ Numbers (aggregate, OV-MERD+, EW-F):
   CONSTRUCT (U0) and MBR by N: explore/ovmer/v6_report_addendum2_2026-12-06.md (N = 16: U0 67.65);
   greedy 62.16: explore/ovmer/v2_report_2026-12-06.md;
   AffectGPT (SFT) 62.52 and AffectGPT-RL 68.05: arXiv 2605.06126, Table 3 (audio + video + text) [Table 4: 68.05 +- 0.33 over runs];
-  MER-R1 70.68: arXiv 2606.27652 (SFT + GRPO, about 18 h RL on 16 x H100, Appendix C).
+  MER-R1 70.68: arXiv 2606.27652 (SFT + GRPO). Labels give the training recipe only (user, 2026-12-06).
 Colours: Okabe-Ito (colour-blind safe); every series also differs by marker. Font: Times, >= 8 pt at column width.
 Usage: python fig_teaser.py --out fig_teaser
 """
@@ -28,8 +28,8 @@ def main(a):
     fig, ax = plt.subplots(figsize=(3.03, 2.5))
     x = list(range(len(N)))
     # trained models: answer once; dashed guide lines across
-    for y, col, mk, lab, sub in ((MERR1, VERM, "P", "MER-R1", "SFT + RL, 16$\\times$H100"),
-                                 (AGRL, PURP, "^", "AffectGPT-RL", "SFT + RL, A100"),
+    for y, col, mk, lab, sub in ((MERR1, VERM, "P", "MER-R1", "SFT + RL"),
+                                 (AGRL, PURP, "^", "AffectGPT-RL", "SFT + RL"),
                                  (AGPT, GREY, "s", "AffectGPT", "SFT")):
         ax.axhline(y, color=col, ls=(0, (4, 3)), lw=0.9, alpha=0.8, zorder=1)
         ax.scatter([0], [y], marker=mk, s=42, color=col, edgecolor="black", lw=0.5, zorder=4)
@@ -40,8 +40,7 @@ def main(a):
     ax.plot(x, MBR, color="#9A9A9A", ls=":", lw=1.0, marker="o", ms=3, mfc="white", zorder=2)
     ax.text(4.12, MBR[-1] - 0.35, "MBR", color="#7A7A7A", fontsize=8, va="top", ha="right")
     ax.plot(x, U0, color=BLUE, ls="-", lw=2.0, marker="*", ms=11, mec="black", mew=0.6, zorder=5)
-    ax.text(2.3, 59.7, "CONSTRUCT (ours)", color=BLUE, fontsize=8.5, fontweight="bold", va="center", ha="left")
-    ax.text(2.3, 58.75, "frozen 3B, no training", color=BLUE, fontsize=8, va="center", ha="left")
+    ax.text(2.3, 59.7, "CONSTRUCT", color=BLUE, fontsize=8.5, fontweight="bold", va="center", ha="left")
     ax.set_xticks(x); ax.set_xticklabels([str(n) for n in N])
     ax.set_xlabel("Size of the inner crowd (sampled answers $N$)")
     ax.set_ylabel("EW-F on OV-MERD+")
