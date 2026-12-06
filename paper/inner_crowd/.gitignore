@@ -1,8 +1,3 @@
-*.aux
-*.log
-*.bbl
-*.blg
-*.fls
-*.fdb_latexmk
-*.out
-build.log
+# Figure 1 real case (OV-MERD+, MER terms): never commit
+fig1_data.tex
+fig1_frames/
