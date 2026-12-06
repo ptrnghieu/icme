@@ -79,3 +79,27 @@ Kết quả thô lưu trong scratchpad của phiên:
 - Method: đồ thị tương đồng n-gram giữa N mẫu, phân cụm phổ đệ quy (vector Fiedler), chọn tâm cụm; ModeX-Lite cắt nhánh sớm mỗi T bước.
 - Kết quả: hơn single path, LLM judge, perplexity / self-certainty BoN trên CNN/DM, HumanEval, Math-500 (Qwen-7B, Llama); độ trễ 9,1 giây so với 5,5 (single path) và 10,7 (LLM judge); Bảng 1 có dòng Best-of-16 gold standard.
 - Liên quan F1: một bộ **chọn** mẫu (thuộc D_sel trong mệnh đề); mẫu trình bày chi phí trong main.
+
+### Jansche, ACL 2007. A Maximum Expected Utility Framework for Binary Sequence Labeling. https://aclanthology.org/P07-1093/
+- Đọc: 2026-12-06, full text (8 trang).
+- Method: giải mã tối đa F-score kỳ vọng cho mô hình gán nhãn nhị phân với các nhãn Bernoulli độc lập (Markov bậc 0). Chia thành tối đa trong (cố định số nhãn dương m: bật m bit có xác suất cao nhất, Định lý 1) và tối đa ngoài (n + 1 giả thuyết). Khung tính kỳ vọng của nhiều utility bằng automata; bản chính xác O(n⁴), bản xấp xỉ bậc ba và bậc hai.
+- Kết quả: chỉ trên xác suất tổng hợp (n ≤ 50, p từ Beta); bản xấp xỉ gần như không khác bản chính xác.
+- Liên quan F1: tiền lệ ACL cho "giải mã theo utility F". Khác: giả định độc lập, nhãn đóng, không có nhóm cảm xúc. Trích dẫn ở related work (c).
+
+### Ye, Chai, Lee, Chieu, ICML 2012. Optimizing F-Measures: A Tale of Two Approaches. arXiv 1206.4625
+- Đọc: 2026-12-06, full text (8 trang).
+- Method: so EUM (học bộ phân loại tối đa F thực nghiệm, ví dụ ngưỡng xác suất) với DTA (học mô hình xác suất rồi dự đoán tối đa F kỳ vọng). Định lý 8: trên tập test i.i.d. lớn, ngưỡng tối ưu và dự đoán tối đa kỳ vọng có F gần như bằng nhau. Thuật toán O(n²) cho tối đa F kỳ vọng khi nhãn độc lập (nguyên lý xếp hạng xác suất, Định lý 9, theo Lewis 1995).
+- Kết quả: hỗn hợp Gauss, Reuters-21578, 4 bộ multi-label. EUM bền hơn khi mô hình sai dạng; DTA tốt hơn với lớp hiếm và domain adaptation; chất lượng của DTA tăng theo chất lượng mô hình xác suất (Hình 1).
+- Liên quan F1: khung EUM/DTA. CONSTRUCT là DTA với phân phối là mẫu của MLLM; các nút tune trên dev (U2m3, F_β) giống EUM, và không chuyển giao (RQ3).
+
+### Dembczyński, Waegeman, Cheng, Hüllermeier, NeurIPS 2011. An Exact Algorithm for F-Measure Maximization. https://proceedings.neurips.cc/paper/2011/file/71ad16ad2c4d81f348082ff6c4b20768-Paper.pdf
+- Đọc: 2026-12-06, full text (9 trang).
+- Method: GFM, tìm chính xác tập tối đa F kỳ vọng với phân phối bất kỳ, chỉ cần p(Y = 0) và m² tham số p(Y_i = 1, s_y = s) (Định lý 3.1); o(m³). Mệnh đề 2.1: regret xấu nhất của MEUF (Jansche, giả định độc lập) tiến tới 1; Mệnh đề 2.3: đặt ngưỡng trên xác suất biên cũng có regret dương. Áp dụng: lấy 200 mẫu từ Probabilistic Classifier Chains rồi chạy GFM trên mẫu.
+- Kết quả: dữ liệu tổng hợp có phụ thuộc: MEUF kém; 4 bộ MLC (Scene, Yeast, Enron, Mediamill): các phương pháp nhắm F đều hơn Hamming, không có người thắng rõ giữa GFM và MEUF; GFM nhanh hơn nhiều.
+- Thảo luận: F theo từng mẫu và micro-F chỉ trùng khi Σ(y_i + h_i) không đổi giữa các mẫu.
+- Liên quan F1: gần nhất về mặt lý thuyết. CONSTRUCT là quy tắc plug-in trên mẫu như GFM, nhưng utility là EW-F theo nhóm cảm xúc (hai từ cùng nhóm chỉ tính một lần, trung bình 5 wheel), nên GFM không áp dụng trực tiếp; tìm kiếm tham lam đã được so với tìm kiếm vét cạn. Verdict: không trùng (miền khác, utility khác), phải trích dẫn.
+
+### Waegeman, Dembczyński, Jachnik, Cheng, Hüllermeier, JMLR 15 (2014) 3513–3568. On the Bayes-Optimality of F-Measure Maximizers.
+- Đọc: 2026-12-06, các phần chính (§1, §4–6 về thuật toán và mô phỏng, phần ước lượng tham số từ mẫu PCC, §8 Discussion); chứng minh ở phụ lục chưa đọc.
+- Nội dung: bản mở rộng của bài NeurIPS 2011; regret của Hamming, subset 0/1 khi dùng làm thay thế cho F; GFM Bayes-optimal; ước lượng tham số bằng đếm trên mẫu từ PCC (ancestral sampling, 1.000 mẫu), k-NN, cây. Không có người thắng rõ: phương pháp chính xác cần ước lượng nhiều tham số hơn.
+- Liên quan F1: như bài 2011; nguồn cho "đếm trên mẫu rồi tối đa F kỳ vọng".
