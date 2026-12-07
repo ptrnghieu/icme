@@ -11,6 +11,7 @@
 \usepackage[ruled,vlined,linesnumbered]{algorithm2e}
 \usepackage[scaled=0.92]{helvet}
 \usepackage{tikz}
+\usepackage{pifont}
 \usetikzlibrary{arrows.meta,calc,positioning,shapes.symbols,backgrounds}
 \usepackage{xcolor}
 \SetAlFnt{\small}
@@ -23,7 +24,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-Open-vocabulary multimodal emotion recognition (OV-MER) asks for a set of free-form emotion words and scores it against a reference through emotion wheels. A frozen multimodal LLM, sampled several times, gives an \emph{inner crowd} of answers that disagree. Current methods either select one of these answers, with minimum Bayes risk or universal self-consistency, or train the model with reinforcement learning. We argue that the decision should be a set built from the crowd. \textsc{Construct}, a parameter-free decoder, adds the words that raise the expected emotion-wheel F-score against the crowd, counting agreement at the level of emotion groups. With a frozen 3B model and 16 answers, it improves over greedy decoding by 5.2 to 13.3 points on three benchmarks and over MBR by 1.0 to 1.9, and comes within 0.4 points of an RL-trained system on OV-MERD+, at about twice the cost of one greedy answer. Its gain over selection comes entirely from clips where the constructed set matches no answer. The same study shows that decoder settings tuned on one benchmark reverse on another, because benchmarks differ in how many words a reference holds; a pre-registered prediction of this reversal held. We recommend parameter-free decoding and reporting label density and a permutation baseline. \tbd{7B and USC}
+Open-vocabulary multimodal emotion recognition (OV-MER) aims to describe a person's emotional state with a free-form set of emotion words, evaluated against a reference through emotion wheels. Strong OV-MER systems fine-tune multimodal large language models (MLLMs) with supervised and reinforcement learning. A frozen MLLM sampled several times instead gives an \emph{inner crowd} of disagreeing answers, from which existing decoders select one. However, the metric scores a set of emotion groups, so the best prediction can be a set that no single answer contains. We therefore propose \textsc{Construct}, a training-free and parameter-free decoder that builds a new label set from the inner crowd by maximising the expected emotion-wheel F-score, with agreement counted at the level of emotion groups. On three OV-MER benchmarks, \textsc{Construct} with a frozen 3B MLLM and 16 sampled answers improves over greedy decoding by 5.2 to 13.3 points and over minimum Bayes risk selection by 1.0 to 1.9 points, and comes within 0.4 points of an RL-trained model on OV-MERD+. Analyses show that the gain over selection comes entirely from clips where the constructed set matches no sampled answer, and that decoder settings tuned on one benchmark reverse on another as the number of words per reference changes. \tbd{7B and USC}
 \end{abstract}
 
 \input{sec_intro}
@@ -36,10 +37,10 @@ Open-vocabulary multimodal emotion recognition (OV-MER) asks for a set of free-f
 \label{fig:case}
 \end{figure*}
 \input{sec_related}
-\input{sec_task_method_v2}
-\input{sec_setup_results}
-\input{sec_analysis}
-\input{sec_density}
+\input{sec_method}
+\input{sec_experiments}
+\input{sec_ablation}
+\input{sec_conclusion}
 \bibliography{refs}
 \input{sec_appendix}
 \end{document}

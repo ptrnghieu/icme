@@ -5,7 +5,7 @@ Numbers (aggregate, OV-MERD+, EW-F):
   CONSTRUCT (U0) and MBR by N: explore/ovmer/v6_report_addendum2_2026-12-06.md (N = 16: U0 67.65);
   greedy 62.16: explore/ovmer/v2_report_2026-12-06.md;
   AffectGPT (SFT) 62.52 and AffectGPT-RL 68.05: arXiv 2605.06126, Table 3 (audio + video + text) [Table 4: 68.05 +- 0.33 over runs];
-  MER-R1 70.68: arXiv 2606.27652 (SFT + GRPO). Labels give the training recipe only (user, 2026-12-06).
+  MER-R1 removed from all figures and tables (user, 2026-12-07: preprint, no code). Labels give the training recipe only.
 Colours: Okabe-Ito (colour-blind safe); every series also differs by marker. Font: Times, >= 8 pt at column width.
 Usage: python fig_teaser.py --out fig_teaser
 """
@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 N = [1, 2, 4, 8, 16]
 U0 = [58.2, 63.3, 65.5, 66.8, 67.65]
 MBR = [58.2, 60.2, 63.7, 65.5, 66.6]
-GREEDY, AGPT, AGRL, MERR1 = 62.16, 62.52, 68.05, 70.68
+GREEDY, AGPT, AGRL = 62.16, 62.52, 68.05
 BLUE, VERM, PURP, GREY = "#0072B2", "#D55E00", "#CC79A7", "#7A7A7A"
 
 
@@ -28,8 +28,7 @@ def main(a):
     fig, ax = plt.subplots(figsize=(3.03, 2.5))
     x = list(range(len(N)))
     # trained models: answer once; dashed guide lines across
-    for y, col, mk, lab, sub in ((MERR1, VERM, "P", "MER-R1", "SFT + RL"),
-                                 (AGRL, PURP, "^", "AffectGPT-RL", "SFT + RL"),
+    for y, col, mk, lab, sub in ((AGRL, PURP, "^", "AffectGPT-RL", "SFT + RL"),
                                  (AGPT, GREY, "s", "AffectGPT", "SFT")):
         ax.axhline(y, color=col, ls=(0, (4, 3)), lw=0.9, alpha=0.8, zorder=1)
         ax.scatter([0], [y], marker=mk, s=42, color=col, edgecolor="black", lw=0.5, zorder=4)
@@ -44,7 +43,7 @@ def main(a):
     ax.set_xticks(x); ax.set_xticklabels([str(n) for n in N])
     ax.set_xlabel("Size of the inner crowd (sampled answers $N$)")
     ax.set_ylabel("EW-F on OV-MERD+")
-    ax.set_ylim(57, 72.2); ax.set_xlim(-0.3, 4.3)
+    ax.set_ylim(57, 69.6); ax.set_xlim(-0.3, 4.3)
     ax.grid(axis="y", color="#E3E3E3", lw=0.6); ax.set_axisbelow(True)
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
