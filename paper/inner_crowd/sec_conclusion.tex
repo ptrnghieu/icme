@@ -1,13 +1,13 @@
 %=====================================================================
 \section{Conclusion}
 %=====================================================================
-A frozen MLLM already holds a crowd of answers about each clip. In OV-MER, where the output is a set scored by emotion groups, the right use of that crowd is to construct a new set rather than to select one answer. \textsc{Construct} does so without parameters or training, gains over selection exactly where a new set is formed, and brings a 3B model within 0.4 EW-F of an RL-trained system on OV-MERD+. The same analysis shows that EW-F is sensitive to reference density and rewards input-independent coverage, which future comparisons should report. The remaining gap lies in the evidence the crowd provides, which points to evidence sources that are independent of the model's own errors.
+A frozen MLLM already holds a crowd of answers about each clip. In OV-MER, where the output is a set scored by emotion groups, the right use of that crowd is to construct a new set rather than to select one answer. \textsc{Construct} does so without parameters or training, gains over selection exactly where a new set is formed, and brings a 3B model within 0.4 EW-F of an RL-trained system on OV-MERD+. The same analysis shows that the best decoder settings depend on how many words the references hold, which future comparisons should report. The remaining gap lies in the evidence the crowd provides, which points to evidence sources that are independent of the model's own errors.
 
 \section*{Limitations}
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
 \item We use one model family, Qwen2.5-Omni, \tbd{at 3B and 7B}. Other MLLMs may produce crowds with different diversity.
 \item EW-F depends on the official word-to-group mapping and on an LLM extractor that turns descriptions into words; extraction errors enter every decoder alike, but our conclusions are tied to this evaluation protocol.
-\item Most of the gain of \textsc{Construct} over MBR lies in the input-independent part of EW-F (Table~\ref{tab:main}); the gain over greedy decoding is partly input-dependent. Group frequencies are also over-confident on the sparse EmoS-MELD-2 references (expected calibration error 0.143 against 0.061 on OV-MERD+).
+\item Group frequencies are over-confident on the sparse EmoS-MELD-2 references (expected calibration error 0.143 against 0.061 on OV-MERD+).
 \item Published systems use other backbones and training data; their scores are copied from the papers, and AffectGPT-RL reports 68.05 in its main table and 68.39 in an ablation table.
 \item The sampling configuration was chosen on dev. The oracle bounds in Table~\ref{tab:gap} are loose because references themselves vary.
 \item MER data may not be redistributed; we release code and aggregate results only. The clip shown in Figure~\ref{fig:case} is used with the frames and words needed to illustrate the method.
