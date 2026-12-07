@@ -32,7 +32,7 @@ def main(a):
         else:
             ax.text(x + 0.15, y, name, fontsize=8, ha="left", va="center")
     ax.set_xlabel("Reference density (words per clip)")
-    ax.set_ylabel("EW-F: tuned $-$ parameter-free")
+    ax.set_ylabel("EW-F: dev-tuned $-$ CONSTRUCT")
     ax.set_xlim(0.6, 6.8); ax.set_ylim(-5.2, 5.0)
     ax.grid(axis="y", color="#E3E3E3", lw=0.6); ax.set_axisbelow(True)
     for s in ("top", "right"):
