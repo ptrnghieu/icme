@@ -1,0 +1,76 @@
+{
+  "axes": {
+    "blind_to_peer_outputs": true,
+    "fresh_context": true,
+    "human_distinct": false,
+    "model_family_distinct": "unknown",
+    "provider_distinct": false,
+    "role_separated": true
+  },
+  "contract_id": "reviewer/reviewer_full/v2",
+  "contract_sha256": "d958bc2ade7d9d154954c33fd424766697a8b6ef664854800a3106d804ee7e5c",
+  "correlated_error_disclosure": {
+    "reason": "model_family_unknown",
+    "required": true,
+    "text": "Model-family provenance is incomplete; cross-family separation is unknown, so correlated-error risk cannot be ruled out."
+  },
+  "execution_topology_sha256": "531cad8d4f49d42fc0bbf0bac6fba6ef61ed264d5c81090d90b6c4c4b8e2de17",
+  "fresh_context_scope": "within_panel_attempt_only",
+  "independence_claim": "not_computed_from_personas",
+  "mode": "reviewer_full",
+  "normalized_manifest_sha256": "1e18e9f4366c7c6f5f1a2a5d4165ef6bac6cd74b10724ace5f4ce355884f90ad",
+  "panel_id": "f1-inner-crowd-3e0d839-r1",
+  "schema_version": "review-panel-provenance/1.0",
+  "seats": [
+    {
+      "actor_type": "model",
+      "context_id": "a654643f6cb27b759",
+      "human_reviewer_id": null,
+      "model_family": null,
+      "peer_outputs_visible": false,
+      "provider": "anthropic",
+      "role_id": "eic",
+      "seat_id": "EIC"
+    },
+    {
+      "actor_type": "model",
+      "context_id": "a0962c74757570db4",
+      "human_reviewer_id": null,
+      "model_family": null,
+      "peer_outputs_visible": false,
+      "provider": "anthropic",
+      "role_id": "methodology",
+      "seat_id": "R1"
+    },
+    {
+      "actor_type": "model",
+      "context_id": "a25e88e679c689f28",
+      "human_reviewer_id": null,
+      "model_family": null,
+      "peer_outputs_visible": false,
+      "provider": "anthropic",
+      "role_id": "domain",
+      "seat_id": "R2"
+    },
+    {
+      "actor_type": "model",
+      "context_id": "a578b627301581cd2",
+      "human_reviewer_id": null,
+      "model_family": null,
+      "peer_outputs_visible": false,
+      "provider": "anthropic",
+      "role_id": "perspective",
+      "seat_id": "R3"
+    },
+    {
+      "actor_type": "model",
+      "context_id": "adbf6da59b60d2974",
+      "human_reviewer_id": null,
+      "model_family": null,
+      "peer_outputs_visible": false,
+      "provider": "anthropic",
+      "role_id": "da",
+      "seat_id": "DA"
+    }
+  ]
+}
