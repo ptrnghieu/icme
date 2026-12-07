@@ -15,7 +15,7 @@
 \begin{table}[h]
 \centering\small
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{l l l l}
+\resizebox{\columnwidth}{!}{\begin{tabular}{l l l l}
 \toprule
 Code & Set & Result [95\% CI] & Outcome \\
 \midrule
@@ -31,7 +31,7 @@ D6 & OV & \textsc{Con.} $-$ word F1 +1.36 [0.26, 2.40] & holds \\
 D6 & EmoS & \textsc{Con.} $-$ word F1 +1.01 [0.46, 1.59] & holds \\
 D1--D4 & all & 7B and USC & \tbd{} \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \caption{Decisions registered before the test labels were read, each scored once. T9v tested whether sampling label lists directly (without descriptions and extraction) is non-inferior on dev (margin $-$1.0); it is not, so we keep descriptions. Amendments (a longer context window for 58 long clips; the USC configuration, fixed after reading \citealp{han2025pioneering} and \citealp{chen2023usc}) were recorded before scoring.}
 \label{tab:prereg}
 \end{table}
@@ -56,10 +56,6 @@ EmoS & \textsc{Con.} & 51.1 & 55.1 & 57.1 & 58.6 & 59.5 \\
 \caption{EW-F with $N$ sampled answers (subsamples of the 16, 20 draws). Share of reference groups on wheel~1 that the answers cover, $N=1/4/16$: dev 43/71/88\%, OV-MERD+ 57/78/91\%, EmoS-MELD-2 60/83/94\%.}
 \label{tab:ncurve}
 \end{table}
-
-\section{Ablations}
-\label{app:ablations}
-Removing words that the model rejects in a yes/no check (VF) changes \textsc{Construct} by $-$0.07, $-$0.09 and 0.00 EW-F (dev, OV-MERD+, EmoS-MELD-2). The candidate limit $K$ and the size cap $M$ do not bind: with all candidates \textsc{Construct} scores 65.27, 67.62 and 59.45, and with $M=4$ it scores 65.10, 67.58 and 59.44. A recall-only utility changes EW-F by +0.78, $-$6.54 and $-$12.74, another instance of the density effect of \S\ref{sec:density}.
 
 \section{Choice of the clip in Figure~\ref{fig:case}}
 \label{app:fig1}

@@ -1,0 +1,69 @@
+%=====================================================================
+\section{Ablation Study}
+\label{sec:ablation}
+%=====================================================================
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l r r r}
+\toprule
+& dev & OV & EmoS \\
+\midrule
+\textsc{Construct} & 65.25 & 67.65 & 59.50 \\
+\midrule
+\multicolumn{4}{l}{\textit{Utility}} \\
+\quad word-level F1 & 62.54 & 66.30 & 58.49 \\
+\quad wheel~1 only & 59.97 & 64.51 & 58.58 \\
+\quad precision only & 53.14 & 60.69 & 54.08 \\
+\quad recall only & 66.04 & 61.11 & 46.76 \\
+\multicolumn{4}{l}{\textit{Search and candidates}} \\
+\quad exact search, top-12 & 65.18 & 67.63 & 59.47 \\
+\quad exact search, all words & 65.17 & 67.69 & 59.44 \\
+\quad greedy, all words & 65.27 & 67.62 & 59.45 \\
+\quad at most 4 words ($M{=}4$) & 65.10 & 67.58 & 59.44 \\
+\multicolumn{4}{l}{\textit{Filtering}} \\
+\quad + verification (VF) & 65.18 & 67.56 & 59.50 \\
+\bottomrule
+\end{tabular}
+\caption{Ablations of \textsc{Construct} (EW-F; dev, OV-MERD+, EmoS-MELD-2). Each row changes one component and keeps the same 16 samples.}
+\label{tab:ablation}
+\end{table}
+
+Table~\ref{tab:ablation} changes one component of \textsc{Construct} at a time; all variants use the same 16 samples.
+
+\paragraph{Agreement must be counted at the level of the metric.} Replacing the group-level utility by a word-level F1 lowers EW-F on every set, by 2.71 [1.95, 3.55] on dev and by 1.36 [0.26, 2.40] and 1.01 [0.46, 1.59] on the two test sets. Using wheel~1 alone instead of the five wheels costs 0.9 to 5.3 points. Utilities that keep only precision or only recall are unstable across sets: recall alone is the best variant on dev, whose references are dense, and the worst on EmoS-MELD-2, whose references hold 1.31 words (\S\ref{sec:density}).
+
+\paragraph{Search and candidate pool do not bind.} An exact search over all subsets returns sets within 0.08 EW-F of the greedy search on every set, with or without the 12-word candidate limit, and capping the set at four words changes EW-F by at most 0.15. \textsc{Construct} reaches its limit of six words on 0.1--0.6\% of the clips.
+
+\paragraph{The crowd size trades accuracy for cost.} \textsc{Construct} is above MBR for every $N\ge2$ on all three sets, and with 8 answers it matches MBR with 16 (Figure~\ref{fig:teaser}; Appendix~\ref{app:ncurve}). The share of reference groups on wheel~1 that the answers cover rises from 43--60\% with one answer to 88--94\% with 16.
+
+\paragraph{Verification and direct answers do not help.} Removing words that the model rejects in a yes/no check changes EW-F by at most 0.09. Sampling label lists directly, without descriptions and extraction, is 2.85 [1.83, 3.89] points worse on dev (pre-registered non-inferiority test, Appendix~\ref{app:prereg}), so we keep the description step.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{l r r r}
+\toprule
+& dev & OV & EmoS \\
+\midrule
+GREEDY & 52.00 & 62.16 & 54.34 \\
+MBR & 63.36 & 66.57 & 58.52 \\
+\textsc{Construct} & 65.25 & 67.65 & 59.50 \\
+\midrule
+Oracle: best answer & 81.14 & 84.92 & 84.21 \\
+Oracle: subset, top-12 & 87.17 & 88.46 & 88.45 \\
+Oracle: subset, all words & 90.20 & 91.01 & 91.67 \\
+\midrule
+\multicolumn{4}{l}{\textit{Better evidence (AUROC / EW-F)}} \\
+crowd frequency & .86 / 66.8 & .87 / 66.5 & .83 / 55.3 \\
+$a{=}0.25$ & .96 / 72.3 & .96 / 70.5 & .95 / 60.2 \\
+reference & 1 / 79.4 & 1 / 81.2 & 1 / 77.2 \\
+\bottomrule
+\end{tabular}
+\caption{Distance to the oracle (EW-F). Bottom: a two-stage rule that scores each group by an evidence value and then maximises expected EW-F assuming independent groups; the evidence is interpolated from the crowd frequency ($a{=}0$) towards the reference ($a{=}1$).}
+\label{tab:gap}
+\end{table}
+
+\paragraph{The remaining gap lies in the evidence.} For a fixed crowd, the distance between a decision rule and the reference oracle has three parts: \emph{coverage}, the reference groups that no sample proposes; the \emph{decision space}, the difference between the best sample and the best constructed set; and \emph{selection within the decision space}, which can come from the search or from the evidence that $\R$ uses to rank sets. Table~\ref{tab:gap} measures them. The search is exact up to 0.08 points (Table~\ref{tab:ablation}). Removing the 12-word candidate limit raises the subset oracle by 2.5--3.2 points but does not change \textsc{Construct}. The decision space matters for what is reachable, since the best subset is 3.5--9.1 points above the best answer, but the largest gap, 21--32 points between \textsc{Construct} and the subset oracle, lies in the evidence: the crowd does not rank its own words well enough. The oracle is a loose bound, since references themselves vary: re-extracting labels from the same annotated cues reaches only 80.05 and 85.16 \citep[Table~2]{lian2024ovmer}.
+
+\paragraph{How good would the evidence have to be?} The bottom block of Table~\ref{tab:gap} replaces the crowd's group frequency by a mixture with the true reference and decodes each group independently. On dev, every 0.04 of evidence AUROC is worth about 2.3 EW-F. On the test sets, however, the independent rule with the crowd's own evidence is 1.17 and 4.20 points \emph{below} \textsc{Construct}, because it predicts more words (2.98 and 3.50 against 2.30 and 2.60) and sparse references penalise them. Scoring against the sampled answers, as \textsc{Construct} does, keeps the number of labels and their co-occurrence as the model produced them; a better evidence source would also need a model of the reference size.

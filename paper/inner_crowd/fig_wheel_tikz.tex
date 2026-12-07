@@ -1,0 +1,40 @@
+% Figure: how EW-F scores a prediction. Left: wheel 1 of the official metric (6 level-1 groups, two outer words each; the words
+% and their groups were checked with the official mapping file, explore/ovmer/ew_metric.py). Right: a made-up example (not a
+% benchmark clip). anxious, worried, nervous -> scared; annoyed -> mad; lonely -> sad on wheel 1.
+% Smallest text 8 pt; Okabe-Ito colours (same group colours as Figure 2).
+\providecolor{pInk}{HTML}{1A1A1A}\providecolor{pSub}{HTML}{3D3D3D}\providecolor{pBlue}{HTML}{0072B2}
+\providecolor{gscared}{HTML}{CC79A7}\providecolor{gsad}{HTML}{56B4E9}\providecolor{gmad}{HTML}{E69F00}\providecolor{ghappy}{HTML}{F0E442}
+\providecolor{gdisgusted}{HTML}{009E73}\providecolor{gsurprised}{HTML}{8C8C8C}
+\providecommand{\pf}{\fontsize{8}{9.6}\selectfont\sffamily}
+\tikzset{wchip/.style={draw=#1!80!black, fill=#1!30, text=pInk, rounded corners=2pt, font=\pf, inner xsep=2pt, inner ysep=1.2pt,
+  line width=0.5pt, anchor=west}}
+\begin{tikzpicture}[x=1cm,y=1cm]
+% ---- wheel 1 (radius 1.9 cm), sectors of 60 degrees
+\def\R{1.9}
+\foreach \g/\a/\wa/\wb in {happy/120/joyful/proud, surprised/60/amazed/confused, scared/0/anxious/worried,
+                           sad/-60/lonely/hurt, disgusted/-120/appalled/nauseated, mad/180/annoyed/furious}{
+  \fill[g\g!32, draw=white, line width=1.2pt] (0,0) -- (\a-30:\R) arc (\a-30:\a+30:\R) -- cycle;
+  \node[font=\pf, text=pSub, align=center, inner sep=0] at (\a:1.18) {\textbf{\textcolor{pInk}{\g}}\\[-1pt]\wa\\[-1pt]\wb};
+}
+\fill[white] (0,0) circle (0.2);
+\node[font=\pf\bfseries, text=pInk, anchor=north west, inner sep=0] at (-1.95,2.3) {wheel 1 of 5};
+% ---- worked example (made up)
+\begin{scope}[shift={(2.12,1.9)}]
+\node[font=\pf\bfseries, anchor=north west, inner sep=0, text=pInk] at (0,0) {\ding{172} words $\rightarrow$ groups};
+\node[font=\pf, anchor=north west, inner sep=0] at (0,-0.42) {$\hat Y$};
+\node[wchip=gscared] at (0.32,-0.53) (a) {anxious};
+\node[wchip=gscared] at ($(a.east)+(0.05,0)$) {worried};
+\node[wchip=gmad] at (0.32,-0.95) {annoyed};
+\node[font=\pf, anchor=north west, inner sep=0] at (0,-1.28) {$Y$};
+\node[wchip=gscared] at (0.32,-1.39) (n) {nervous};
+\node[wchip=gsad] at ($(n.east)+(0.05,0)$) {lonely};
+\node[font=\pf\bfseries, anchor=north west, inner sep=0, text=pInk] at (0,-1.85) {\ding{173} compare groups};
+\node[font=\pf, anchor=north west, inner sep=0, align=left, text=pInk] at (0,-2.25)
+  {$G(\hat Y)=\{$\textcolor{gscared!70!black}{scared}, \textcolor{gmad!75!black}{mad}$\}$\\[1pt]
+   $G(Y)=\{$\textcolor{gscared!70!black}{scared}, \textcolor{gsad!70!black}{sad}$\}$\\[1pt]
+   $P=\tfrac12,\ R=\tfrac12$};
+\node[font=\pf\bfseries, anchor=north west, inner sep=0, text=pInk] at (0,-3.55) {\ding{174} average};
+\node[font=\pf, anchor=north west, inner sep=0, align=left, text=pInk] at (0,-3.95)
+  {$F_w$ from $P$, $R$ averaged\\[-1pt] over clips; EW-F $=$\\[-1pt] mean $F_w$ over 5 wheels};
+\end{scope}
+\end{tikzpicture}
