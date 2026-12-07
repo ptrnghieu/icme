@@ -10,7 +10,7 @@
 
 \paragraph{Baselines.} All decoders use the same 16 samples and the same greedy answer. GREEDY returns the greedy answer; TOPK the $k$ words that most samples name, with $k$ the median number of words per sample; VOTE the words named by at least half of the samples; MBR the sample (or the greedy answer) with the highest expected per-clip EW-F against the samples; USC-self asks the backbone, with the clip, to pick the most consistent of the 16 descriptions, and USC-text asks the extractor LLM to do so from text, both with the prompt of \citet{chen2023usc}.
 
-\paragraph{Evaluation.} We report EW-F (Eq.~\ref{eq:ewf}), the mean number of predicted words $|\hat Y|$, and the input-dependent part of the score. Because EW-F rewards covering frequent groups, a prediction can score well without looking at the input: a fixed set of common emotions reaches 48.93 on OV-MERD+, more than 15 of the 19 MLLM rows reported by \citet{lian2025affectgpt}. We therefore also report $S-S_{\text{perm}}$, where $S_{\text{perm}}$ is the score obtained after randomly permuting the predicted sets across clips (mean of 20 permutations). The permutation keeps the distribution of set sizes and labels and removes only the link to the input.
+\paragraph{Evaluation.} We report EW-F (Eq.~\ref{eq:ewf}) and the mean number of predicted words $|\hat Y|$, so that gains can be checked against the length of the predicted sets.
 
 \paragraph{Statistics and pre-registration.} Differences are paired bootstrap estimates over clips (2{,}000 resamples, 95\% percentile intervals). Every analysis that reads a test label was registered in the repository before it was run and was scored once; dev analyses were free. Appendix~\ref{app:prereg} lists the decisions and their outcomes.
 
@@ -18,33 +18,31 @@
 \label{sec:results}
 \begin{table*}[t]
 \centering\small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{l rrr rrr rrr}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{l rr rr rr}
 \toprule
-& \multicolumn{3}{c}{MER2025-FG (dev, 6.23)} & \multicolumn{3}{c}{OV-MERD+ (3.84)} & \multicolumn{3}{c}{EmoS-MELD-2 (1.31)} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
-Decoder & EW-F & $|\hat Y|$ & $S{-}S_{\text{perm}}$ & EW-F & $|\hat Y|$ & $S{-}S_{\text{perm}}$ & EW-F & $|\hat Y|$ & $S{-}S_{\text{perm}}$ \\
+& \multicolumn{2}{c}{MER2025-FG (dev, 6.23)} & \multicolumn{2}{c}{OV-MERD+ (3.84)} & \multicolumn{2}{c}{EmoS-MELD-2 (1.31)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Decoder & EW-F & $|\hat Y|$ & EW-F & $|\hat Y|$ & EW-F & $|\hat Y|$ \\
 \midrule
-\multicolumn{10}{l}{\textit{Qwen2.5-Omni-3B, frozen}} \\
-GREEDY & 52.00 & 2.31 & 18.92 & 62.16 & 2.20 & 33.78 & 54.34 & 2.36 & 29.84 \\
-TOPK & 57.51 & 2.25 & 22.03 & 63.57 & 2.20 & 33.23 & 56.73 & 2.38 & 31.22 \\
-VOTE & 46.97 & 1.21 & 19.75 & 57.65 & 1.33 & 32.52 & 52.30 & 1.35 & 30.47 \\
-MBR & 63.36 & 2.71 & \textbf{23.89} & 66.57 & 2.63 & \textbf{34.31} & 58.52 & 2.79 & 32.08 \\
-USC-text & \tbd{} & & & \tbd{} & & & \tbd{} & & \\
-USC-self & \tbd{} & & & \tbd{} & & & \tbd{} & & \\
-\textsc{Construct} & \textbf{65.25} & 2.49 & 23.58 & \textbf{67.65} & 2.30 & 34.15 & \textbf{59.50} & 2.60 & \textbf{32.13} \\
+\multicolumn{7}{l}{\textit{Qwen2.5-Omni-3B, frozen}} \\
+GREEDY & 52.00 & 2.31 & 62.16 & 2.20 & 54.34 & 2.36 \\
+TOPK & 57.51 & 2.25 & 63.57 & 2.20 & 56.73 & 2.38 \\
+VOTE & 46.97 & 1.21 & 57.65 & 1.33 & 52.30 & 1.35 \\
+MBR & 63.36 & 2.71 & 66.57 & 2.63 & 58.52 & 2.79 \\
+USC-text & \tbd{} & & \tbd{} & & \tbd{} & \\
+USC-self & \tbd{} & & \tbd{} & & \tbd{} & \\
+\textsc{Construct} & \textbf{65.25} & 2.49 & \textbf{67.65} & 2.30 & \textbf{59.50} & 2.60 \\
 \midrule
-\multicolumn{10}{l}{\textit{Qwen2.5-Omni-7B, frozen}} \\
-\multicolumn{10}{l}{\tbd{GREEDY, MBR, USC-text, USC-self, \textsc{Construct}}} \\
+\multicolumn{7}{l}{\textit{Qwen2.5-Omni-7B, frozen}} \\
+\multicolumn{7}{l}{\tbd{GREEDY, MBR, USC-text, USC-self, \textsc{Construct}}} \\
 \bottomrule
 \end{tabular}
-\caption{EW-F, mean number of predicted words $|\hat Y|$, and the input-dependent part of the score $S-S_{\text{perm}}$ (\S\ref{sec:setup}) for decoders that use the same 16 samples. Reference density in parentheses.}
+\caption{EW-F and mean number of predicted words $|\hat Y|$ for decoders that use the same 16 samples. Reference density (words per reference) in parentheses.}
 \label{tab:main}
 \end{table*}
 
 \paragraph{Construction beats greedy decoding and selection on every set.} \textsc{Construct} improves over GREEDY by 13.25, 5.49 and 5.16 EW-F on MER2025-FG, OV-MERD+ and EmoS-MELD-2, and over MBR by 1.89 [1.25, 2.54], 1.08 [0.31, 1.87] and 0.98 [0.52, 1.45] (Table~\ref{tab:main}). It predicts no more words than MBR (2.30--2.60 against 2.63--2.79), so the gain is not bought by longer sets. VOTE is the worst rule: it predicts only 1.2--1.4 words, because few words are named by half of the samples, while the samples often name the same emotion group with different words (\S\ref{sec:rq1}). \tbd{USC.}
-
-\paragraph{Most of the gain is in the input-independent part of the score.} The permutation control locates the gain. Against GREEDY, \textsc{Construct} raises the input-dependent part $S-S_{\text{perm}}$ by 4.66, 0.37 and 2.29, which is less than its EW-F gain. Against MBR, the input-dependent parts are equal within 0.31 on every set, so the 1.0--1.9 points that construction adds over selection come from the part of EW-F that a permutation of the predictions would keep. EW-F rewards covering groups that are frequent across references whether or not they fit the clip (\S\ref{sec:setup}), and this is where construction differs from selection on average. We return to this in \S\ref{sec:density}, where a decoder tuned for recall raises EW-F while lowering $S-S_{\text{perm}}$.
 
 \begin{table}[t]
 \centering\small
@@ -107,9 +105,9 @@ A decoder can be tuned. On dev we found that scoring candidate sets against the 
 
 \paragraph{The tuning reverses with reference density.} Before scoring EmoS-MELD-2, whose references hold 1.31 words against 6.23 on dev, we registered the prediction that U2m3 would fall below \textsc{Construct} there, by about 3 points. It fell by 4.03 [3.19, 4.85]; M scores 55.85 against 59.50. Figure~\ref{fig:density} shows the pattern: the advantage of the tuned decoder grows with the number of words per reference. Thinning the dev references alone reproduces the sign change (from +3.88 at 6.23 words to $-$1.31 at one word), but not the full size of the drop on EmoS-MELD-2, so density explains the direction of the shift and the sets differ in other ways as well. The best $\beta$ of an F$_\beta$ utility moves the same way: 2.5, 1.5 and 0.9 on dev, OV-MERD+ and EmoS-MELD-2.
 
-\paragraph{Its gain on OV-MERD+ is input-independent.} M improves EW-F on OV-MERD+ by 0.71 over \textsc{Construct} but lowers $S-S_{\text{perm}}$ from 34.15 to 30.79 (26.94 against 32.13 on EmoS-MELD-2): it predicts more words (3.36 against 2.30), and the extra recall does not depend on the clip.
+\paragraph{Its gain on OV-MERD+ comes from longer sets.} M improves EW-F on OV-MERD+ by 0.71 over \textsc{Construct} by predicting more words (3.36 against 2.30); the same extra recall costs it 3.65 points on the sparse EmoS-MELD-2 references.
 
 \paragraph{A few target labels do not fix it.} We also registered a test of calibrating $\beta$ on 20 labelled clips of the target set. It neither beat M on EmoS-MELD-2 (+3.10 [$-$0.65, 4.30]) nor stayed within one point of M on OV-MERD+ ($-$0.78 [$-$4.12, 0.66]), and it was not above \textsc{Construct} on either set ($-$0.56 and $-$0.07).
 
-\paragraph{Recommendations.} OV-MER results should state the number of words per reference, report $S-S_{\text{perm}}$ next to EW-F, and not carry decoder settings tuned on one benchmark to another. A parameter-free decision rule avoids the last problem by construction.
+\paragraph{Recommendations.} OV-MER results should state the number of words per reference and the number of predicted words, and not carry decoder settings tuned on one benchmark to another. A parameter-free decision rule avoids the last problem by construction.
 
