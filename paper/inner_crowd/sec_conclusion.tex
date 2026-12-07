@@ -1,7 +1,7 @@
 %=====================================================================
 \section{Conclusion}
 %=====================================================================
-A frozen MLLM already holds a crowd of answers about each clip. In OV-MER, where the output is a set scored by emotion groups, the right use of that crowd is to construct a new set rather than to select one answer. \textsc{Construct} does so without parameters or training, gains over selection exactly where a new set is formed, and brings a 3B model within 0.4 EW-F of an RL-trained system on OV-MERD+. The same analysis shows that the best decoder settings depend on how many words the references hold, which future comparisons should report. The remaining gap lies in the evidence the crowd provides, which points to evidence sources that are independent of the model's own errors.
+A frozen MLLM already holds a crowd of answers about each clip. In OV-MER under the emotion-wheel F-score, constructing a new set from that crowd beats selecting one answer. \textsc{Construct} does so without training or tuning, gains where a new set is formed, scores at or above frequency-threshold rules with an oracle threshold, and brings a 3B model into the range of an RL-trained system. Decoders tuned on one benchmark lose their advantage as the number of words per reference changes, so OV-MER results should report the words per reference and per prediction. The remaining gap lies in the evidence the crowd provides.
 
 \section*{Limitations}
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
