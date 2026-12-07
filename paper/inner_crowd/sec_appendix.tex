@@ -7,7 +7,7 @@
 
 \section{Data and protocol}
 \label{app:data}
-\paragraph{Sources and licences.} MER2025-FG and OV-MERD+ are distributed under the MER challenge terms, which allow academic research and forbid redistribution; we release code and aggregate results only. EmoS \citep{guo2026emos} is pinned to commit \texttt{4fd2d8c}; its release permits academic use, and MELD is under GPL-3.0. The EmoS-MELD-2 clip identifiers (MELD training-split dialogue and utterance IDs) are released with our code. EmoS-MELD-2 consists of the EmoS-MELD clips with a non-empty reference minus two random samples of 400 clips used in earlier experiments (seeds 0 and 1).
+\paragraph{Sources and licences.} MER2025-FG and OV-MERD+ are distributed under the MER challenge terms, which allow academic research and forbid redistribution; we release code and aggregate results only. EmoS \citep{guo2026emos} is pinned to commit \texttt{4fd2d8c}; its release permits academic use, and MELD is under GPL-3.0. The EmoS-MELD-2 clip identifiers (MELD training-split dialogue and utterance IDs) are released with our code. MER2025-FG was labelled by four annotators who selected or added words starting from the merged outputs of earlier challenge systems; a second round kept the words chosen by at least two annotators \citep{lian2025mer}. EmoS re-annotates 5{,}000 filtered MELD clips with the 28 GoEmotions categories (plus \textit{unsure}), three annotators per clip \citep{guo2026emos}; our reference keeps the categories chosen by at least two annotators, without \textit{neutral} and \textit{unsure}. Of the 2{,}732 clips with a non-empty reference, EmoS-MELD-2 removes two random samples of 400 clips used in earlier experiments (seeds 0 and 1), leaving 1{,}932; one exceeds the 16{,}384-token context.
 
 \paragraph{Overlap.} The dev and OV-MERD+ clip names do not overlap; the 200 clips that the original 1{,}200-clip MER2025-FG set shares with OV-MERD+ were removed by the distributors \citep[App.~J.3]{lian2026affectgptrl}. EmoS-MELD-2 comes from MELD (English TV series) and cannot overlap the MER sets. We did not check overlap at the level of source episodes or frames. The MELD clips are from its training split, which may have been part of the backbone's training data.
 
@@ -20,7 +20,7 @@
 \midrule
 Clips & 1{,}000 & 532 & 1{,}931 \\
 Words per reference & 6.23 & 3.84 & 1.31 \\
-Words per sample (non-empty) & \tbd{} & \tbd{} & \tbd{} \\
+Words per sample (non-empty) & 2.54 & 2.47 & 2.62 \\
 Reference words in $V$ (tokens) & 75.9\% & 88.7\% & 98.7\% \\
 Distinct reference words in $V$ & 44.6\% & 71.5\% & 96.2\% \\
 Clips skipped per wheel & 9--23 & 7--31 & 129--571 \\
@@ -55,13 +55,57 @@ D5 & EmoS & AUROC group $-$ word +0.260 [0.251, 0.270] & holds \\
 D6 & OV & \textsc{Con.} $-$ word F1 +1.36 [0.26, 2.40] & holds \\
 D6 & EmoS & \textsc{Con.} $-$ word F1 +1.01 [0.46, 1.59] & holds \\
 D1--D4 & all & 7B and USC & \tbd{} \\
-D7 & OV, EmoS & \textsc{Con.} $-$ $k$-of-$N$, $-$ threshold & \tbd{} \\
-H5 & all & gap to set-building rules grows as density falls & \tbd{} \\
+D7 & OV & \textsc{Con.} $-$ $k$-of-$N$ +1.22 [$-$0.22, 2.65] & fails \\
+D7 & OV & \textsc{Con.} $-$ threshold +0.63 [$-$0.84, 2.12] & fails \\
+D7 & EmoS & \textsc{Con.} $-$ $k$-of-$N$ +5.20 [4.27, 6.09] & holds \\
+D7 & EmoS & \textsc{Con.} $-$ threshold +3.90 [3.07, 4.69] & holds \\
+H5 & all & D7 gaps ordered dev $<$ OV $<$ EmoS & holds \\
 \bottomrule
 \end{tabular}}
-\caption{Decisions registered before the test labels were read, each scored once. R1: dev-tuned decoder (M) above greedy decoding. H3: recall-oriented scoring below \textsc{Construct} on the sparse set. H4: $\beta$ calibrated on 20 target clips (CD($\hat\beta$)) above M. D5: group frequency separates correct words better than word frequency. D6: group-level utility above word-level utility. D7, H5: \S\ref{sec:density}. T9v tested whether sampling label lists directly (without descriptions and extraction) is non-inferior on dev (margin $-$1.0); it is not, so we keep descriptions. Amendments (a longer context window for 58 long clips; the USC configuration, fixed after reading \citealp{han2025pioneering} and \citealp{chen2023usc}) were recorded before scoring.}
+\caption{Decisions registered before the test labels were read, each scored once. R1: dev-tuned decoder (M) above greedy decoding. H3: recall-oriented scoring below \textsc{Construct} on the sparse set. H4: $\beta$ calibrated on 20 target clips (CD($\hat\beta$)) above M. D5: group frequency separates correct words better than word frequency. D6: group-level utility above word-level utility. D7: \textsc{Construct} above both frequency-threshold rules on both test sets (all four needed). H5: \S\ref{sec:density}. T9v tested whether sampling label lists directly (without descriptions and extraction) is non-inferior on dev (margin $-$1.0); it is not, so we keep descriptions. Amendments (a longer context window for 58 long clips; the USC configuration, fixed after reading \citealp{han2025pioneering} and \citealp{chen2023usc}) were recorded before scoring.}
 \label{tab:prereg}
 \end{table}
+
+\section{Distance to the oracle and better evidence}
+\label{app:evidence}
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l r r r}
+\toprule
+& dev & OV & EmoS \\
+\midrule
+GREEDY & 52.00 & 62.16 & 54.34 \\
+MBR & 63.36 & 66.57 & 58.52 \\
+\textsc{Construct} & 65.25 & 67.65 & 59.50 \\
+\midrule
+Oracle: best answer & 81.14 & 84.92 & 84.21 \\
+Oracle: subset, top-12 & 87.17 & 88.46 & 88.45 \\
+Oracle: subset, all words & 90.20 & 91.01 & 91.67 \\
+\bottomrule
+\end{tabular}
+\caption{Distance to the oracle (EW-F). Oracles choose, per clip, the answer or the subset of the crowd's words that scores best against the reference.}
+\label{tab:gap}
+\end{table}
+For a fixed crowd, the distance between a decision rule and the reference oracle has three parts: \emph{coverage}, the reference groups that no sample proposes; the \emph{decision space}, the difference between the best sample and the best constructed set; and \emph{selection within the decision space}, which can come from the search or from the evidence that $\R$ uses to rank sets. Table~\ref{tab:gap} measures them. The search is exact up to 0.10 points (Table~\ref{tab:ablation}). Removing the 12-word candidate limit raises the subset oracle by 2.5--3.2 points but does not change \textsc{Construct}. The decision space matters for what is reachable, since the best subset is 3.5--9.1 points above the best answer, but the largest gap, 21--32 points between \textsc{Construct} and the subset oracle, lies in the evidence: the crowd does not rank its own words well enough. The oracle is a loose bound, since references themselves vary. For OV-MERD, the only set with such an estimate, re-extracting labels from the same human-checked cue descriptions reaches only 80.05 and 85.16 with two extraction branches \citep[Table~2]{lian2024ovmer}.
+
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l r r r}
+\toprule
+Evidence & dev & OV & EmoS \\
+\midrule
+crowd frequency ($a{=}0$) & .86 / 66.8 & .87 / 66.5 & .83 / 55.3 \\
+$a{=}0.25$ & .96 / 72.3 & .96 / 70.5 & .95 / 60.2 \\
+reference ($a{=}1$) & 1 / 79.4 & 1 / 81.2 & 1 / 77.2 \\
+\textsc{Construct} (for reference) & -- / 65.25 & -- / 67.65 & -- / 59.50 \\
+\bottomrule
+\end{tabular}
+\caption{AUROC / EW-F of a two-stage rule that scores each candidate by an evidence value and then maximises expected EW-F assuming independent groups. The evidence is interpolated from the crowd's wheel-1 group frequency ($a{=}0$) towards the reference ($a{=}1$). AUROC is computed over the 12 candidates of each clip, whereas \S\ref{sec:rq1} uses every distinct word of the crowd, hence the small difference (e.g.\ .83 against .842 on EmoS-MELD-2).}
+\label{tab:evidence}
+\end{table}
+On dev, every 0.04 of evidence AUROC is worth about 2.3 EW-F. On the test sets, the independent rule with the crowd's own evidence is 1.17 and 4.20 points \emph{below} \textsc{Construct}, because it predicts more words (2.98 and 3.50 against 2.30 and 2.60) and sparse references penalise them; on EmoS-MELD-2 it needs an AUROC of about .95 to match \textsc{Construct}.
 
 \section{Score as a function of the crowd size}
 \label{app:ncurve}

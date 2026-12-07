@@ -4,15 +4,15 @@
 %=====================================================================
 \subsection{Experimental Setup}
 \label{sec:setup}
-\paragraph{Datasets.} We use three human-annotated sets whose references differ in density (Appendix~\ref{app:data}). The development set is MER2025-FG \citep{lian2025mer}: 1{,}000 clips from Chinese TV series and conversational corpora, labelled by four annotators who selected or added words starting from the merged outputs of earlier challenge systems, with a second round that kept words chosen by at least two annotators (6.23 words per reference). It is the 1{,}200-clip fine-grained test set minus the 200 clips it shares with OV-MERD+ \citep[App.~J.3]{lian2026affectgptrl}, so the two sets share no clip. The test sets are OV-MERD+ \citep{lian2025affectgpt} (532 clips, 3.84 words), the human-annotated extension of OV-MERD, and EmoS-MELD-2 (1{,}931 clips, 1.31 words). EmoS \citep{guo2026emos} re-annotates 5{,}000 filtered clips of the MELD training split \citep{poria2019meld} with the 28 GoEmotions categories, three annotators per clip; our reference is the set of categories chosen by at least two annotators, without \textit{neutral} and \textit{unsure}. Of the 2{,}732 clips with a non-empty reference, we keep the 1{,}932 that no earlier experiment of ours had scored; one exceeds the context length.
+\paragraph{Datasets.} We use three human-annotated sets whose references differ in density (Appendix~\ref{app:data}). The development set is MER2025-FG \citep{lian2025mer} (1{,}000 clips, 6.23 words per reference), labelled by four annotators in two rounds; the 200 clips it shared with OV-MERD+ were removed by its distributors \citep[App.~J.3]{lian2026affectgptrl}. The test sets are OV-MERD+ \citep{lian2025affectgpt} (532 clips, 3.84 words), the human-annotated extension of OV-MERD, and EmoS-MELD-2 (1{,}931 clips, 1.31 words). EmoS \citep{guo2026emos} re-annotates filtered clips of the MELD training split \citep{poria2019meld} with GoEmotions categories, three annotators per clip; our reference keeps the categories chosen by at least two, without \textit{neutral}, on the clips that no earlier experiment of ours had scored.
 
 \paragraph{Model and sampling.} The backbone is Qwen2.5-Omni-3B \citep{xu2025qwenomni}, frozen and run in fp16 with vLLM; it receives the video frames, the audio track and the English subtitle. For each clip we draw 16 descriptions with the official OV-MER description prompt (temperature 1.0, min-$p$ 0.05, one request that shares the multimodal prefill) and one greedy description; the official extractor, Qwen2.5-7B-Instruct \citep{qwen2024qwen25}, turns each description into a label list \citep{lian2026affectgptrl}. \tbd{Qwen2.5-Omni-7B with the same pipeline.}
 
-\paragraph{Baselines.} All decoders use the same 16 samples and the same greedy answer. GREEDY returns the greedy answer; TOPK the $k$ words that most samples name, with $k$ the median number of words per sample; VOTE the words named by at least half of the samples; MBR the sample (or the greedy answer) with the highest expected per-clip EW-F against the samples; USC-self asks the backbone, with the clip, to pick the most consistent of the 16 descriptions, and USC-text asks the extractor LLM to do so from text, both with the prompt of \citet{chen2023usc}.
+\paragraph{Baselines.} All decoders use the same 16 samples and the same greedy answer. \emph{Selection:} GREEDY returns the greedy answer; MBR the sample (or the greedy answer) with the highest expected per-clip EW-F against the samples; USC-self asks the backbone, with the clip, to pick the most consistent of the 16 descriptions, and USC-text asks the extractor LLM to do so from text, both with the prompt of \citet{chen2023usc}. \emph{Frequency rules:} TOPK returns the $k$ words that most samples name, with $k$ the median number of words per sample; VOTE the words named by at least half of the samples; $k$-of-$N$ the words named by at least $k$ samples, as in Agent-MER \citep{lai2025agentmer}; and THRESHOLD the MultiMER rule \citep{bao2026multimer}: its released word normalisation, a rank-decayed vote, words scoring at least $\tau$ times the top score, three to six words. We tune $k$ and $\tau$ on dev ($k{=}2$, $\tau{=}0.15$); VOTE is $k{=}8$.
 
 \paragraph{Evaluation.} We report EW-F (Eq.~\ref{eq:ewf}) and the mean number of predicted words $|\hat Y|$, so that gains can be checked against the length of the predicted sets.
 
-\paragraph{Statistics and pre-registration.} Differences are paired bootstrap estimates over clips (2{,}000 resamples, 95\% percentile intervals). Because the 16 answers are drawn once, we also report a two-level bootstrap that resamples clips and, within each clip, the 16 answers (\S\ref{sec:results}). Every analysis that reads a test label was registered in the repository before it was run and was scored once; dev analyses were free. The decoder that we first registered as primary was tuned on dev; \textsc{Construct} was a registered secondary row of that run and became the main method after the dev-tuned decoder reversed on EmoS-MELD-2 as predicted (\S\ref{sec:density}). The 3B comparisons of \textsc{Construct} with GREEDY, TOPK, VOTE and MBR in Table~\ref{tab:main} are therefore descriptive; the tests registered after the switch are confirmatory. Appendix~\ref{app:prereg} gives the timeline, the decisions and their outcomes.
+\paragraph{Statistics and pre-registration.} Differences are paired bootstrap estimates over clips (2{,}000 resamples, 95\% percentile intervals). Because the 16 answers are drawn once, we also report a two-level bootstrap that resamples clips and, within each clip, the 16 answers (\S\ref{sec:results}). Every analysis that reads a test label was registered before it was run and scored once; dev analyses were free. \textsc{Construct} became the main method only after our first registered decoder, tuned on dev, reversed on EmoS-MELD-2 (\S\ref{sec:density}), so its 3B comparisons with GREEDY, TOPK, VOTE and MBR are descriptive, and the tests registered after this switch are confirmatory (timeline and outcomes in Appendix~\ref{app:prereg}).
 
 \subsection{Main Results}
 \label{sec:results}
@@ -29,20 +29,24 @@ Decoder & EW-F & $|\hat Y|$ & EW-F & $|\hat Y|$ & EW-F & $|\hat Y|$ \\
 GREEDY & 52.00 & 2.31 & 62.16 & 2.20 & 54.34 & 2.36 \\
 TOPK & 57.51 & 2.25 & 63.57 & 2.20 & 56.73 & 2.38 \\
 VOTE & 46.97 & 1.21 & 57.65 & 1.33 & 52.30 & 1.35 \\
+$k$-of-$N$ ($k{=}2$) & 68.02 & 7.39 & 66.43 & 6.74 & 54.30 & 7.23 \\
+THRESHOLD ($\tau{=}0.15$) & \textbf{68.56} & 5.17 & 67.02 & 4.85 & 55.60 & 5.05 \\
 MBR & 63.36 & 2.71 & 66.57 & 2.63 & 58.52 & 2.79 \\
 USC-text & \tbd{} & & \tbd{} & & \tbd{} & \\
 USC-self & \tbd{} & & \tbd{} & & \tbd{} & \\
-\textsc{Construct} & \textbf{65.25} & 2.49 & \textbf{67.65} & 2.30 & \textbf{59.50} & 2.60 \\
+\textsc{Construct} & 65.25 & 2.49 & \textbf{67.65} & 2.30 & \textbf{59.50} & 2.60 \\
 \midrule
 \multicolumn{7}{l}{\textit{Qwen2.5-Omni-7B, frozen}} \\
 \multicolumn{7}{l}{\tbd{GREEDY, MBR, USC-text, USC-self, \textsc{Construct}}} \\
 \bottomrule
 \end{tabular}
-\caption{EW-F and mean number of predicted words $|\hat Y|$ for decoders that use the same 16 samples. Reference density (words per reference) in parentheses. Bold: best EW-F in each column.}
+\caption{EW-F and mean number of predicted words $|\hat Y|$ for decoders that use the same 16 samples. Reference density (words per reference) in parentheses. $k$ and $\tau$ are tuned on dev. Bold: best EW-F in each column.}
 \label{tab:main}
 \end{table*}
 
-\paragraph{Construction beats greedy decoding and selection on every set.} \textsc{Construct} improves over GREEDY by 13.25, 5.49 and 5.16 EW-F on MER2025-FG, OV-MERD+ and EmoS-MELD-2, and over MBR by 1.89 [1.25, 2.54], 1.08 [0.31, 1.87] and 0.98 [0.52, 1.45] (Table~\ref{tab:main}). It predicts no more words than MBR (2.30--2.60 against 2.63--2.79), so the gain is not bought by longer sets. VOTE is the worst rule: it predicts only 1.2--1.4 words, because few words are named by half of the samples, while the samples often name the same emotion group with different words (\S\ref{sec:rq1}). \tbd{USC.}
+\paragraph{Construction beats greedy decoding and selection on every set.} On the two test sets, \textsc{Construct} improves over GREEDY by 5.49 [3.50, 7.51] and 5.15 [4.03, 6.24] EW-F, and over MBR by 1.08 [0.31, 1.87] and 0.98 [0.52, 1.45]; on dev the gains are 13.26 and 1.89 (Table~\ref{tab:main}). It predicts no more words than MBR (2.30--2.60 against 2.63--2.79), so the gain is not bought by longer sets. The gains hold when the 16 answers are resampled as well as the clips: in a two-level bootstrap, \textsc{Construct} $-$ MBR is +1.41 [0.28, 2.61] on OV-MERD+ and +0.94 [0.36, 1.63] on EmoS-MELD-2, and resampling the answers alone moves each decoder's score by a standard deviation of 0.26--0.43. \tbd{USC.}
+
+\paragraph{Frequency rules need the right threshold.} Rules that keep frequent words depend on their threshold. VOTE predicts only 1.2--1.4 words, because few words are named by half of the samples, while the samples often name the same emotion group with different words (\S\ref{sec:rq1}). With $k$ and $\tau$ tuned on dev, $k$-of-$N$ and THRESHOLD predict five to seven words; they beat \textsc{Construct} by about 3 points on the dense dev references, are not significantly different from it on OV-MERD+ ($-$1.22 [$-$2.65, 0.22] and $-$0.63 [$-$2.12, 0.84]), and fall 5.20 and 3.90 points below it on EmoS-MELD-2. We had registered that \textsc{Construct} would beat both rules on both test sets; this does not hold on OV-MERD+. Choosing the threshold on each test set itself, which no real system can do, still leaves both rules at or below \textsc{Construct} (by 1.22 and 0.26 points on OV-MERD+, 2.73 and 1.96 on EmoS-MELD-2). \textsc{Construct} thus matches a frequency rule with an oracle threshold without tuning one, and \S\ref{sec:density} returns to why a threshold tuned on one set misleads on another.
 
 \begin{table}[t]
 \centering\small
@@ -69,9 +73,9 @@ AffectGPT-RL & SFT + RL & 68.05 & -- \\
 \subsection{Why Construction Helps}
 \label{sec:analysis}
 \paragraph{RQ1: The crowd agrees on groups, not on words.}\label{sec:rq1}
-The 16 answers of the 3B model contain 88, 91 and 94\% of the reference groups on wheel~1 (dev, OV-MERD+, EmoS-MELD-2), but only 36, 42 and 21\% of the reference words. The evidence that a label is correct is also carried by its group: the share of answers that name a word's group separates correct from incorrect words with AUROC 0.867 on OV-MERD+ and 0.842 on EmoS-MELD-2, against 0.600 and 0.581 for the share of answers that name the word itself (differences +0.267 [0.250, 0.284] and +0.260 [0.251, 0.270]). Counting agreement at the level of groups is therefore what lets \textsc{Construct} use this evidence; \S\ref{sec:ablation} removes it.
+The 16 answers of the 3B model contain 88, 91 and 94\% of the reference groups on wheel~1 (dev, OV-MERD+, EmoS-MELD-2), but only 36, 42 and 21\% of the reference words. The evidence that a label is correct is also carried by its group: the share of answers that name a word's group separates correct from incorrect words with AUROC 0.867 on OV-MERD+ and 0.842 on EmoS-MELD-2, against 0.600 and 0.581 for the share of answers that name the word itself (differences +0.267 [0.250, 0.284] and +0.260 [0.251, 0.270]). A word counts as correct when its wheel-1 group is in the reference, so synonyms that split their votes lower the word frequency of a correct word; this is the effect the comparison measures. Counting agreement at the level of groups is therefore what lets \textsc{Construct} use this evidence; \S\ref{sec:ablation} removes it.
 
-\paragraph{RQ2: Construction helps only where it creates a new set.}\label{sec:rq2}
+\paragraph{RQ2: The gain over selection lies on clips where a new set is formed.}\label{sec:rq2}
 \begin{table}[t]
 \centering\small
 \setlength{\tabcolsep}{3pt}
@@ -84,12 +88,15 @@ Novel clips & 43.0\% & 29.3\% & 35.3\% \\
 & {\scriptsize [2.03, 4.80]} & {\scriptsize [0.32, 5.45]} & {\scriptsize [0.47, 3.25]} \\
 \textsc{Con.} $-$ MBR, other & $-$0.02 & +0.01 & $-$0.00 \\
 & {\scriptsize [$-$0.11, 0.08]} & {\scriptsize [$-$0.07, 0.08]} & {\scriptsize [$-$0.07, 0.06]} \\
+\midrule
+\textsc{Con.} $-$ MBR, all & +1.89 & +1.08 & +0.98 \\
+Hybrid $-$ MBR & +1.89 & +1.07 & +0.98 \\
 \bottomrule
 \end{tabular}
-\caption{EW-F difference between \textsc{Construct} and MBR (dev, OV-MERD+, EmoS-MELD-2) on clips where the constructed set matches no sampled answer on any of the five wheels (novel) and on the other clips.}
+\caption{EW-F difference between \textsc{Construct} and MBR (dev, OV-MERD+, EmoS-MELD-2) on clips where the constructed set matches no sampled answer on any of the five wheels (novel) and on the other clips. Because EW-F is not additive over clips, the subgroup rows do not sum to the total; the hybrid uses \textsc{Construct} on novel clips and MBR elsewhere and is scored on all clips.}
 \label{tab:rq2}
 \end{table}
-The proposition of \S\ref{sec:select-construct} predicts that construction can only gain on clips whose constructed set differs from every answer at the level the metric scores. We split clips by this property, which needs no label (Table~\ref{tab:rq2}). On the other clips the difference to MBR is zero within $\pm$0.11 on all three sets; the whole gain sits on the novel clips, 29--43\% of the data. The gain of construction is thus a gain of the decision space, not of a different scoring of the same answers.
+We split clips by whether the constructed set has the group signature of some sample (\S\ref{sec:select-construct}); the split needs no label (Table~\ref{tab:rq2}). On the other clips, \textsc{Construct} and MBR return sets with the same signature on 97.7--99.2\% of the clips, so their difference is near zero by construction and is not a test. A hybrid decoder that uses \textsc{Construct} only on the novel clips, 29--43\% of the data, and MBR elsewhere recovers 99--100\% of the full difference to MBR on all three sets. The gain over selection is therefore a gain of the larger decision space, not of a different ranking of the same answers. The greedy search rarely falls short of the selection it could have matched: its $\R$ is below that of the MBR choice on 0.4--2.4\% of the clips.
 
 
 \subsection{Tuned Decoders Do Not Transfer Across Label Densities}
@@ -105,8 +112,6 @@ A decoder can be tuned. On dev, scoring each candidate set against unions of thr
 
 \paragraph{The tuning reverses as references get sparser.} Before scoring EmoS-MELD-2, whose references hold 1.31 words against 6.23 on dev, we registered the prediction that the recall-oriented scoring would fall below \textsc{Construct} there, by about 3 points. It fell by 4.03 [3.19, 4.85], and the full dev-tuned decoder scores 55.85 against 59.50. Across the three benchmarks, the advantage of the tuned decoder co-varies with the number of words per reference (Figure~\ref{fig:density}). Reference density is not the only difference between the sets, which also differ in source, language and annotation procedure. Thinning the dev references alone reproduces the sign change (from +3.88 at 6.23 words to $-$1.31 at one word) but only part of the drop on EmoS-MELD-2, so density accounts for the direction of the shift and only part of its size. The best $\beta$ of an F$_\beta$ utility moves the same way: 2.5, 1.5 and 0.9 on dev, OV-MERD+ and EmoS-MELD-2, as Eq.~\ref{eq:lin} predicts from the balance of precision and recall on each set.
 
-\paragraph{A few target labels do not fix it.} We also registered a test of calibrating $\beta$ on 20 labelled clips of the target set. It neither beat the dev-tuned decoder on EmoS-MELD-2 (+3.10 [$-$0.65, 4.30]) nor stayed within one point of it on OV-MERD+ ($-$0.78 [$-$4.12, 0.66]), and it was not above \textsc{Construct} on either set ($-$0.56 and $-$0.07).
+Calibrating $\beta$ on 20 labelled clips of the target set does not repair this (H4 in Appendix~\ref{app:prereg}).
 
-\SETBUILD
-
-\paragraph{Recommendations.} OV-MER results should state the number of words per reference and the number of predicted words, and decoder settings tuned on one benchmark should be re-validated before they are used on another. \textsc{Construct} fixes $\beta=1$ and has no setting tuned on a benchmark, which removes this source of error but does not make it optimal for every density.
+\paragraph{Frequency thresholds move the same way.} As registered before the test labels were read, the advantage of \textsc{Construct} over the dev-tuned $k$-of-$N$ and THRESHOLD rules grows as references get sparser: $-$2.77 and $-$3.31 on dev, +1.22 and +0.63 on OV-MERD+, +5.20 and +3.90 on EmoS-MELD-2.
