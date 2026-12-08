@@ -28,7 +28,7 @@ def main(a):
             X[r["key"]] = r
     keys = sorted(X); S = {k: [parse(t) for t in X[k]["samples"][:16]] for k in keys}
     pmap = {}
-    for f in a.verify.split(","):
+    for f in [x for x in (a.verify or "").split(",") if x]:
         for l in open(f):
             r = json.loads(l)
             if r.get("ok"):
@@ -37,7 +37,7 @@ def main(a):
     P = {"GREEDY": [parse(X[k].get("greedy") or "") for k in keys],
          "U0": [decode_all(S, [k], ew, G, "U0", {})[k] for k in keys],
          "U2m3": [decode_all(S, [k], ew, G, "U2m3", {})[k] for k in keys],
-         "M": [decode_all(S, [k], ew, G, "U2m3", pmap, tau=0.1)[k] for k in keys]}
+         "M": [decode_all(S, [k], ew, G, "U2m3", pmap, tau=0.1)[k] for k in keys]}  # without --verify, M equals U2m3
     for b in BETAS:
         P[f"CD{b}"] = [construct_beta(S[k], parse(X[k].get("greedy") or ""), ew, fast0, b) for k in keys]
     print("| max GT labels k | mean GT labels/clip | GREEDY | U0 | U2m3 | M | U2m3 - U0 | best beta | CD(best) | CD(1.0) |")
