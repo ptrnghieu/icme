@@ -7,9 +7,9 @@
 
 \section{Data and protocol}
 \label{app:data}
-\paragraph{Sources and licences.} MER2025-FG and OV-MERD+ are distributed under the MER challenge terms, which allow academic research and forbid redistribution; we release code and aggregate results only. EmoS \citep{guo2026emos} is pinned to commit \texttt{4fd2d8c}; its release permits academic use, and MELD is under GPL-3.0. The EmoS-MELD-2 clip identifiers (MELD training-split dialogue and utterance IDs) are released with our code. MER2025-FG was labelled by four annotators who selected or added words starting from the merged outputs of earlier challenge systems; a second round kept the words chosen by at least two annotators \citep{lian2025mer}. EmoS re-annotates 5{,}000 filtered MELD clips with the 28 GoEmotions categories (plus \textit{unsure}), three annotators per clip \citep{guo2026emos}; our reference keeps the categories chosen by at least two annotators, without \textit{neutral} and \textit{unsure}. Of the 2{,}732 clips with a non-empty reference, EmoS-MELD-2 removes two random samples of 400 clips used in earlier experiments (seeds 0 and 1), leaving 1{,}932; one exceeds the 16{,}384-token context.
+\paragraph{Sources and licences.} MER2025-FG and OV-MERD+ are distributed under the MER challenge terms, which allow academic research and forbid redistribution; we release code and aggregate results only. EmoS \citep{guo2026emos} is pinned to commit \texttt{4fd2d8c}; its release permits academic use, and MELD is under GPL-3.0. The EmoS-MELD clip identifiers (MELD training-split dialogue and utterance IDs) are released with our code. MER2025-FG was labelled by four annotators who selected or added words starting from the merged outputs of earlier challenge systems; a second round kept the words chosen by at least two annotators \citep{lian2025mer}. EmoS re-annotates 5{,}000 filtered MELD clips with the 28 GoEmotions categories (plus \textit{unsure}), three annotators per clip \citep{guo2026emos}; our reference keeps the categories chosen by at least two annotators, without \textit{neutral} and \textit{unsure}. Of the 2{,}732 clips with a non-empty reference, EmoS-MELD removes two random samples of 400 clips used in earlier experiments (seeds 0 and 1), leaving 1{,}932; one exceeds the 16{,}384-token context.
 
-\paragraph{Overlap.} The dev and OV-MERD+ clip names do not overlap; the 200 clips that the original 1{,}200-clip MER2025-FG set shares with OV-MERD+ were removed by the distributors \citep[App.~J.3]{lian2026affectgptrl}. EmoS-MELD-2 comes from MELD (English TV series) and cannot overlap the MER sets. We did not check overlap at the level of source episodes or frames. The MELD clips are from its training split, which may have been part of the backbone's training data.
+\paragraph{Overlap.} The dev and OV-MERD+ clip names do not overlap; the 200 clips that the original 1{,}200-clip MER2025-FG set shares with OV-MERD+ were removed by the distributors \citep[App.~J.3]{lian2026affectgptrl}. EmoS-MELD comes from MELD (English TV series) and cannot overlap the MER sets. We did not check overlap at the level of source episodes or frames. The MELD clips are from its training split, which may have been part of the backbone's training data.
 
 \begin{table}[h]
 \centering\small
@@ -27,43 +27,32 @@ Clips skipped per wheel & 9--23 & 7--31 & 129--571 \\
 Clips skipped on all wheels & 2 & 1 & 12 \\
 \bottomrule
 \end{tabular}
-\caption{The three sets. $V$: words covered by the official wheel mapping. A clip is skipped on a wheel when its reference maps to no group on that wheel. EmoS-MELD-2 uses 26 GoEmotions categories; MER2025-FG and OV-MERD+ use 583 and 323 distinct words.}
+\caption{The three sets. $V$: words covered by the official wheel mapping. A clip is skipped on a wheel when its reference maps to no group on that wheel. EmoS-MELD uses 26 GoEmotions categories; MER2025-FG and OV-MERD+ use 583 and 323 distinct words.}
 \label{tab:data}
 \end{table}
 
-\paragraph{Protocol.} All rows of Tables~\ref{tab:main} and~\ref{tab:ablation} use the same inputs. The backbone (Qwen2.5-Omni, thinker only, fp16, vLLM 0.34) receives frames sampled at the default rate and size of \texttt{qwen-omni-utils} (median 4 frames on the MER sets and 6 on EmoS-MELD-2, at most 44; 560$\times$1008 pixels for 16:9 video), the audio track at 16\,kHz, and the English subtitle (the released English translation for the MER sets, the original utterance for MELD), with the official OV-MER system and description prompts \citep{lian2026affectgptrl}. Sampling uses temperature 1.0 and min-$p$ 0.05 with a fixed seed per request; the greedy answer is generated separately. Each description is turned into words by Qwen2.5-7B-Instruct with the official extraction prompt and sampling settings (temperature 0.7, top-$p$ 0.8, repetition penalty 1.05) and a fixed seed; before extraction we cut any dialogue turn that the model invents after its description, the only deviation from the official evaluation code. MBR considers the 16 samples and the greedy answer and breaks ties by order (samples first); \textsc{Construct} uses the 16 samples only. The scorer re-implements the official EW-F code line by line with the official mapping file. Costs in Table~\ref{tab:published} are means over OV-MERD+ on one T4. AffectGPT and AffectGPT-RL use their own backbone, frame sampling and training data (AffectGPT-RL is trained with RL on the 1{,}000 dev clips); we copy their scores and did not re-run them.
+\paragraph{Protocol.} All rows of Tables~\ref{tab:main} and~\ref{tab:ablation} use the same inputs. The backbone (Qwen2.5-Omni, thinker only, fp16, vLLM 0.34) receives frames sampled at the default rate and size of \texttt{qwen-omni-utils} (median 4 frames on the MER sets and 6 on EmoS-MELD, at most 44; 560$\times$1008 pixels for 16:9 video), the audio track at 16\,kHz, and the English subtitle (the released English translation for the MER sets, the original utterance for MELD), with the official OV-MER system and description prompts \citep{lian2026affectgptrl}. Sampling uses temperature 1.0 and min-$p$ 0.05 with a fixed seed per request; the greedy answer is generated separately. Each description is turned into words by Qwen2.5-7B-Instruct with the official extraction prompt and sampling settings (temperature 0.7, top-$p$ 0.8, repetition penalty 1.05) and a fixed seed; before extraction we cut any dialogue turn that the model invents after its description, the only deviation from the official evaluation code. MBR considers the 16 samples and the greedy answer and breaks ties by order (samples first); \textsc{Construct} uses the 16 samples only. The scorer re-implements the official EW-F code line by line with the official mapping file. Costs in Table~\ref{tab:published} are means over OV-MERD+ on one T4. AffectGPT and AffectGPT-RL use their own backbone, frame sampling and training data (AffectGPT-RL is trained with RL on the 1{,}000 dev clips); we copy their scores and did not re-run them.
 
-\section{Pre-registered decisions}
-\label{app:prereg}
-\paragraph{Timeline.} (1) On dev we chose a recall-oriented decoder with verification as primary method. (2) Before any test label was read, we registered R1 (this decoder above greedy decoding on each test set), H3 (its recall-oriented scoring below \textsc{Construct} on EmoS-MELD-2) and T9v; \textsc{Construct} was a registered secondary row. (3) The run was scored once: R1 and H3 held, so the dev-tuned advantage reversed on the sparse set as predicted; H4, registered next, failed. (4) We then made \textsc{Construct} the main method and froze the configuration; its test scores in that run had been seen at this point, so its comparisons with GREEDY, TOPK, VOTE and MBR on the 3B backbone are descriptive. (5) D1--D7 and H5 were registered after the switch and are confirmatory. Every registration was committed to the repository before the corresponding labels were read.
-
+\section{Construction versus selection by clip type}
+\label{app:rq2}
 \begin{table}[h]
 \centering\small
-\setlength{\tabcolsep}{3pt}
-\resizebox{\columnwidth}{!}{\begin{tabular}{l l l l}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{l ccc ccc}
 \toprule
-Code & Set & Result [95\% CI] & Outcome \\
+& \multicolumn{3}{c}{7B} & \multicolumn{3}{c}{3B} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+& MER$^\dagger$ & OV & EmoS & MER$^\dagger$ & OV & EmoS \\
 \midrule
-R1 & OV & M $-$ GREEDY +6.20 [3.97, 8.28] & holds \\
-R1 & EmoS & M $-$ GREEDY +1.50 [0.25, 2.75] & holds \\
-H3 & EmoS & recall scoring $-$ \textsc{Con.} $-$4.03 [$-$4.85, $-$3.19] & holds \\
-T9v & dev & direct $-$ describe $-$2.85 [$-$3.89, $-$1.83] & fails \\
-H4 & OV & CD($\hat\beta$) $-$ M $-$0.78 [$-$4.12, 0.66] & fails \\
-H4 & EmoS & CD($\hat\beta$) $-$ M +3.10 [$-$0.65, 4.30] & fails \\
-D5 & OV & AUROC group $-$ word +0.267 [0.250, 0.284] & holds \\
-D5 & EmoS & AUROC group $-$ word +0.260 [0.251, 0.270] & holds \\
-D6 & OV & \textsc{Con.} $-$ word F1 +1.36 [0.26, 2.40] & holds \\
-D6 & EmoS & \textsc{Con.} $-$ word F1 +1.01 [0.46, 1.59] & holds \\
-D1--D4 & all & 7B and USC & \tbd{} \\
-D7 & OV & \textsc{Con.} $-$ $k$-of-$N$ +1.22 [$-$0.22, 2.65] & fails \\
-D7 & OV & \textsc{Con.} $-$ threshold +0.63 [$-$0.84, 2.12] & fails \\
-D7 & EmoS & \textsc{Con.} $-$ $k$-of-$N$ +5.20 [4.27, 6.09] & holds \\
-D7 & EmoS & \textsc{Con.} $-$ threshold +3.90 [3.07, 4.69] & holds \\
-H5 & all & D7 gaps ordered dev $<$ OV $<$ EmoS & holds \\
+Novel clips (\%) & 31.2 & 25.8 & 32.4 & 43.0 & 29.3 & 35.3 \\
+$\Delta$, novel & +4.56 & +0.41 & +2.01 & +3.40 & +2.83 & +1.85 \\
+$\Delta$, other & $-$0.23 & $-$0.01 & $-$0.00 & $-$0.02 & +0.01 & $-$0.00 \\
+$\Delta$, all & +1.64 & +0.30 & +0.91 & +1.89 & +1.08 & +0.98 \\
+Hybrid $-$ MBR & +1.79 & +0.31 & +0.91 & +1.89 & +1.07 & +0.98 \\
 \bottomrule
-\end{tabular}}
-\caption{Decisions registered before the test labels were read, each scored once. R1: dev-tuned decoder (M) above greedy decoding. H3: recall-oriented scoring below \textsc{Construct} on the sparse set. H4: $\beta$ calibrated on 20 target clips (CD($\hat\beta$)) above M. D5: group frequency separates correct words better than word frequency. D6: group-level utility above word-level utility. D7: \textsc{Construct} above both frequency-threshold rules on both test sets (all four needed). H5: \S\ref{sec:density}. T9v tested whether sampling label lists directly (without descriptions and extraction) is non-inferior on dev (margin $-$1.0); it is not, so we keep descriptions. Amendments (a longer context window for 58 long clips; the USC configuration, fixed after reading \citealp{han2025pioneering} and \citealp{chen2023usc}) were recorded before scoring.}
-\label{tab:prereg}
+\end{tabular}
+\caption{$\Delta$: EW-F of \textsc{Construct} minus MBR on clips whose constructed set matches no answer on any wheel (novel), on the other clips, and on all clips. EW-F is not additive over clips, so the subgroup rows do not sum to the total; the hybrid uses \textsc{Construct} on novel clips and MBR elsewhere and is scored on all clips. $^\dagger$Development set.}
+\label{tab:rq2}
 \end{table}
 
 \section{Distance to the oracle and better evidence}
@@ -102,10 +91,10 @@ reference ($a{=}1$) & 1 / 79.4 & 1 / 81.2 & 1 / 77.2 \\
 \textsc{Construct} (for reference) & -- / 65.25 & -- / 67.65 & -- / 59.50 \\
 \bottomrule
 \end{tabular}
-\caption{AUROC / EW-F of a two-stage rule that scores each candidate by an evidence value and then maximises expected EW-F assuming independent groups. The evidence is interpolated from the crowd's wheel-1 group frequency ($a{=}0$) towards the reference ($a{=}1$). AUROC is computed over the 12 candidates of each clip, whereas \S\ref{sec:rq1} uses every distinct word of the crowd, hence the small difference (e.g.\ .83 against .842 on EmoS-MELD-2).}
+\caption{AUROC / EW-F of a two-stage rule that scores each candidate by an evidence value and then maximises expected EW-F assuming independent groups. The evidence is interpolated from the crowd's wheel-1 group frequency ($a{=}0$) towards the reference ($a{=}1$). AUROC is computed over the 12 candidates of each clip, whereas \S\ref{sec:rq1} uses every distinct word of the crowd, hence the small difference (e.g.\ .83 against .842 on EmoS-MELD).}
 \label{tab:evidence}
 \end{table}
-On dev, every 0.04 of evidence AUROC is worth about 2.3 EW-F. On the test sets, the independent rule with the crowd's own evidence is 1.17 and 4.20 points \emph{below} \textsc{Construct}, because it predicts more words (2.98 and 3.50 against 2.30 and 2.60) and sparse references penalise them; on EmoS-MELD-2 it needs an AUROC of about .95 to match \textsc{Construct}.
+On dev, every 0.04 of evidence AUROC is worth about 2.3 EW-F. On the test sets, the independent rule with the crowd's own evidence is 1.17 and 4.20 points \emph{below} \textsc{Construct}, because it predicts more words (2.98 and 3.50 against 2.30 and 2.60) and sparse references penalise them; on EmoS-MELD it needs an AUROC of about .95 to match \textsc{Construct}.
 
 \section{Score as a function of the crowd size}
 \label{app:ncurve}
@@ -124,7 +113,7 @@ EmoS & \textsc{Con.} & 51.1 & 55.1 & 57.1 & 58.6 & 59.5 \\
  & MBR & 51.5 & 52.1 & 55.8 & 57.7 & 58.5 \\
 \bottomrule
 \end{tabular}
-\caption{EW-F with $N$ sampled answers (subsamples of the 16, 20 draws). Share of reference groups on wheel~1 that the answers cover, $N=1/4/16$: dev 43/71/88\%, OV-MERD+ 57/78/91\%, EmoS-MELD-2 60/83/94\%.}
+\caption{EW-F with $N$ sampled answers (subsamples of the 16, 20 draws). Share of reference groups on wheel~1 that the answers cover, $N=1/4/16$: dev 43/71/88\%, OV-MERD+ 57/78/91\%, EmoS-MELD 60/83/94\%.}
 \label{tab:ncurve}
 \end{table}
 
