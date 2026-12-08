@@ -10,5 +10,5 @@ $Y \leftarrow \emptyset$;\ $b \leftarrow \R(\emptyset)=0$\;
   \lIf{$\R(Y\cup\{y^\star\}) \le b$}{\textbf{break}}
   $b \leftarrow \R(Y\cup\{y^\star\})$;\ $Y \leftarrow Y\cup\{y^\star\}$\;
 }
-\Return $Y$ (or the most frequent word of $C_K$ if $Y=\emptyset$)
+\Return $Y$ \tcp*{$Y=\emptyset$ only if $C_K=\emptyset$}
 \end{algorithm}
