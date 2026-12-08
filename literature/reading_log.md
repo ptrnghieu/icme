@@ -104,3 +104,18 @@ Kết quả thô lưu trong scratchpad của phiên:
 - Nội dung: bản mở rộng của bài NeurIPS 2011; regret của Hamming, subset 0/1 khi dùng làm thay thế cho F; GFM Bayes-optimal; ước lượng tham số bằng đếm trên mẫu từ PCC (ancestral sampling, 1.000 mẫu), k-NN, cây. Không có người thắng rõ: phương pháp chính xác cần ước lượng nhiều tham số hơn.
 - Liên quan F1: như bài 2011; nguồn cho "đếm trên mẫu rồi tối đa F kỳ vọng".
 | 12-07 | *Thresholding Classifiers to Maximize F1 Score* (Lipton, Elkan, Naryanaswamy; ECML PKDD 2014, LNCS 8725, pp. 225–239, doi 10.1007/978-3-662-44851-9_15; arXiv 1402.1892v2) | arxiv.org/pdf/1402.1892 | **Full text** phần chính (§1–5; §6 case study MeSH đọc lướt) | **Nội dung:** Theorem 1: quy tắc tối đa F1 gán dương khi tỉ lệ hợp lý ≥ J (Jaccard của bộ phân loại tối ưu), nên ngưỡng phụ thuộc toàn batch; Corollary 1: với xác suất đã hiệu chỉnh, ngưỡng tối ưu = F*/2; §4.1 thuật toán tối đa F1 kỳ vọng (dựa trên [6] = Jansche/Dembczyński), Theorem 2 ngưỡng dừng = max E[F1]/2; 'batch observation': một instance có được dự đoán dương hay không tùy phân phối các instance khác; Theorem 3: bộ phân loại không thông tin tối ưu là dự đoán tất cả dương; §5 micro F1 bị nhãn phổ biến chi phối, macro F1 thiên nhãn hiếm. **Liên quan F1/CONSTRUCT:** trích ở §3.4 cho việc quyết định tối ưu theo clip dưới F tính trên corpus phụ thuộc cả corpus (reviewer mục 20). EW-F là F của trung bình precision/recall theo clip, không phải micro F đếm tp, nhưng cùng tính chất phụ thuộc batch. |
+
+**Quét kết quả đã công bố trên OV-MERD+ (2026-12-08; cho Bảng 2 bài F1).** Nguồn: OpenAlex `search=OV-MERD` (5 trang), 27 bản arXiv tải về và đọc bảng kết quả (scratchpad `ovsweep/`). Số A+V+T, EW-F, do chính bài báo cáo:
+| Hệ | Bài | Venue (OpenAlex/PDF) | OV-MERD+ | Ghi chú |
+|---|---|---|---|---|
+| PandaGPT, Emotion-LLaMA, R1-Omni, AffectGPT | 2605.06126 Bảng 3 | NeurIPS 2026 | 37,12 / 52,97 / 55,24 / 62,52 | do nhóm AffectGPT đánh giá |
+| AffectGPT-RL | 2605.06126 Bảng 3 | NeurIPS 2026 | 68,05 | cold-start MER-Caption+, RL MER2025-OV (§3) |
+| OPPO | 2606.25325 Bảng 2 | ICML 2026 (header PDF) | 67,16 | SFT + RL, Qwen2.5-Omni |
+| AffectGPT + AffectAgent | 2604.12735 Bảng 1 | ACM MM 2026 | 65,13 | MAPPO đa tác tử, RAG |
+| Nano-EmoX | 2603.02123 Bảng 2 | CVPR 2026 | 64,75 | 2,2B, curriculum SFT |
+| Light-MER (0.6B) | 2607.12787 Bảng 1 | ACM MM 2026 | 63,28 | M-GRPO; AffectGPT tái chạy 57,03 |
+| AffectGPT + LAMR | 2611.11907 Bảng 1 | ACM MM 2026 | 61,04 | **không huấn luyện**, can thiệp attention; AffectGPT tái chạy 59,44 |
+| EmoAgent-R1 | 2607.21013 | ACM MM 2026 | 64,29 | chỉ video + text |
+| VEENA | 2605.21980 | ICML 2026 | 49,86 (Qwen3-VL-8B) | không huấn luyện, chỉ video + text |
+| Preprint: MER-R1 70,68; AffectVerse 66,50; Emotion-LLaMAv2 64,00; OmniOPSD 59,52 | | arXiv | | Qwen2.5-Omni-7B zero-shot được báo 63,36 (AffectVerse) và 53,13 (Emotion-LLaMAv2) |
+**BỊ CHẶN (không có full text):** MAGIC-MER (ACM MM 2026; ACM DL), CIAR "Cognitively-Inspired Adaptive Reasoning" (ACM MM 2026; ACM DL), Clue2Emo (ICASSP 2026; IEEE). README repo MAGIC-MER không có bảng số. Cần user tải PDF.

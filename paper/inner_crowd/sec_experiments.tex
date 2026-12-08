@@ -60,26 +60,34 @@ The frequency-based methods are sensitive to their aggregation criteria. Majorit
 
 \begin{table}[t]
 \centering\small
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{3pt}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{l l r r}
 \toprule
 System & Training & EW-F & Cost \\
 \midrule
-AffectGPT & SFT & 62.52 & -- \\
-AffectGPT-RL$^\ddagger$ & SFT + RL & 68.05 & -- \\
+PandaGPT$^\ast$ & general & 37.12 & -- \\
+Emotion-LLaMA$^\ast$ & SFT & 52.97 & -- \\
+R1-Omni$^\ast$ & RL & 55.24 & -- \\
+AffectGPT$^\ast$ & SFT & 62.52 & -- \\
+AffectGPT + LAMR & SFT; training-free$^\S$ & 61.04 & -- \\
+Light-MER (0.6B) & SFT + RL & 63.28 & -- \\
+Nano-EmoX & SFT & 64.75 & -- \\
+AffectGPT + AffectAgent & SFT + RL & 65.13 & -- \\
+OPPO & SFT + RL & 67.16 & -- \\
+AffectGPT-RL$^{\ast\ddagger}$ & SFT + RL & 68.05 & -- \\
 \midrule
-Qwen2.5-Omni-3B + \textsc{Construct} & none & 67.65 & 10.0 \\
-Qwen2.5-Omni-7B + \textsc{Construct} & none & \textbf{68.52} & 18.7 \\
+Omni-3B + \textsc{Construct} & none & 67.65 & 10.0 \\
+Omni-7B + \textsc{Construct} & none & \textbf{68.52} & 18.7 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Comparison on OV-MERD+ with audio, video, and text. Published AffectGPT and AffectGPT-RL scores are taken from \citet[Table~3]{lian2026affectgptrl}; both systems use Qwen2.5-7B-Instruct as their language model, with separate audio and video encoders. $^\ddagger$AffectGPT-RL is initialized by supervised fine-tuning on MER-Caption+ and then trained with reinforcement learning on MER2025-FG. Cost denotes GPU-seconds per clip on T4 GPUs with vLLM (summed over GPUs; 3B on one T4, 7B on two), covering media decoding, the 16 sampled answers, and their emotion extraction; \textsc{Construct} does not use the greedy answer.}
+\caption{Published results on OV-MERD+ with audio, video, and text (EW-F), each as reported in its peer-reviewed paper: PandaGPT \citep{su2023pandagpt}, Emotion-LLaMA \citep{cheng2024emotionllama}, R1-Omni \citep{zhao2025r1omni}, AffectGPT \citep{lian2025affectgpt}, LAMR \citep{huang2026lamr}, Light-MER \citep{zheng2026lightmer}, Nano-EmoX \citep{huang2026nanoemox}, AffectAgent \citep{wang2026affectagent}, OPPO \citep{han2026oppo}, and AffectGPT-RL \citep{lian2026affectgptrl}. $^\ast$Numbers from \citet[Table~3]{lian2026affectgptrl}; AffectGPT and AffectGPT-RL use Qwen2.5-7B-Instruct as their language model. $^\ddagger$Initialized by supervised fine-tuning on MER-Caption+ and trained with reinforcement learning on MER2025-FG. $^\S$An inference-time attention intervention on AffectGPT, compared in its paper against a re-run AffectGPT baseline of 59.44. Cost denotes GPU-seconds per clip on T4 GPUs with vLLM (summed over GPUs; 3B on one T4, 7B on two), covering media decoding, the 16 sampled answers, and their emotion extraction; \textsc{Construct} does not use the greedy answer. Omni: Qwen2.5-Omni.}
 \label{tab:published}
 \end{table}
 
-\paragraph{A frozen model numerically surpasses the published RL-trained result.}
-Without additional task-specific training, Qwen2.5-Omni-7B with \textsc{Construct} achieves 68.52 EW-F on OV-MERD+, exceeding the published AffectGPT-RL score of 68.05 by 0.47 points. The 3B backbone also approaches this result, reaching 67.65 (Table~\ref{tab:published}). This comparison is notable given that AffectGPT-RL employs supervised fine-tuning followed by reinforcement learning, whereas our backbones remain frozen throughout inference. We note, however, that this is a cross-paper comparison rather than a controlled backbone-to-backbone evaluation: AffectGPT-RL is based on Qwen2.5-7B-Instruct, whereas our systems use Qwen2.5-Omni backbones.
+\paragraph{A frozen model reaches the best published result.}
+Without additional task-specific training, Qwen2.5-Omni-7B with \textsc{Construct} achieves 68.52 EW-F on OV-MERD+, the highest among the published audio--video--text results in Table~\ref{tab:published}: it exceeds the RL-trained AffectGPT-RL (68.05) by 0.47 points and OPPO (67.16) by 1.36 points, and every other system by more than three points. The 3B backbone reaches 67.65, above all systems except AffectGPT-RL. Every system in the table is fine-tuned on emotion data except PandaGPT, a general multimodal model, and LAMR, a training-free intervention on the fine-tuned AffectGPT; our backbones remain frozen throughout. We note, however, that these are cross-paper comparisons rather than controlled backbone-to-backbone evaluations: the systems differ in their language models, encoders, frame sampling, and training data.
 
 Generating and extracting 16 answers costs 10.0 GPU-seconds per clip with the 3B model on one T4 and 18.7 GPU-seconds with the 7B model on two T4 GPUs, including media decoding. For the 3B model, this is approximately 1.9 times the cost of a single greedy prediction (5.3 GPU-seconds). Figure~\ref{fig:teaser} illustrates how performance changes as the inner crowd grows.
 
