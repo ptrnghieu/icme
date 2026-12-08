@@ -12,7 +12,7 @@ Given a video clip $x$ and its multimodal information, including video frames, a
 \begin{figure}[t]
 \centering
 \input{fig_wheel_tikz}
-\caption{\textbf{Emotion-wheel F-score (EW-F).} \ding{172} Each word is mapped to a level-1 group in each emotion wheel (illustrated with wheel~1 of the five wheels, with two outer words per group). Synonyms such as \textit{anxious} and \textit{worried} therefore contribute only one group. \ding{173} Precision and recall compare the group sets of the prediction $\hat Y$ and reference $Y$. \ding{174} For each wheel, precision and recall are first averaged over evaluable clips and then combined into an F-score; EW-F is the average across the five wheels. The example is illustrative.}
+\caption{\textbf{Emotion-wheel F-score (EW-F).} \ding{172} On each wheel, words with an official mapping are assigned to a level-1 group (illustrated for wheel~1 of the five wheels, with two outer words per group); words without a mapping on that wheel are ignored. Synonyms such as \textit{anxious} and \textit{worried} therefore contribute only one group. \ding{173} Precision and recall compare the group sets of the prediction $\hat Y$ and reference $Y$. \ding{174} For each wheel, precision and recall are first averaged over evaluable clips and then combined into an F-score; EW-F averages the five wheel-specific F-scores. The example is illustrative.}
 \label{fig:wheel}
 \end{figure}
 
@@ -104,7 +104,7 @@ and the unrestricted construction space as
 \[
 \mathcal{D}_{\mathrm{con}}=2^C.
 \]
-For MBR's augmented candidate pool, the corresponding vocabulary can be extended with the in-vocabulary words from the greedy output.
+Let $L_0$ denote the greedy-decoding output. MBR's augmented candidate pool is $\mathcal{D}_{\mathrm{MBR}}=\mathcal{D}_{\mathrm{sel}}\cup\{L_0\cap V\}$, and with $C^{+}=C\cup(L_0\cap V)$ we have $\mathcal{D}_{\mathrm{MBR}}\subseteq 2^{C^{+}}$.
 
 \paragraph{Proposition.}
 For the sampled-candidate selection space defined above,
@@ -113,7 +113,7 @@ For the sampled-candidate selection space defined above,
 \geq
 \max_{Y\in\mathcal{D}_{\mathrm{sel}}}\R(Y),
 \]
-because every sampled candidate $L_j\cap V$ belongs to $2^C$. Equality holds if and only if at least one sampled candidate attains the maximum over $\mathcal{D}_{\mathrm{con}}$. The same set-inclusion argument applies to an oracle that evaluates candidates against a fixed human reference rather than the inner crowd.
+because every sampled candidate $L_j\cap V$ belongs to $2^C$. Equality holds if and only if at least one sampled candidate attains the maximum over $\mathcal{D}_{\mathrm{con}}$. By the same argument, $\max_{Y\in 2^{C^{+}}}\R(Y)\ge\max_{Y\in\mathcal{D}_{\mathrm{MBR}}}\R(Y)$ for the augmented pool; \textsc{Construct} itself searches subsets of $C$ only and does not use $L_0$. The same set-inclusion argument applies to an oracle that evaluates candidates against a fixed human reference rather than the inner crowd.
 
 This proposition concerns the unrestricted construction space and its exact maximum; it does not guarantee that a greedy search over a restricted candidate pool will attain that maximum. In particular, \textsc{Construct} may return a score below the MBR candidate when its restricted search fails to find the best combination (\S\ref{sec:rq2}).
 
@@ -136,12 +136,12 @@ This label-free criterion identifies instances for which the constructed predict
 \[
 \mathcal{D}_{K,M}=\{Y:Y\subseteq C_K,\ |Y|\le M\}\subseteq\mathcal{D}_{\mathrm{con}}.
 \]
-With the marginal gain $\Delta(y\mid Y)=\R(Y\cup\{y\})-\R(Y)$ and $\R(\emptyset)=0$, it starts from $Y=\emptyset$ and repeatedly selects $y^\star=\arg\max_{y\in C_K\setminus Y}\Delta(y\mid Y)$, adding it only if $\Delta(y^\star\mid Y)>0$ and $|Y|<M$; ties go to the more frequent word. The procedure terminates when no remaining candidate yields a positive marginal gain or the set reaches $M$ words. If it terminates with $Y=\emptyset$, which happens only when no candidate shares a group with any evaluable sample, \textsc{Construct} returns the most frequent word of $C_K$.
+With the marginal gain $\Delta(y\mid Y)=\R(Y\cup\{y\})-\R(Y)$ and $\R(\emptyset)=0$, the algorithm starts from $Y=\emptyset$ and repeatedly selects $y^\star=\arg\max_{y\in C_K\setminus Y}\Delta(y\mid Y)$, adding it only when $\Delta(y^\star\mid Y)>0$ and $|Y|<M$. Ties in marginal gain are broken by word frequency, followed by alphabetical order. The procedure terminates when no remaining candidate yields a positive marginal gain or the set reaches $M$ words. The first step always adds a word when $C_K\neq\emptyset$: every $y\in C$ occurs in some sample $L_j$ and is mapped on some wheel $w$, so $F_w(\{y\},L_j)>0$ and $\R(\{y\})>0$. If $C_K=\emptyset$, \textsc{Construct} returns the empty set; for this degenerate case (which implies $J=\emptyset$), we define $\R(Y)=0$.
 
-Importantly, word frequency is used only to restrict the search space; it does not determine which words are included in the final prediction. Inclusion is instead determined by the marginal improvement in expected utility. This leads to two properties. First, a candidate word receives agreement support from every sampled set containing any word mapped to the same emotion group, so agreement is measured at the granularity of the evaluation metric rather than exact lexical matches. Second, each sampled set is evaluated as a complete reference, preserving the co-occurrence patterns among emotion groups and the number of labels generated per sample. Consequently, the empirical utility accounts for dependencies among labels without assuming their independence.
+Word frequency determines the candidate pool and serves as a tie-breaker when several words yield the same marginal gain. Beyond these two roles, inclusion is determined by the marginal improvement in expected utility rather than by a frequency threshold. This leads to two properties. First, a candidate word receives agreement support from every sampled set containing any word mapped to the same emotion group, so agreement is measured at the granularity of the evaluation metric rather than exact lexical matches. Second, each sampled set is evaluated as a complete reference, preserving the co-occurrence patterns among emotion groups and the number of labels generated per sample. Consequently, the empirical utility accounts for dependencies among labels without assuming their independence.
 
 \paragraph{Constants.}
-We use $N=16$ sampled answers, a candidate-pool size of $K=12$, a maximum output size of $M=6$, and a balanced F-score ($\beta=1$) in $u$. These values are fixed globally before benchmark evaluation, with no benchmark-specific tuning. The candidate pool truncates the crowd vocabulary on most clips (59--84\%, depending on the set and backbone), whereas the six-word output cap is reached on fewer than 1\% of clips. The results are nevertheless insensitive to both constraints: enlarging the pool to 16, 24 or all crowd words changes EW-F by at most 0.11 points (on the 0--100 scale) on every set and backbone we tested, and raising $M$ to 8 or 12 changes it by at most 0.02 points (\S\ref{sec:ablation}). The number of samples $N$ controls the trade-off between estimation quality and inference cost.
+We use $N=16$ sampled answers, a candidate-pool size of $K=12$, a maximum output size of $M=6$, and a balanced F-score ($\beta=1$) in $u$. These values are fixed globally before benchmark evaluation, with no benchmark-specific tuning. For 59--84\% of clips, depending on the benchmark and backbone, the crowd vocabulary contains more than 12 words and is therefore truncated by the candidate-pool constraint, whereas the six-word output cap is reached on fewer than 1\% of clips. The results are nevertheless insensitive to both constraints: relative to $K=12$ and $M=6$, enlarging the pool to 16, 24 or all crowd words changes EW-F by at most 0.11 points in absolute value (on the 0--100 scale) on every set and backbone we tested, and raising $M$ to 8 or 12 changes it by at most 0.02 points (\S\ref{sec:ablation}). The number of samples $N$ controls the trade-off between estimation quality and inference cost.
 
 \paragraph{Per-clip utility versus the corpus-level metric.}
 The official EW-F in Eq.~\ref{eq:ewf} is an F-score computed from corpus-level precision and recall averages, whereas $\R$ averages per-clip F-scores over sampled references. Therefore, EW-F does not decompose into independent per-clip utilities.
@@ -157,6 +157,6 @@ To see the implication, consider changing the prediction for a single clip $i\in
 \right),
 \label{eq:lin}
 \end{equation}
-where $\Delta P_{i,w}$ and $\Delta R_{i,w}$ denote the corresponding changes in that clip's precision and recall. Thus, the corpus-level metric weights changes in precision and recall according to the current corpus-level values of $\bar R_w^2$ and $\bar P_w^2$, respectively.
+where $\Delta P_{i,w}$ and $\Delta R_{i,w}$ denote the corresponding changes in that clip's precision and recall. The approximation requires $\bar P_w+\bar R_w>0$; when both are zero, the scorer assigns the wheel an F-score of zero and the derivative is undefined. Thus, the corpus-level metric weights changes in precision and recall according to the current corpus-level values of $\bar R_w^2$ and $\bar P_w^2$, respectively.
 
 For example, when predictions are relatively short compared with dense references, precision tends to exceed recall ($\bar P_w>\bar R_w$), giving recall improvements greater influence on the corpus score. Conversely, when references are sparse relative to predictions, recall tends to exceed precision, making precision improvements more influential. The exact weighting depends on the corpus-level precision and recall, rather than reference density alone. By using $\beta=1$, our per-clip utility fixes a balanced precision--recall trade-off instead of adapting it to these corpus-level statistics. In \S\ref{sec:density}, we investigate the consequences of this distinction for decoders transferred across benchmarks.
