@@ -60,50 +60,63 @@ The frequency-based methods are sensitive to their aggregation criteria. Majorit
 
 \begin{table*}[t]
 \centering\small
-\setlength{\tabcolsep}{6pt}
+\setlength{\tabcolsep}{4pt}
 \begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{l l l ccc}
+\begin{tabular}[t]{l c l r}
 \toprule
-& & & \multicolumn{3}{c}{Input modalities} \\
-\cmidrule(lr){4-6}
-System & Venue & Training & A + T & V + T & A + V + T \\
+System & Input & Training & EW-F \\
 \midrule
-\multicolumn{6}{l}{\emph{General multimodal LLMs}} \\
-OneLLM \citep{han2024onellm} & CVPR'24 & general & 22.25 & -- & -- \\
-SECap \citep{xu2024secap} & AAAI'24 & general & 36.97 & -- & -- \\
-Qwen-Audio \citep{chu2023qwenaudio} & arXiv & general & 32.36 & -- & -- \\
-SALMONN \citep{tang2024salmonn} & ICLR'24 & general & 45.00 & -- & -- \\
-Otter \citep{li2025otter} & TPAMI'25 & general & -- & 16.63 & -- \\
-Video-LLaVA \citep{lin2024videollava} & EMNLP'24 & general & -- & 34.00 & -- \\
-Video-ChatGPT \citep{maaz2024videochatgpt} & ACL'24 & general & -- & 39.80 & -- \\
-VideoChat2 \citep{li2024mvbench} & CVPR'24 & general & -- & 39.21 & -- \\
-VideoChat \citep{li2025videochat} & SCIS'25 & general & -- & 44.52 & -- \\
-LLaMA-VID \citep{li2024llamavid} & ECCV'24 & general & -- & 45.01 & -- \\
-Chat-UniVi \citep{jin2024chatunivi} & CVPR'24 & general & -- & 48.00 & -- \\
-mPLUG-Owl \citep{ye2023mplugowl} & arXiv & general & -- & 48.18 & -- \\
-PandaGPT \citep{su2023pandagpt} & arXiv & general & 31.33 & 35.07 & 37.12 \\
+\multicolumn{4}{l}{\emph{General multimodal LLMs}} \\
+OneLLM \citep{han2024onellm} & A+T & general & 22.25 \\
+SECap \citep{xu2024secap} & A+T & general & 36.97 \\
+Qwen-Audio \citep{chu2023qwenaudio} & A+T & general & 32.36 \\
+SALMONN \citep{tang2024salmonn} & A+T & general & 45.00 \\
+Otter \citep{li2025otter} & V+T & general & 16.63 \\
+Video-LLaVA \citep{lin2024videollava} & V+T & general & 34.00 \\
+Video-ChatGPT \citep{maaz2024videochatgpt} & V+T & general & 39.80 \\
+VideoChat2 \citep{li2024mvbench} & V+T & general & 39.21 \\
+VideoChat \citep{li2025videochat} & V+T & general & 44.52 \\
+LLaMA-VID \citep{li2024llamavid} & V+T & general & 45.01 \\
+Chat-UniVi \citep{jin2024chatunivi} & V+T & general & 48.00 \\
+mPLUG-Owl \citep{ye2023mplugowl} & V+T & general & 48.18 \\
+PandaGPT \citep{su2023pandagpt} & A+T & general & 31.33 \\
+ & V+T & general & 35.07 \\
+ & A+V+T & general & 37.12 \\
 \midrule
-\multicolumn{6}{l}{\emph{Emotion-trained MLLMs}} \\
-Emotion-LLaMA \citep{cheng2024emotionllama} & NeurIPS'24 & SFT & -- & -- & 52.97 \\
-R1-Omni \citep{zhao2025r1omni} & arXiv & RL & -- & -- & 55.24 \\
-AffectGPT \citep{lian2025affectgpt} & ICML'25 & SFT & 59.98 & 61.65 & 62.52 \\
-Light-MER (0.6B) \citep{zheng2026lightmer} & MM'26 & KD + RL & 53.75 & 51.51 & 63.28 \\
-EmoAgent-R1 \citep{fang2026emoagentr1} & MM'26 & SFT + RL & -- & \textbf{64.29} & -- \\
-Nano-EmoX \citep{huang2026nanoemox} & CVPR'26 & SFT & -- & -- & 64.75 \\
-AffectGPT + AffectAgent \citep{wang2026affectagent} & MM'26 & SFT + RL & -- & -- & 65.13 \\
-OPPO \citep{han2026oppo} & ICML'26 & SFT + RL & -- & -- & 67.16 \\
-AffectGPT-RL$^\ddagger$ \citep{lian2026affectgptrl} & NeurIPS'26 & SFT + RL & \textbf{65.49} & 62.42 & 68.05 \\
+\multicolumn{4}{l}{\emph{Training-free inference (prior work)}} \\
+Qwen3-VL-8B + VEENA \citep{zhang2026veena} & V+T & none & 49.86 \\
+AffectGPT + LAMR$^\S$ \citep{huang2026lamr} & A+V+T & none & 61.04 \\
+\bottomrule
+\end{tabular}
+\hspace{1.2em}
+\begin{tabular}[t]{l c l r}
+\toprule
+System & Input & Training & EW-F \\
 \midrule
-\multicolumn{6}{l}{\emph{Training-free inference}} \\
-Qwen3-VL-8B + VEENA \citep{zhang2026veena} & ICML'26 & none & -- & 49.86 & -- \\
-AffectGPT + LAMR$^\S$ \citep{huang2026lamr} & MM'26 & none & -- & -- & 61.04 \\
+\multicolumn{4}{l}{\emph{Emotion-trained MLLMs}} \\
+Emotion-LLaMA \citep{cheng2024emotionllama} & A+V+T & SFT & 52.97 \\
+R1-Omni \citep{zhao2025r1omni} & A+V+T & RL & 55.24 \\
+AffectGPT \citep{lian2025affectgpt} & A+T & SFT & 59.98 \\
+ & V+T & SFT & 61.65 \\
+ & A+V+T & SFT & 62.52 \\
+Light-MER (0.6B) \citep{zheng2026lightmer} & A+T & KD + RL & 53.75 \\
+ & V+T & KD + RL & 51.51 \\
+ & A+V+T & KD + RL & 63.28 \\
+EmoAgent-R1 \citep{fang2026emoagentr1} & V+T & SFT + RL & \textbf{64.29} \\
+Nano-EmoX \citep{huang2026nanoemox} & A+V+T & SFT & 64.75 \\
+AffectGPT + AffectAgent \citep{wang2026affectagent} & A+V+T & SFT + RL & 65.13 \\
+OPPO \citep{han2026oppo} & A+V+T & SFT + RL & 67.16 \\
+AffectGPT-RL$^\ddagger$ \citep{lian2026affectgptrl} & A+T & SFT + RL & \textbf{65.49} \\
+ & V+T & SFT + RL & 62.42 \\
+ & A+V+T & SFT + RL & 68.05 \\
 \midrule
-Qwen2.5-Omni-3B + \textsc{Construct} (ours) &  & none & -- & -- & 67.65 \\
-Qwen2.5-Omni-7B + \textsc{Construct} (ours) &  & none & -- & -- & \textbf{68.52} \\
+\multicolumn{4}{l}{\emph{Training-free inference (ours)}} \\
+Omni-3B + \textsc{Construct} & A+V+T & none & 67.65 \\
+Omni-7B + \textsc{Construct} & A+V+T & none & \textbf{68.52} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Published EW-F on OV-MERD+, each as reported in a peer-reviewed paper; numbers of the general MLLMs, Emotion-LLaMA, R1-Omni, AffectGPT, and AffectGPT-RL are taken from \citet[Table~3]{lian2026affectgptrl}. A: audio, V: video, T: text; --: not reported. Venue is that of the system's own paper. Training is task-specific training on emotion data (general: none, the model is a general-purpose MLLM; KD: knowledge distillation; none: no parameter update). $^\ddagger$Initialized by supervised fine-tuning on MER-Caption+ and trained with reinforcement learning on MER2025-FG; AffectGPT and AffectGPT-RL use Qwen2.5-7B-Instruct as their language model. $^\S$An inference-time attention intervention on the fine-tuned AffectGPT, compared in its paper against a re-run AffectGPT baseline of 59.44. Bold indicates the best score in each column.}
+\caption{Published EW-F on OV-MERD+, each as reported in a peer-reviewed paper; numbers of the general MLLMs, Emotion-LLaMA, R1-Omni, AffectGPT, and AffectGPT-RL are taken from \citet[Table~3]{lian2026affectgptrl}. Input modalities: A: audio, V: video, T: text. Training is task-specific training on emotion data (general: a general-purpose MLLM without emotion training; KD: knowledge distillation; none: no parameter update). $^\ddagger$Initialized by supervised fine-tuning on MER-Caption+ and trained with reinforcement learning on MER2025-FG; AffectGPT and AffectGPT-RL use Qwen2.5-7B-Instruct as their language model. $^\S$An inference-time attention intervention on the fine-tuned AffectGPT, compared in its paper against a re-run AffectGPT baseline of 59.44. Omni: Qwen2.5-Omni. Bold indicates the best score for each input setting.}
 \label{tab:published}
 \end{table*}
 
