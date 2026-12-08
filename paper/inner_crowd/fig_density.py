@@ -1,7 +1,7 @@
 """Figure 3 (RQ3, one column): effect of reference density on a decoder tuned on dev.
 y = EW-F of U2m3 (the dev-tuned, recall-leaning variant of CONSTRUCT) minus EW-F of CONSTRUCT (U0).
 Controlled: dev references thinned to at most k words (20 random draws), explore/f1rq/e5_density_dev_2026-12-06.md.
-Natural: dev +3.88 (e5 table, 'all'), OV-MERD+ +0.53 [-0.80, +1.89] and EmoS-MELD-2 -4.03 [-4.85, -3.19] (pre-registered H3),
+Natural: dev +3.88 (e5 table, 'all'), OV-MERD+ +0.53 [-0.80, +1.89] and EmoS-MELD -4.03 [-4.85, -3.19] (pre-registered H3),
 explore/ovmer/v2_report_2026-12-06.md. Aggregate numbers only. Okabe-Ito colours, Times >= 8 pt.
 Usage: python fig_density.py --out fig_density
 """
@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 CX = [1.00, 2.00, 2.99, 3.94, 4.78, 5.41, 6.23]
 CY = [-1.31, -0.61, 0.47, 1.68, 2.60, 3.22, 3.88]
-NAT = [("MER2025-FG (dev)", 6.23, 3.88, None, None), ("OV-MERD+", 3.84, 0.53, -0.80, 1.89), ("EmoS-MELD-2", 1.31, -4.03, -4.85, -3.19)]
+NAT = [("MER2025-FG (dev)", 6.23, 3.88, None, None), ("OV-MERD+", 3.84, 0.53, -0.80, 1.89), ("EmoS-MELD", 1.31, -4.03, -4.85, -3.19)]
 BLUE, VERM = "#0072B2", "#D55E00"
 
 

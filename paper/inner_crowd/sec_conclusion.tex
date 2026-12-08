@@ -1,16 +1,16 @@
 %=====================================================================
 \section{Conclusion}
 %=====================================================================
-A frozen MLLM already holds a crowd of answers about each clip. In OV-MER under the emotion-wheel F-score, constructing a new set from that crowd beats selecting one answer. \textsc{Construct} does so without training or tuning, gains where a new set is formed, scores at or above frequency-threshold rules with an oracle threshold, and brings a 3B model into the range of an RL-trained system. Decoders tuned on one benchmark lose their advantage as the number of words per reference changes, so OV-MER results should report the words per reference and per prediction. The remaining gap lies in the evidence the crowd provides.
+A frozen MLLM already holds a crowd of answers about each clip. In OV-MER, where the output is a set scored by emotion groups, constructing a new set from that crowd beats selecting one of its answers. \textsc{Construct} does so without training or tuning: it is the best of the decoders we compare on every test set with both backbones, and it lifts a frozen 7B model above an RL-trained system on OV-MERD+. Its gain over selection comes from the clips where the crowd disagrees and a new set is formed. Decoders tuned on one benchmark lose their advantage as the number of words per reference changes, so OV-MER results should report the words per reference and per prediction. The remaining gap lies in the evidence the crowd provides.
 
 \section*{Limitations}
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
 \item Our claims concern OV-MER under the emotion-wheel F-score. Whether constructing sets beats selecting answers for other set-valued tasks and metrics is not tested here.
-\item We use one model family, Qwen2.5-Omni, \tbd{at 3B and 7B}. Other MLLMs may produce crowds with different diversity.
+\item We use one model family, Qwen2.5-Omni, at 3B and 7B. Other MLLMs may produce crowds with different diversity.
 \item EW-F depends on the official word-to-group mapping and on an LLM extractor that turns descriptions into words; extraction errors enter every decoder alike, but our conclusions are tied to this evaluation protocol.
 \item The 16 answers per clip are drawn once. The two-level bootstrap accounts for their sampling variance, but not for differences between inference engines, which change greedy answers.
-\item Group frequencies are over-confident on the sparse EmoS-MELD-2 references (expected calibration error 0.143 against 0.061 on OV-MERD+).
-\item The EmoS-MELD-2 clips come from the MELD training split, and MELD is a public corpus; the backbone may have seen these clips or their transcripts during training. This would affect all decoders, which share the same answers.
+\item Group frequencies are over-confident on the sparse EmoS-MELD references (expected calibration error 0.143 against 0.061 on OV-MERD+).
+\item The EmoS-MELD clips come from the MELD training split, and MELD is a public corpus; the backbone may have seen these clips or their transcripts during training. This would affect all decoders, which share the same answers.
 \item The three sets differ in source, language and annotation procedure as well as in reference density, so the density analysis is correlational except for the thinning experiment on dev.
 \item The oracle bounds in Table~\ref{tab:gap} are loose because references themselves vary.
 \end{itemize}
