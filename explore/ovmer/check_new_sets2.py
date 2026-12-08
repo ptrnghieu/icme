@@ -68,7 +68,7 @@ def e3mo(a, api, dl):
     p = dl(repo_id=repo, repo_type="dataset", filename="dataset/expressed_information.json", token=os.environ.get("HF_TOKEN"))
     obj = json.load(open(p))
     R = obj if isinstance(obj, list) else next(v for v in obj.values() if isinstance(v, list))
-    vids = {os.path.basename(f.path) for f in api.list_repo_tree(repo, repo_type="dataset", path_in_repo="expressed_videos", recursive=True)
+    vids = {os.path.basename(f.path) for f in api.list_repo_tree(repo, repo_type="dataset", path_in_repo="dataset/expressed_videos", recursive=True)
             if hasattr(f, "size")}
     vstem = {os.path.splitext(v)[0] for v in vids}
     print(f"\n## 3. E3mo expressed: {len(R)} records; {len(vids)} files in expressed_videos/")
@@ -99,7 +99,8 @@ def main(a):
     from huggingface_hub import HfApi, HfFileSystem, hf_hub_download
     tok = os.environ.get("HF_TOKEN"); api, fs = HfApi(token=tok), HfFileSystem(token=tok)
     try:
-        mer2026(a, api, fs, hf_hub_download)
+        if not a.only_e3mo:
+            mer2026(a, api, fs, hf_hub_download)
     except Exception as e:  # noqa: BLE001
         print("MER2026 check failed:", type(e).__name__, str(e)[:200])
     try:
@@ -110,4 +111,5 @@ def main(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--affectgpt", required=True); ap.add_argument("--emos", default="")
+    ap.add_argument("--only_e3mo", action="store_true", help="skip the MER2026 part (already checked)")
     main(ap.parse_args())
