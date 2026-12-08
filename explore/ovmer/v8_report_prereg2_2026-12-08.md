@@ -7,7 +7,7 @@
 |---|---|---|---|
 | D1 | 7B | U0 − GREEDY: OV-MERD+ +6,63 [+4,65; +8,78]; EmoS-MELD-2 +5,60 [+4,47; +6,80] | **ĐẠT** |
 | D2 | 3B | U0 − USC-self gộp +8,21 [+6,98; +9,47]; U0 − USC-text gộp +7,73 [+6,54; +8,98] | **ĐẠT** |
-| D2 | 7B | U0 − USC-text gộp +7,45 [+6,34; +8,67]; USC-self 7B: chờ dữ liệu | **ĐẠT** (phần USC-text) |
+| D2 | 7B | U0 − USC-text gộp +7,45 [+6,34; +8,67]; U0 − USC-self gộp +7,51 [+6,34; +8,79] (chấm 2026-12-08 sau khi đủ 1.931/1.931 clip, notebook 25 lần 5) | **ĐẠT** |
 | D3 | 7B | U0 − MBR gộp: clip mới +1,21 [−0,31; +2,80]; clip còn lại −0,01 [−0,06; +0,04] | **KHÔNG ĐẠT** (clip mới) |
 | D4 | 7B | U2m3 − U0 trên EmoS-MELD-2 −3,85 [−4,66; −3,04] | **ĐẠT** |
 | D8 | 7B | U0 − MBR: OV-MERD+ +0,30 [−0,36; +1,08]; EmoS-MELD-2 +0,91 [+0,48; +1,36] | **KHÔNG ĐẠT** (OV-MERD+) |
@@ -178,3 +178,7 @@ USC coverage (records, unparsed, too long): self (864, 0, 0), text (1931, 0, 0)
 - **D3 (7B, RQ2 pooled): DOES NOT HOLD** (novel +1.21 [-0.31, +2.80]; other -0.01 [-0.06, +0.04], must lie in [-0.5, +0.5])
 - **D4 (7B, EmoS-MELD-2): U2m3 - U0 < 0 HOLDS** (-3.85 [-4.66, -3.04])
 ```
+
+
+## Bổ sung 2026-12-08: USC-self 7B trên EmoS-MELD (đủ 1.931 clip, chấm một lần theo amendment A5)
+- USC-self 7B EW-F: MER2025-FG 53,38; OV-MERD+ 59,74; EmoS-MELD 53,73. U0 − USC-self: +11,29 [+9,83; +12,81] / +8,77 [+6,63; +10,95] / +6,26 [+5,09; +7,44]; gộp hai tập test +7,51 [+6,34; +8,79] → **D2 (7B, USC-self) ĐẠT**. Các dòng khác giữ nguyên (tất định). USC-self 7B chọn Response 1 ở 1.268/1.931 clip (65,7%).
