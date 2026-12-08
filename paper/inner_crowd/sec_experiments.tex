@@ -58,36 +58,57 @@ Notably, \textsc{Construct} achieves these gains without producing longer predic
 \paragraph{Development-tuned frequency thresholds do not transfer reliably.}
 The frequency-based methods are sensitive to their aggregation criteria. Majority produces only 1.2--1.4 words per clip, reflecting the lexical disagreement among answers that often express the same emotion group using different words (\S\ref{sec:rq1}). In contrast, $k$-of-$N$ and Threshold, tuned on the dense development references, produce about five (Threshold) to seven ($k$-of-$N$) words. They perform best on MER2025-FG and approach \textsc{Construct} on OV-MERD+, but trail it by 3.9--5.2 points on EmoS-MELD. Even when their thresholds are selected separately using each test set's annotations, an oracle analysis unavailable to a deployed system, they outperform \textsc{Construct} only once, by 0.18 points (Threshold on OV-MERD+ with the 7B backbone), and remain 0.3--2.7 points below it in the other configurations. In contrast, \textsc{Construct} requires no benchmark-specific threshold. We investigate the source of this transfer sensitivity in \S\ref{sec:density}.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering\small
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{6pt}
 \begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{l l r r}
+\begin{tabular}{l l l ccc}
 \toprule
-System & Training & EW-F & Cost \\
+& & & \multicolumn{3}{c}{Input modalities} \\
+\cmidrule(lr){4-6}
+System & Venue & Training & A + T & V + T & A + V + T \\
 \midrule
-PandaGPT$^\ast$ & general & 37.12 & -- \\
-Emotion-LLaMA$^\ast$ & SFT & 52.97 & -- \\
-R1-Omni$^\ast$ & RL & 55.24 & -- \\
-AffectGPT$^\ast$ & SFT & 62.52 & -- \\
-AffectGPT + LAMR & SFT; training-free$^\S$ & 61.04 & -- \\
-Light-MER (0.6B) & SFT + RL & 63.28 & -- \\
-Nano-EmoX & SFT & 64.75 & -- \\
-AffectGPT + AffectAgent & SFT + RL & 65.13 & -- \\
-OPPO & SFT + RL & 67.16 & -- \\
-AffectGPT-RL$^{\ast\ddagger}$ & SFT + RL & 68.05 & -- \\
+\multicolumn{6}{l}{\emph{General multimodal LLMs}} \\
+OneLLM \citep{han2024onellm} & CVPR'24 & general & 22.25 & -- & -- \\
+SECap \citep{xu2024secap} & AAAI'24 & general & 36.97 & -- & -- \\
+Qwen-Audio \citep{chu2023qwenaudio} & arXiv & general & 32.36 & -- & -- \\
+SALMONN \citep{tang2024salmonn} & ICLR'24 & general & 45.00 & -- & -- \\
+Otter \citep{li2025otter} & TPAMI'25 & general & -- & 16.63 & -- \\
+Video-LLaVA \citep{lin2024videollava} & EMNLP'24 & general & -- & 34.00 & -- \\
+Video-ChatGPT \citep{maaz2024videochatgpt} & ACL'24 & general & -- & 39.80 & -- \\
+VideoChat2 \citep{li2024mvbench} & CVPR'24 & general & -- & 39.21 & -- \\
+VideoChat \citep{li2025videochat} & SCIS'25 & general & -- & 44.52 & -- \\
+LLaMA-VID \citep{li2024llamavid} & ECCV'24 & general & -- & 45.01 & -- \\
+Chat-UniVi \citep{jin2024chatunivi} & CVPR'24 & general & -- & 48.00 & -- \\
+mPLUG-Owl \citep{ye2023mplugowl} & arXiv & general & -- & 48.18 & -- \\
+PandaGPT \citep{su2023pandagpt} & arXiv & general & 31.33 & 35.07 & 37.12 \\
 \midrule
-Omni-3B + \textsc{Construct} & none & 67.65 & 10.0 \\
-Omni-7B + \textsc{Construct} & none & \textbf{68.52} & 18.7 \\
+\multicolumn{6}{l}{\emph{Emotion-trained MLLMs}} \\
+Emotion-LLaMA \citep{cheng2024emotionllama} & NeurIPS'24 & SFT & -- & -- & 52.97 \\
+R1-Omni \citep{zhao2025r1omni} & arXiv & RL & -- & -- & 55.24 \\
+AffectGPT \citep{lian2025affectgpt} & ICML'25 & SFT & 59.98 & 61.65 & 62.52 \\
+Light-MER (0.6B) \citep{zheng2026lightmer} & MM'26 & KD + RL & 53.75 & 51.51 & 63.28 \\
+EmoAgent-R1 \citep{fang2026emoagentr1} & MM'26 & SFT + RL & -- & \textbf{64.29} & -- \\
+Nano-EmoX \citep{huang2026nanoemox} & CVPR'26 & SFT & -- & -- & 64.75 \\
+AffectGPT + AffectAgent \citep{wang2026affectagent} & MM'26 & SFT + RL & -- & -- & 65.13 \\
+OPPO \citep{han2026oppo} & ICML'26 & SFT + RL & -- & -- & 67.16 \\
+AffectGPT-RL$^\ddagger$ \citep{lian2026affectgptrl} & NeurIPS'26 & SFT + RL & \textbf{65.49} & 62.42 & 68.05 \\
+\midrule
+\multicolumn{6}{l}{\emph{Training-free inference}} \\
+Qwen3-VL-8B + VEENA \citep{zhang2026veena} & ICML'26 & none & -- & 49.86 & -- \\
+AffectGPT + LAMR$^\S$ \citep{huang2026lamr} & MM'26 & none & -- & -- & 61.04 \\
+\midrule
+Qwen2.5-Omni-3B + \textsc{Construct} (ours) &  & none & -- & -- & 67.65 \\
+Qwen2.5-Omni-7B + \textsc{Construct} (ours) &  & none & -- & -- & \textbf{68.52} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Published results on OV-MERD+ with audio, video, and text (EW-F), each as reported in its peer-reviewed paper: PandaGPT \citep{su2023pandagpt}, Emotion-LLaMA \citep{cheng2024emotionllama}, R1-Omni \citep{zhao2025r1omni}, AffectGPT \citep{lian2025affectgpt}, LAMR \citep{huang2026lamr}, Light-MER \citep{zheng2026lightmer}, Nano-EmoX \citep{huang2026nanoemox}, AffectAgent \citep{wang2026affectagent}, OPPO \citep{han2026oppo}, and AffectGPT-RL \citep{lian2026affectgptrl}. $^\ast$Numbers from \citet[Table~3]{lian2026affectgptrl}; AffectGPT and AffectGPT-RL use Qwen2.5-7B-Instruct as their language model. $^\ddagger$Initialized by supervised fine-tuning on MER-Caption+ and trained with reinforcement learning on MER2025-FG. $^\S$An inference-time attention intervention on AffectGPT, compared in its paper against a re-run AffectGPT baseline of 59.44. Cost denotes GPU-seconds per clip on T4 GPUs with vLLM (summed over GPUs; 3B on one T4, 7B on two), covering media decoding, the 16 sampled answers, and their emotion extraction; \textsc{Construct} does not use the greedy answer. Omni: Qwen2.5-Omni.}
+\caption{Published EW-F on OV-MERD+, each as reported in a peer-reviewed paper; numbers of the general MLLMs, Emotion-LLaMA, R1-Omni, AffectGPT, and AffectGPT-RL are taken from \citet[Table~3]{lian2026affectgptrl}. A: audio, V: video, T: text; --: not reported. Venue is that of the system's own paper. Training is task-specific training on emotion data (general: none, the model is a general-purpose MLLM; KD: knowledge distillation; none: no parameter update). $^\ddagger$Initialized by supervised fine-tuning on MER-Caption+ and trained with reinforcement learning on MER2025-FG; AffectGPT and AffectGPT-RL use Qwen2.5-7B-Instruct as their language model. $^\S$An inference-time attention intervention on the fine-tuned AffectGPT, compared in its paper against a re-run AffectGPT baseline of 59.44. Bold indicates the best score in each column.}
 \label{tab:published}
-\end{table}
+\end{table*}
 
 \paragraph{A frozen model reaches the best published result.}
-Without additional task-specific training, Qwen2.5-Omni-7B with \textsc{Construct} achieves 68.52 EW-F on OV-MERD+, the highest among the published audio--video--text results in Table~\ref{tab:published}: it exceeds the RL-trained AffectGPT-RL (68.05) by 0.47 points and OPPO (67.16) by 1.36 points, and every other system by more than three points. The 3B backbone reaches 67.65, above all systems except AffectGPT-RL. Every system in the table is fine-tuned on emotion data except PandaGPT, a general multimodal model, and LAMR, a training-free intervention on the fine-tuned AffectGPT; our backbones remain frozen throughout. We note, however, that these are cross-paper comparisons rather than controlled backbone-to-backbone evaluations: the systems differ in their language models, encoders, frame sampling, and training data.
+Without additional task-specific training, Qwen2.5-Omni-7B with \textsc{Construct} achieves 68.52 EW-F on OV-MERD+, the highest among the published audio--video--text results in Table~\ref{tab:published}: it exceeds the RL-trained AffectGPT-RL (68.05) by 0.47 points and OPPO (67.16) by 1.36 points, and every other system by more than three points. The 3B backbone reaches 67.65, above all systems except AffectGPT-RL. The two prior training-free methods intervene on a fine-tuned AffectGPT (LAMR, 61.04) or on a vision--language model without audio (VEENA, 49.86); the general-purpose MLLMs without emotion training stay below 50. We note, however, that these are cross-paper comparisons rather than controlled backbone-to-backbone evaluations: the systems differ in their language models, encoders, frame sampling, and training data.
 
 Generating and extracting 16 answers costs 10.0 GPU-seconds per clip with the 3B model on one T4 and 18.7 GPU-seconds with the 7B model on two T4 GPUs, including media decoding. For the 3B model, this is approximately 1.9 times the cost of a single greedy prediction (5.3 GPU-seconds). Figure~\ref{fig:teaser} illustrates how performance changes as the inner crowd grows.
 
