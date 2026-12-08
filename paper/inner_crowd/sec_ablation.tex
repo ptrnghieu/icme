@@ -5,38 +5,37 @@
 \begin{table}[t]
 \centering\small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{l r r r}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l ccc}
 \toprule
-& dev & OV & EmoS \\
+& MER2025-FG$^\dagger$ & OV-MERD+ & EmoS-MELD \\
 \midrule
-\textsc{Construct} & 65.25 & 67.65 & 59.50 \\
+\textsc{Construct} & 64.67 & 68.52 & 59.99 \\
 \midrule
 \multicolumn{4}{l}{\textit{Utility}} \\
-\quad word-level F1 & 62.54 & 66.30 & 58.49 \\
-\quad wheel~1 only & 59.97 & 64.51 & 58.58 \\
-\quad precision only & 53.14 & 60.69 & 54.08 \\
-\quad recall only & 66.04 & 61.11 & 46.76 \\
+\quad word-level F1 & 63.00 & 67.97 & 59.02 \\
+\quad wheel~1 only & 59.97 & 65.86 & 57.97 \\
+\quad precision only & 53.61 & 61.49 & 55.22 \\
+\quad recall only & 66.56 & 62.84 & 48.32 \\
 \multicolumn{4}{l}{\textit{Search and candidates}} \\
-\quad exact search, top-12 & 65.18 & 67.63 & 59.47 \\
-\quad exact search, all words & 65.17 & 67.69 & 59.44 \\
-\quad greedy, all words & 65.27 & 67.62 & 59.45 \\
-\quad at most 4 words ($M{=}4$) & 65.10 & 67.58 & 59.44 \\
-\multicolumn{4}{l}{\textit{Filtering}} \\
-\quad + verification (VF) & 65.18 & 67.56 & 59.50 \\
+\quad exact search & 64.60 & 68.50 & 60.05 \\
+\quad all words as candidates & 64.66 & 68.62 & 60.04 \\
+\quad at most four words & 64.60 & 68.46 & 59.95 \\
 \bottomrule
 \end{tabular}
-\caption{Ablations of \textsc{Construct} (EW-F; dev, OV-MERD+, EmoS-MELD). Each row changes one component and keeps the same 16 samples. For the utility rows, the 95\% bootstrap intervals of the difference to \textsc{Construct} exclude zero except for recall only on dev ($-$0.78 [$-$2.09, 0.54]).}
+\end{adjustbox}
+\caption{Ablations of \textsc{Construct} with Qwen2.5-Omni-7B (EW-F). Each row changes one component and keeps the same 16 answers. For the utility rows, the 95\% intervals of the difference to \textsc{Construct} exclude zero except for word-level F1 on OV-MERD+ (+0.55 [$-$0.37, 1.58]); recall only is better on the dense development references. $^\dagger$Development set.}
 \label{tab:ablation}
 \end{table}
 
-Table~\ref{tab:ablation} changes one component of \textsc{Construct} at a time; all variants use the same 16 samples.
+Table~\ref{tab:ablation} changes one component of \textsc{Construct} at a time with the 7B backbone; Appendix~\ref{app:ablation3b} gives the 3B results, which lead to the same conclusions.
 
-\paragraph{Agreement must be counted at the level of the metric.} Replacing the group-level utility by a word-level F1 lowers EW-F on every set, by 2.71 [1.95, 3.55] on dev and by 1.36 [0.26, 2.40] and 1.01 [0.46, 1.59] on the two test sets. Using wheel~1 alone instead of the five wheels costs 0.9 to 5.3 points (the smallest interval, on EmoS-MELD, is [0.33, 1.51]). Utilities that keep only precision or only recall are unstable across sets: recall alone is the best variant on dev, whose references are dense, and the worst on EmoS-MELD, whose references hold 1.31 words (\S\ref{sec:density}).
+\paragraph{Agreement must be counted at the level of the metric.} Replacing the group-level utility by a word-level F1 lowers EW-F on every set, by 1.67 [0.91, 2.42] on the development set and by 0.55 and 0.97 [0.41, 1.54] on the two test sets (1.36 and 1.01 with the 3B backbone, both significant). Using wheel~1 alone instead of the five wheels costs 2.0 to 4.7 points. Utilities that keep only precision or only recall are unstable across sets: recall alone is the best variant on the development set, whose references are dense, and the worst on EmoS-MELD, whose references hold 1.3 words (\S\ref{sec:density}).
 
-\paragraph{Search and candidate pool do not bind.} An exact search over all subsets returns sets within 0.10 EW-F of the greedy search on every set, with or without the 12-word candidate limit, and capping the set at four words changes EW-F by at most 0.15. \textsc{Construct} reaches its limit of six words on 0.1--0.6\% of the clips.
+\paragraph{Search and candidate pool do not bind.} An exact search over all subsets returns sets within 0.07 EW-F of the greedy search on every set, letting every word of the crowd be a candidate changes EW-F by at most 0.10, and capping the set at four words by at most 0.07. \textsc{Construct} reaches its limit of six words on 0.4--0.9\% of the clips.
 
-\paragraph{The crowd size trades accuracy for cost.} \textsc{Construct} is above MBR for every $N\ge2$ on all three sets, and with 8 answers it matches MBR with 16 (Figure~\ref{fig:teaser}; Appendix~\ref{app:ncurve}).
+\paragraph{The crowd size trades accuracy for cost.} \textsc{Construct} is above MBR for every $N\ge2$ on all three sets, and on OV-MERD+ it passes AffectGPT-RL with 8 answers (Figure~\ref{fig:teaser}; Appendix~\ref{app:ncurve}). The share of reference groups on wheel~1 that the answers cover rises from 45--60\% with one answer to 86--93\% with 16.
 
-\paragraph{Verification and direct answers do not help.} Removing words that the model rejects in a yes/no check changes EW-F by at most 0.09, and sampling label lists directly, without descriptions, is 2.85 [1.83, 3.89] points worse on the development set (3B).
+\paragraph{Verification and direct answers do not help.} With the 3B backbone, removing words that the model rejects in a yes/no check changes EW-F by at most 0.09, and sampling label lists directly, without descriptions, is 2.85 [1.83, 3.89] points worse on the development set.
 
-\paragraph{The remaining gap lies in the evidence.} An oracle that picks the best subset of the crowd's words scores 87--91 EW-F and the best single answer 81--85, against 60--68 for \textsc{Construct} (Appendix~\ref{app:evidence}, Table~\ref{tab:gap}). Since the search is exact up to 0.10 points and removing the candidate limit does not change \textsc{Construct}, the gap of 21--32 points lies in the evidence: the crowd does not rank its own words well enough. A better evidence source would also need a model of the reference size: a rule that scores groups independently with the crowd's own evidence falls below \textsc{Construct} on the sparse test sets because it predicts more words, whereas scoring against the sampled answers keeps the number of labels and their co-occurrence as the model produced them. The oracle is a loose bound, since references themselves vary.
+\paragraph{The remaining gap lies in the evidence.} With the 7B backbone, an oracle that picks the best subset of the crowd's words scores 88--92 EW-F and the best single answer 80--86, against 60--69 for \textsc{Construct} (Appendix~\ref{app:evidence}, Table~\ref{tab:gap}). Since the search is exact up to 0.07 points and removing the candidate limit does not change \textsc{Construct}, the gap of 22--32 points lies in the evidence: the crowd does not rank its own words well enough. A better evidence source would also need a model of the reference size: a rule that scores groups independently with the crowd's own evidence falls below \textsc{Construct} on the sparse test sets because it predicts more words, whereas scoring against the sampled answers keeps the number of labels and their co-occurrence as the model produced them. The oracle is a loose bound, since references themselves vary.

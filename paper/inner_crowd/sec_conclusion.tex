@@ -9,7 +9,7 @@ A frozen MLLM already holds a crowd of answers about each clip. In OV-MER, where
 \item We use one model family, Qwen2.5-Omni, at 3B and 7B. Other MLLMs may produce crowds with different diversity.
 \item EW-F depends on the official word-to-group mapping and on an LLM extractor that turns descriptions into words; extraction errors enter every decoder alike, but our conclusions are tied to this evaluation protocol.
 \item The 16 answers per clip are drawn once. The two-level bootstrap accounts for their sampling variance, but not for differences between inference engines, which change greedy answers.
-\item Group frequencies are over-confident on the sparse EmoS-MELD references (expected calibration error 0.143 against 0.061 on OV-MERD+).
+\item Group frequencies are over-confident on the sparse EmoS-MELD references (expected calibration error 0.160 against 0.072 on OV-MERD+ with the 7B backbone).
 \item The EmoS-MELD clips come from the MELD training split, and MELD is a public corpus; the backbone may have seen these clips or their transcripts during training. This would affect all decoders, which share the same answers.
 \item The three sets differ in source, language and annotation procedure as well as in reference density, so the density analysis is correlational except for the thinning experiment on dev.
 \item The oracle bounds in Table~\ref{tab:gap} are loose because references themselves vary.

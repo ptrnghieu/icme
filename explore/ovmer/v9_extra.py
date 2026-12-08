@@ -74,8 +74,11 @@ def main(a):
         fc = np.array([ew.sample_f(g, c) for g, c in zip(GT, C)]); fm = np.array([ew.sample_f(g, m) for g, m in zip(GT, M)])
         # A: evidence
         yv, sg, sw = [], [], []
-        for q, g in zip(keys, GT):
-            S = Xs[q]; g1 = ew.groups(g, "wheel1"); sig1 = [ew.groups(s, "wheel1") for s in S]
+        for q, g in zip(keys, GT):  # same units as v6_analysis.py E8: non-empty samples, clips with a wheel-1 reference group
+            S = [s for s in Xs[q] if s]; g1 = ew.groups(g, "wheel1")
+            if not S or not g1:
+                continue
+            sig1 = [ew.groups(s, "wheel1") for s in S]
             for x in sorted({x for s in S for x in s if ew.in_vocab(x)}):
                 gx = ew.groups([x], "wheel1")
                 yv.append(int(bool(gx & g1))); sw.append(np.mean([x in s for s in S])); sg.append(np.mean([bool(gx & h) for h in sig1]))

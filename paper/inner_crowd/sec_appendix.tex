@@ -14,19 +14,22 @@
 \begin{table}[h]
 \centering\small
 \setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{l r r r}
 \toprule
 & dev & OV & EmoS \\
 \midrule
 Clips & 1{,}000 & 532 & 1{,}931 \\
 Words per reference & 6.23 & 3.84 & 1.31 \\
-Words per sample (non-empty) & 2.54 & 2.47 & 2.62 \\
+Words per sample (non-empty, 3B) & 2.54 & 2.47 & 2.62 \\
+Words per sample (non-empty, 7B) & 2.55 & 2.44 & 2.60 \\
 Reference words in $V$ (tokens) & 75.9\% & 88.7\% & 98.7\% \\
 Distinct reference words in $V$ & 44.6\% & 71.5\% & 96.2\% \\
 Clips skipped per wheel & 9--23 & 7--31 & 129--571 \\
 Clips skipped on all wheels & 2 & 1 & 12 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \caption{The three sets. $V$: words covered by the official wheel mapping. A clip is skipped on a wheel when its reference maps to no group on that wheel. EmoS-MELD uses 26 GoEmotions categories; MER2025-FG and OV-MERD+ use 583 and 323 distinct words.}
 \label{tab:data}
 \end{table}
@@ -38,6 +41,7 @@ Clips skipped on all wheels & 2 & 1 & 12 \\
 \begin{table}[h]
 \centering\small
 \setlength{\tabcolsep}{2.5pt}
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{l ccc ccc}
 \toprule
 & \multicolumn{3}{c}{7B} & \multicolumn{3}{c}{3B} \\
@@ -51,6 +55,7 @@ $\Delta$, all & +1.64 & +0.30 & +0.91 & +1.89 & +1.08 & +0.98 \\
 Hybrid $-$ MBR & +1.79 & +0.31 & +0.91 & +1.89 & +1.07 & +0.98 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \caption{$\Delta$: EW-F of \textsc{Construct} minus MBR on clips whose constructed set matches no answer on any wheel (novel), on the other clips, and on all clips. EW-F is not additive over clips, so the subgroup rows do not sum to the total; the hybrid uses \textsc{Construct} on novel clips and MBR elsewhere and is scored on all clips. $^\dagger$Development set.}
 \label{tab:rq2}
 \end{table}
@@ -59,28 +64,33 @@ Hybrid $-$ MBR & +1.79 & +0.31 & +0.91 & +1.89 & +1.07 & +0.98 \\
 \label{app:evidence}
 \begin{table}[h]
 \centering\small
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{l r r r}
+\setlength{\tabcolsep}{2.5pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l ccc ccc}
 \toprule
-& dev & OV & EmoS \\
+& \multicolumn{3}{c}{7B} & \multicolumn{3}{c}{3B} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+& MER$^\dagger$ & OV & EmoS & MER$^\dagger$ & OV & EmoS \\
 \midrule
-GREEDY & 52.00 & 62.16 & 54.34 \\
-MBR & 63.36 & 66.57 & 58.52 \\
-\textsc{Construct} & 65.25 & 67.65 & 59.50 \\
+Greedy & 54.62 & 61.89 & 54.38 & 52.00 & 62.16 & 54.34 \\
+MBR & 63.03 & 68.21 & 59.07 & 63.36 & 66.57 & 58.52 \\
+\textsc{Construct} & 64.67 & 68.52 & 59.99 & 65.25 & 67.65 & 59.50 \\
 \midrule
-Oracle: best answer & 81.14 & 84.92 & 84.21 \\
-Oracle: subset, top-12 & 87.17 & 88.46 & 88.45 \\
-Oracle: subset, all words & 90.20 & 91.01 & 91.67 \\
+Best answer & 80.45 & 85.53 & 84.34 & 81.14 & 84.92 & 84.21 \\
+Best subset, top 12 & 85.84 & 88.83 & 88.16 & 87.17 & 88.46 & 88.45 \\
+Best subset, all & 88.47 & 90.46 & 91.49 & 90.20 & 91.01 & 91.67 \\
 \bottomrule
 \end{tabular}
-\caption{Distance to the oracle (EW-F). Oracles choose, per clip, the answer or the subset of the crowd's words that scores best against the reference.}
+\end{adjustbox}
+\caption{Distance to the oracle (EW-F). Oracles choose, per clip, the answer or the subset of the crowd's words that scores best against the reference. $^\dagger$Development set.}
 \label{tab:gap}
 \end{table}
-For a fixed crowd, the distance between a decision rule and the reference oracle has three parts: \emph{coverage}, the reference groups that no sample proposes; the \emph{decision space}, the difference between the best sample and the best constructed set; and \emph{selection within the decision space}, which can come from the search or from the evidence that $\R$ uses to rank sets. Table~\ref{tab:gap} measures them. The search is exact up to 0.10 points (Table~\ref{tab:ablation}). Removing the 12-word candidate limit raises the subset oracle by 2.5--3.2 points but does not change \textsc{Construct}. The decision space matters for what is reachable, since the best subset is 3.5--9.1 points above the best answer, but the largest gap, 21--32 points between \textsc{Construct} and the subset oracle, lies in the evidence: the crowd does not rank its own words well enough. The oracle is a loose bound, since references themselves vary. For OV-MERD, the only set with such an estimate, re-extracting labels from the same human-checked cue descriptions reaches only 80.05 and 85.16 with two extraction branches \citep[Table~2]{lian2024ovmer}.
+For a fixed crowd, the distance between a decision rule and the reference oracle has three parts: \emph{coverage}, the reference groups that no sample proposes; the \emph{decision space}, the difference between the best sample and the best constructed set; and \emph{selection within the decision space}, which can come from the search or from the evidence that $\R$ uses to rank sets. Table~\ref{tab:gap} measures them. The search is exact up to 0.07 points (Table~\ref{tab:ablation}). Removing the 12-word candidate limit raises the subset oracle by 1.6--3.3 points but does not change \textsc{Construct}. The decision space matters for what is reachable, since the best subset is 4.9--9.1 points above the best answer, but the largest gap, 22--32 points between \textsc{Construct} and the subset oracle, lies in the evidence: the crowd does not rank its own words well enough. The oracle is a loose bound, since references themselves vary. For OV-MERD, the only set with such an estimate, re-extracting labels from the same human-checked cue descriptions reaches only 80.05 and 85.16 with two extraction branches \citep[Table~2]{lian2024ovmer}.
 
 \begin{table}[h]
 \centering\small
 \setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{l r r r}
 \toprule
 Evidence & dev & OV & EmoS \\
@@ -91,7 +101,8 @@ reference ($a{=}1$) & 1 / 79.4 & 1 / 81.2 & 1 / 77.2 \\
 \textsc{Construct} (for reference) & -- / 65.25 & -- / 67.65 & -- / 59.50 \\
 \bottomrule
 \end{tabular}
-\caption{AUROC / EW-F of a two-stage rule that scores each candidate by an evidence value and then maximises expected EW-F assuming independent groups. The evidence is interpolated from the crowd's wheel-1 group frequency ($a{=}0$) towards the reference ($a{=}1$). AUROC is computed over the 12 candidates of each clip, whereas \S\ref{sec:rq1} uses every distinct word of the crowd, hence the small difference (e.g.\ .83 against .842 on EmoS-MELD).}
+\end{adjustbox}
+\caption{Qwen2.5-Omni-3B. AUROC / EW-F of a two-stage rule that scores each candidate by an evidence value and then maximises expected EW-F assuming independent groups. The evidence is interpolated from the crowd's wheel-1 group frequency ($a{=}0$) towards the reference ($a{=}1$). AUROC is computed over the 12 candidates of each clip, whereas \S\ref{sec:rq1} uses every distinct word of the crowd, hence the small difference (e.g.\ .83 against .842 on EmoS-MELD).}
 \label{tab:evidence}
 \end{table}
 On dev, every 0.04 of evidence AUROC is worth about 2.3 EW-F. On the test sets, the independent rule with the crowd's own evidence is 1.17 and 4.20 points \emph{below} \textsc{Construct}, because it predicts more words (2.98 and 3.50 against 2.30 and 2.60) and sparse references penalise them; on EmoS-MELD it needs an AUROC of about .95 to match \textsc{Construct}.
@@ -100,21 +111,57 @@ On dev, every 0.04 of evidence AUROC is worth about 2.3 EW-F. On the test sets, 
 \label{app:ncurve}
 \begin{table}[h]
 \centering\small
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{l l r r r r r}
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l l l rrrrr}
 \toprule
-Set & Rule & 1 & 2 & 4 & 8 & 16 \\
+& Set & Rule & 1 & 2 & 4 & 8 & 16 \\
 \midrule
-dev & \textsc{Con.} & 52.0 & 60.0 & 61.5 & 63.9 & 65.3 \\
- & MBR & 52.3 & 54.7 & 58.8 & 61.1 & 63.4 \\
-OV & \textsc{Con.} & 58.2 & 63.3 & 65.5 & 66.8 & 67.7 \\
- & MBR & 58.2 & 60.2 & 63.7 & 65.5 & 66.6 \\
-EmoS & \textsc{Con.} & 51.1 & 55.1 & 57.1 & 58.6 & 59.5 \\
- & MBR & 51.5 & 52.1 & 55.8 & 57.7 & 58.5 \\
+7B & MER$^\dagger$ & \textsc{Con.} & 53.2 & 60.1 & 61.8 & 63.8 & 64.7 \\
+ & & MBR & 53.7 & 56.4 & 59.3 & 61.5 & 63.0 \\
+ & OV & \textsc{Con.} & 59.9 & 64.8 & 66.9 & 68.2 & 68.5 \\
+ & & MBR & 59.8 & 61.5 & 65.4 & 67.1 & 68.2 \\
+ & EmoS & \textsc{Con.} & 51.7 & 55.8 & 57.8 & 59.1 & 60.0 \\
+ & & MBR & 52.0 & 53.7 & 56.6 & 58.2 & 59.1 \\
+\midrule
+3B & MER$^\dagger$ & \textsc{Con.} & 52.0 & 60.0 & 61.5 & 63.9 & 65.3 \\
+ & & MBR & 52.3 & 54.7 & 58.8 & 61.1 & 63.4 \\
+ & OV & \textsc{Con.} & 58.2 & 63.3 & 65.5 & 66.8 & 67.7 \\
+ & & MBR & 58.2 & 60.2 & 63.7 & 65.5 & 66.6 \\
+ & EmoS & \textsc{Con.} & 51.1 & 55.1 & 57.1 & 58.6 & 59.5 \\
+ & & MBR & 51.5 & 52.1 & 55.8 & 57.7 & 58.5 \\
 \bottomrule
 \end{tabular}
-\caption{EW-F with $N$ sampled answers (subsamples of the 16, 20 draws). Share of reference groups on wheel~1 that the answers cover, $N=1/4/16$: dev 43/71/88\%, OV-MERD+ 57/78/91\%, EmoS-MELD 60/83/94\%.}
+\end{adjustbox}
+\caption{EW-F with $N$ sampled answers (subsamples of the 16, 20 draws). Share of reference groups on wheel~1 that the answers cover, $N=1/4/16$, 7B: MER2025-FG 45/70/86\%, OV-MERD+ 59/79/89\%, EmoS-MELD 60/82/93\% (3B: 43/71/88, 57/78/91, 60/83/94\%). $^\dagger$Development set.}
 \label{tab:ncurve}
+\end{table}
+
+\section{Ablations with the 3B backbone}
+\label{app:ablation3b}
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l ccc}
+\toprule
+& MER$^\dagger$ & OV & EmoS \\
+\midrule
+\textsc{Construct} & 65.25 & 67.65 & 59.50 \\
+\midrule
+word-level F1 & 62.54 & 66.30 & 58.49 \\
+wheel~1 only & 59.97 & 64.51 & 58.58 \\
+precision only & 53.14 & 60.69 & 54.08 \\
+recall only & 66.04 & 61.11 & 46.76 \\
+exact search & 65.18 & 67.63 & 59.47 \\
+all words as candidates & 65.27 & 67.62 & 59.45 \\
+at most four words & 65.10 & 67.58 & 59.44 \\
++ yes/no verification & 65.18 & 67.56 & 59.50 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{Ablations of \textsc{Construct} with Qwen2.5-Omni-3B (EW-F). $^\dagger$Development set.}
+\label{tab:ablation3b}
 \end{table}
 
 \section{Choice of the clip in Figure~\ref{fig:case}}
