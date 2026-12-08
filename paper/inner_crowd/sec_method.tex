@@ -92,8 +92,9 @@ is the per-clip F-score on wheel $w$. Here, $W_L$ contains only wheels on which 
 \emph{Selection} restricts the decision space to the sampled candidates:
 \[
 \mathcal{D}_{\mathrm{sel}}
-=\{L_j\cap V:j\in J\}.
+=\{L_j\cap V:j=1,\ldots,N\}.
 \]
+Samples without mapped groups contribute the empty set as a candidate but are excluded from utility estimation through $J$. This does not change the maximum when $J\neq\emptyset$: every evaluable sample agrees with itself, so $\R(L_j\cap V)\ge 1/|J|>0$ for $j\in J$, whereas $\R(\emptyset)=0$.
 Minimum Bayes risk (MBR) selects the candidate with the highest $\R$ \citep{freitag2022mbr}, whereas universal self-consistency (USC) delegates candidate selection to an LLM \citep{chen2023usc}. In our experiments, MBR additionally considers the greedy-decoding output as a candidate.
 
 In contrast, \emph{construction} allows the decoder to produce a new combination of words. Define the crowd vocabulary as
@@ -121,11 +122,11 @@ The proposition nevertheless identifies a source of potential improvement over s
 \[
 \sigma(Y)=\big(G_1(Y),\ldots,G_5(Y)\big)
 \]
-denote the group signature of a prediction across the five wheels. We call a clip \emph{novel} when the group signature of the set produced by \textsc{Construct} differs from that of every evaluable sampled candidate:
+denote the group signature of a prediction across the five wheels. We call a clip \emph{novel} when the group signature of the set produced by \textsc{Construct} does not match that of any sampled prediction:
 \[
 \sigma(\hat Y_{\textsc{Construct}})
 \neq \sigma(L_j)
-\quad \text{for all } j\in J.
+\quad \text{for all } j\in\{1,\ldots,N\}.
 \]
 This label-free criterion identifies instances for which the constructed prediction cannot be reproduced by selecting a sampled answer at the level evaluated by the metric. In \S\ref{sec:rq2}, we examine how the gains of construction over selection are distributed across novel and non-novel clips.
 
@@ -136,7 +137,7 @@ This label-free criterion identifies instances for which the constructed predict
 \[
 \mathcal{D}_{K,M}=\{Y:Y\subseteq C_K,\ |Y|\le M\}\subseteq\mathcal{D}_{\mathrm{con}}.
 \]
-With the marginal gain $\Delta(y\mid Y)=\R(Y\cup\{y\})-\R(Y)$ and $\R(\emptyset)=0$, the algorithm starts from $Y=\emptyset$ and repeatedly selects $y^\star=\arg\max_{y\in C_K\setminus Y}\Delta(y\mid Y)$, adding it only when $\Delta(y^\star\mid Y)>0$ and $|Y|<M$. Ties in marginal gain are broken by word frequency, followed by alphabetical order. The procedure terminates when no remaining candidate yields a positive marginal gain or the set reaches $M$ words. The first step always adds a word when $C_K\neq\emptyset$: every $y\in C$ occurs in some sample $L_j$ and is mapped on some wheel $w$, so $F_w(\{y\},L_j)>0$ and $\R(\{y\})>0$. If $C_K=\emptyset$, \textsc{Construct} returns the empty set; for this degenerate case (which implies $J=\emptyset$), we define $\R(Y)=0$.
+With the marginal gain $\Delta(y\mid Y)=\R(Y\cup\{y\})-\R(Y)$ and $\R(\emptyset)=0$, the algorithm starts from $Y=\emptyset$ and repeatedly selects $y^\star=\arg\max_{y\in C_K\setminus Y}\Delta(y\mid Y)$, adding it only when $\Delta(y^\star\mid Y)>0$ and $|Y|<M$. Ties in marginal gain are broken by word frequency, followed by alphabetical order. The procedure terminates when no remaining candidate yields a positive marginal gain or the set reaches $M$ words. Because every candidate word occurs in at least one sampled set and maps to at least one emotion group, its singleton prediction has positive expected utility; thus, the first greedy step always adds a word whenever $C_K\neq\emptyset$. If $C_K=\emptyset$, \textsc{Construct} returns the empty set; for this degenerate case (which implies $J=\emptyset$), we define $\R(Y)=0$.
 
 Word frequency determines the candidate pool and serves as a tie-breaker when several words yield the same marginal gain. Beyond these two roles, inclusion is determined by the marginal improvement in expected utility rather than by a frequency threshold. This leads to two properties. First, a candidate word receives agreement support from every sampled set containing any word mapped to the same emotion group, so agreement is measured at the granularity of the evaluation metric rather than exact lexical matches. Second, each sampled set is evaluated as a complete reference, preserving the co-occurrence patterns among emotion groups and the number of labels generated per sample. Consequently, the empirical utility accounts for dependencies among labels without assuming their independence.
 
