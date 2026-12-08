@@ -17,11 +17,11 @@ Given a video clip $x$ and its multimodal information, including video frames, a
 \end{figure}
 
 \paragraph{Evaluation metric.}
-Free-form emotion words are evaluated through five emotion wheels \citep{lian2025affectgpt} (Figure~\ref{fig:wheel}). Let $V$ denote the vocabulary covered by the official mapping. For wheel $w\in\{1,\ldots,5\}$, let $g_w(y)$ map a word $y\in V$ to its level-1 emotion group, and define
+Free-form emotion words are evaluated through five emotion wheels \citep{lian2025affectgpt} (Figure~\ref{fig:wheel}). For wheel $w\in\{1,\ldots,5\}$, let $V_w$ denote the set of words that the official mapping assigns to a level-1 group of wheel $w$, let $g_w(y)$ be that group for $y\in V_w$, and let $V=\bigcup_w V_w$ be the mapped vocabulary. Define
 \[
-G_w(Y)=\{g_w(y):y\in Y\cap V\}.
+G_w(Y)=\{g_w(y):y\in Y\cap V_w\}.
 \]
-Words without a mapping on a given wheel are ignored. For clip $i$, the wheel-specific precision and recall are
+Words without a mapping on a given wheel are thus ignored on that wheel; most words of $V$ are mapped on some wheels but not on others. For clip $i$, the wheel-specific precision and recall are
 \begin{align}
 P_{i,w}
 &=
@@ -55,7 +55,7 @@ Thus, clips whose references map to no group on a particular wheel are excluded 
 \subsection{The Inner Crowd}
 \label{sec:crowd}
 
-For a given clip $x$, we repeatedly sample a frozen MLLM using the official OV-MER description prompt. Each generated description is then passed to the official emotion extractor, which returns a list of emotion words \citep{lian2026affectgptrl}. This process yields $N$ label sets, $L_1,\ldots,L_N$, which we treat as draws from the model's predictive distribution over emotion-word sets. We refer to this empirical distribution as the model's \emph{inner crowd}.
+For a given clip $x$, we repeatedly sample a frozen MLLM using the official OV-MER description prompt. Each generated description is then passed to the official emotion extractor, which returns a list of emotion words \citep{lian2026affectgptrl}. This process yields $N$ label sets, $L_1,\ldots,L_N$, which we treat as draws from the predictive distribution over emotion-word sets induced by the frozen MLLM together with the official extraction pipeline. We refer to these sampled predictions as the model's \emph{inner crowd}.
 
 We retain empty extracted lists when recording the sampled outputs. For utility estimation, let
 \[
@@ -87,7 +87,7 @@ F_w(Y,L)=
 \frac{2|G_w(Y)\cap G_w(L)|}
 {|G_w(Y)|+|G_w(L)|}
 \]
-is the per-clip F-score on wheel $w$. Here, $W_L$ contains only wheels on which the sampled reference has at least one mapped group, ensuring that the denominator is nonzero. The utility $u$ is a per-clip counterpart of the official wheel-based evaluation: it averages the wheel-specific F-scores over the evaluable wheels for each sampled reference.
+is the per-clip F-score on wheel $w$. Here, $W_L$ contains only wheels on which the sampled reference has at least one mapped group, ensuring that the denominator is nonzero. The utility $u$ is a per-clip counterpart of the official wheel-based evaluation: each sampled reference contributes equally to $\R$, while its own utility is averaged over the wheels on which it contains at least one mapped group, so the number of contributing wheels can differ between samples.
 
 \emph{Selection} restricts the decision space to the sampled candidates:
 \[
@@ -121,7 +121,7 @@ The proposition nevertheless identifies a source of potential improvement over s
 \[
 \sigma(Y)=\big(G_1(Y),\ldots,G_5(Y)\big)
 \]
-denote the group signature of a prediction across the five wheels. We call a clip \emph{novel} when the group signature of the set produced by \textsc{Construct} differs from that of every sampled candidate:
+denote the group signature of a prediction across the five wheels. We call a clip \emph{novel} when the group signature of the set produced by \textsc{Construct} differs from that of every evaluable sampled candidate:
 \[
 \sigma(\hat Y_{\textsc{Construct}})
 \neq \sigma(L_j)
@@ -132,12 +132,16 @@ This label-free criterion identifies instances for which the constructed predict
 \subsection{\textsc{Construct}}
 \label{sec:construct}
 
-\textsc{Construct} uses greedy search to approximate the maximization of $\R$ over $\mathcal{D}_{\mathrm{con}}$ (Algorithm~\ref{alg:construct} in Appendix~\ref{app:algorithm}). It first ranks all in-vocabulary words proposed by the crowd according to the number of sampled sets containing each word, retaining the top $K$ as a candidate pool. It then adds the candidate word with the highest $\R$, and keeps adding the candidate word that yields the largest increase in $\R$ for as long as that increase is positive. The procedure terminates when no remaining candidate improves the utility or the constructed set reaches the maximum size $M$.
+\textsc{Construct} searches a restricted version of $\mathcal{D}_{\mathrm{con}}$ greedily (Algorithm~\ref{alg:construct} in Appendix~\ref{app:algorithm}). It ranks the words of $C$ by the number of sampled sets containing each word (ties broken alphabetically) and keeps the top $K$ as a candidate pool $C_K=\operatorname{Top}_K(C)$, which defines the restricted space
+\[
+\mathcal{D}_{K,M}=\{Y:Y\subseteq C_K,\ |Y|\le M\}\subseteq\mathcal{D}_{\mathrm{con}}.
+\]
+With the marginal gain $\Delta(y\mid Y)=\R(Y\cup\{y\})-\R(Y)$ and $\R(\emptyset)=0$, it starts from $Y=\emptyset$ and repeatedly selects $y^\star=\arg\max_{y\in C_K\setminus Y}\Delta(y\mid Y)$, adding it only if $\Delta(y^\star\mid Y)>0$ and $|Y|<M$; ties go to the more frequent word. The procedure terminates when no remaining candidate yields a positive marginal gain or the set reaches $M$ words. If it terminates with $Y=\emptyset$, which happens only when no candidate shares a group with any evaluable sample, \textsc{Construct} returns the most frequent word of $C_K$.
 
 Importantly, word frequency is used only to restrict the search space; it does not determine which words are included in the final prediction. Inclusion is instead determined by the marginal improvement in expected utility. This leads to two properties. First, a candidate word receives agreement support from every sampled set containing any word mapped to the same emotion group, so agreement is measured at the granularity of the evaluation metric rather than exact lexical matches. Second, each sampled set is evaluated as a complete reference, preserving the co-occurrence patterns among emotion groups and the number of labels generated per sample. Consequently, the empirical utility accounts for dependencies among labels without assuming their independence.
 
 \paragraph{Constants.}
-We use $N=16$ sampled answers, a candidate-pool size of $K=12$, a maximum output size of $M=6$, and a balanced F-score ($\beta=1$) in $u$. These values are fixed globally before benchmark evaluation, with no benchmark-specific tuning. Ablations in \S\ref{sec:ablation} examine the effects of the candidate-pool and output-size constraints; $K$ and $M$ rarely bind for the reported main results (the six-word cap is reached on fewer than 1\% of clips, and enlarging the candidate pool changes EW-F by at most 0.10). The number of samples $N$ controls the trade-off between estimation quality and inference cost.
+We use $N=16$ sampled answers, a candidate-pool size of $K=12$, a maximum output size of $M=6$, and a balanced F-score ($\beta=1$) in $u$. These values are fixed globally before benchmark evaluation, with no benchmark-specific tuning. The candidate pool truncates the crowd vocabulary on most clips (59--84\%, depending on the set and backbone), whereas the six-word output cap is reached on fewer than 1\% of clips. The results are nevertheless insensitive to both constraints: enlarging the pool to 16, 24 or all crowd words changes EW-F by at most 0.11 points (on the 0--100 scale) on every set and backbone we tested, and raising $M$ to 8 or 12 changes it by at most 0.02 points (\S\ref{sec:ablation}). The number of samples $N$ controls the trade-off between estimation quality and inference cost.
 
 \paragraph{Per-clip utility versus the corpus-level metric.}
 The official EW-F in Eq.~\ref{eq:ewf} is an F-score computed from corpus-level precision and recall averages, whereas $\R$ averages per-clip F-scores over sampled references. Therefore, EW-F does not decompose into independent per-clip utilities.

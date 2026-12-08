@@ -4,11 +4,11 @@
 \label{alg:construct}
 \KwIn{label sets $L_1..L_N$; candidate size $K$; maximum size $M$}
 $C_K \leftarrow$ top-$K$ in-vocabulary words by the number of sets that contain them\;
-$Y \leftarrow \emptyset$;\ $b \leftarrow -1$\;
+$Y \leftarrow \emptyset$;\ $b \leftarrow \R(\emptyset)=0$\;
 \While{$|Y| < M$}{
   $y^\star \leftarrow \arg\max_{y\in C_K\setminus Y} \R(Y\cup\{y\})$ \tcp*{Eq.~\ref{eq:rhat}}
   \lIf{$\R(Y\cup\{y^\star\}) \le b$}{\textbf{break}}
   $b \leftarrow \R(Y\cup\{y^\star\})$;\ $Y \leftarrow Y\cup\{y^\star\}$\;
 }
-\Return $Y$ (or the most frequent word if $Y=\emptyset$)
+\Return $Y$ (or the most frequent word of $C_K$ if $Y=\emptyset$)
 \end{algorithm}
