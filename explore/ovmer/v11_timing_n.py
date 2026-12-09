@@ -7,7 +7,8 @@ Phases (one engine per process, so the two models never share a GPU):
             The order of the N values is shuffled per batch (seeded) so drift (thermal, fragmentation) does not line up with N.
             Prefix caching is ON as in the main runs (the N child requests of one call share the prefill), and the prefix and multimodal
             caches are cleared before every timed call, so no call reuses work of an earlier one.
-            One warm-up request is excluded. Output: per (B, N) and batch, wall seconds, clips, output tokens, prompt tokens.
+            One warm-up request is excluded. A request with max_tokens=1 ('prefill') measures the time to the first token (multimodal
+            input processing, encoders and prompt prefill); decoding time = time(N) - time(prefill). Output: per (B, N) and batch, wall seconds, clips, output tokens, prompt tokens.
             The descriptions of the largest N (and greedy) are written to --texts (scratch, NOT the notebook output) for phase extract.
   extract : Qwen2.5-7B-Instruct (official prompt, temperature 0.7), tensor parallel. Two modes, both timed after a warm-up:
             per-clip (one generate call with the first N descriptions of one clip, for each N) and bulk (all prompts of the largest N
@@ -56,6 +57,7 @@ def gen_phase(a):
     sp = {n: SamplingParams(n=n, temperature=1.0, top_p=1.0, min_p=0.05, max_tokens=a.max_new, stop_token_ids=stop_ids, seed=1000)
           for n in ns}
     sp["greedy"] = SamplingParams(n=1, temperature=0.0, max_tokens=a.max_new, stop_token_ids=stop_ids)
+    sp["prefill"] = SamplingParams(n=1, temperature=0.0, max_tokens=1)  # time to the first token: input processing, encoders, prefill
     tmp = tempfile.mkdtemp(); inps, keep = [], []
     fo = open(a.out, "a")
     meta = dict(phase="gen", model=a.model, tp=a.tp, cache_off=off, clips=len(items), ns=ns, batches=bs, max_new=a.max_new)
@@ -75,7 +77,7 @@ def gen_phase(a):
         for b in range(0, len(inps), B):
             if (time.time() - t_start) / 3600 > a.hours:
                 print("time budget reached", flush=True); complete = False; break
-            order = ns + ["greedy"]; rng.shuffle(order)
+            order = ns + ["greedy", "prefill"]; rng.shuffle(order)
             for n in order:
                 batch = inps[b:b + B]
                 try:

@@ -1,8 +1,8 @@
 """Figure 1 (teaser, one column, top right of page 1), modelled on Figure 1 of Mei et al. (ACL 2026, GDWM): one result plot.
 Main comparison: frozen Qwen2.5-Omni-7B with CONSTRUCT, as the inner crowd grows (N = 1..16 sampled answers), against trained
-OV-MER models that answer once. MBR (7B, select one answer) dotted; CONSTRUCT with the 3B backbone as a thin line.
+OV-MER models that answer once. MBR (select one answer) dotted. 2026-12-09 (user): 3B line and backbone labels removed.
 Numbers (aggregate, OV-MERD+, EW-F):
-  7B CONSTRUCT and MBR by N: explore/ovmer/v9b_report_7b_2026-12-08.md (v5_crowd.py on Omni-7B; N = 16: 68.52 / 68.21);
+  7B CONSTRUCT and MBR by N: explore/ovmer/v12_budget.py (2026-12-09; same subsets for every decoder; N = 16: 68.52 / 68.21);
   3B CONSTRUCT by N: explore/ovmer/v6_report_addendum2_2026-12-06.md (N = 16: 67.65);
   AffectGPT (SFT) 62.52 and AffectGPT-RL 68.05: arXiv 2605.06126, Table 3 (audio + video + text) [Table 4: 68.05 +- 0.33 over runs];
   MER-R1 removed from all figures and tables (user, 2026-12-07: preprint, no code). Labels give the training recipe only.
@@ -15,8 +15,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 N = [1, 2, 4, 8, 16]
-U0 = [59.92, 64.76, 66.90, 68.15, 68.52]      # 7B
-MBR = [59.82, 61.51, 65.44, 67.06, 68.21]     # 7B
+U0 = [59.75, 64.85, 66.51, 68.19, 68.52]      # 7B, v12_budget.py (20 subsets per N < 16)
+MBR = [60.00, 61.18, 65.19, 66.82, 68.21]     # 7B, v12_budget.py
 U03 = [58.2, 63.3, 65.5, 66.8, 67.65]         # 3B
 AGPT, AGRL = 62.52, 68.05
 BLUE, VERM, PURP, GREY = "#0072B2", "#D55E00", "#CC79A7", "#7A7A7A"
@@ -38,11 +38,9 @@ def main(a):
         else:
             ax.text(0.14, y + 0.25, f"{lab} ({sub})", color=col, fontsize=8, va="bottom")
     ax.plot(x, MBR, color="#9A9A9A", ls=":", lw=1.0, marker="o", ms=3, mfc="white", zorder=2)
-    ax.text(2.05, MBR[2] - 0.45, "MBR (7B)", color="#7A7A7A", fontsize=8, va="top", ha="left")
-    ax.plot(x, U03, color=BLUE, ls="-", lw=0.9, alpha=0.45, marker="o", ms=3, zorder=3)
-    ax.text(4.12, U03[-1] - 0.35, "3B", color=BLUE, alpha=0.7, fontsize=8, va="top", ha="right")
+    ax.text(2.05, MBR[2] - 0.45, "MBR", color="#7A7A7A", fontsize=8, va="top", ha="left")
     ax.plot(x, U0, color=BLUE, ls="-", lw=2.0, marker="*", ms=11, mec="black", mew=0.6, zorder=5)
-    ax.text(1.95, 67.35, "CONSTRUCT (7B)", color=BLUE, fontsize=8.5, fontweight="bold", va="center", ha="right")
+    ax.text(1.95, 67.35, "CONSTRUCT", color=BLUE, fontsize=8.5, fontweight="bold", va="center", ha="right")
     ax.set_xticks(x); ax.set_xticklabels([str(n) for n in N])
     ax.set_xlabel("Size of the inner crowd (sampled answers $N$)")
     ax.set_ylabel("EW-F on OV-MERD+")

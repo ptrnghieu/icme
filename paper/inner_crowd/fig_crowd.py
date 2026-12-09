@@ -14,7 +14,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 SETS = [("MER2025-FG", "MER2025-FG$^\\dagger$", 6.2), ("OV-MERD+", "OV-MERD+", 3.8), ("EmoS-MELD", "EmoS-MELD", 1.3),
-        ("MER2026-FG", "MER2026-FG", 5.1), ("E3mo", "E$^3$mo", 4.5)]
+        ("MER2026-FG", "MER2026-FG", 5.1)]  # E3mo removed 2026-12-09 (user)
 BLUE, VERM, SKY, GREY = "#0072B2", "#D55E00", "#56B4E9", "#BBBBBB"
 Q = [1, 2, 3, 4, 5]
 
@@ -26,7 +26,7 @@ def style():
                          "axes.spines.top": False, "axes.spines.right": False})
 
 
-def row(n=5, h=1.5, wspace=0.28):
+def row(n=4, h=1.5, wspace=0.28):
     return plt.subplots(1, n, figsize=(6.3, h), gridspec_kw={"wspace": wspace})
 
 

@@ -7,94 +7,118 @@
 \label{sec:setup}
 
 \paragraph{Datasets.}
-We evaluate on three human-annotated OV-MER datasets with substantially different reference densities (Appendix~\ref{app:data}). MER2025-FG \citep{lian2025mer} contains 1,000 clips with an average of 6.2 reference words per clip and serves as our development set. OV-MERD+ \citep{lian2025affectgpt} contains 532 clips with 3.8 words per reference. EmoS-MELD contains 1,931 MELD clips \citep{poria2019meld} re-annotated using GoEmotions categories by three annotators \citep{guo2026emos}. Its reference retains categories selected by at least two annotators, yielding an average of 1.3 words per clip.
+We use four human-annotated OV-MER sets that differ in reference density (Appendix~\ref{app:data}). MER2025-FG \citep{lian2025mer} (1,000 clips, 6.2 reference words per clip) is the development set. The test sets are OV-MERD+ \citep{lian2025affectgpt} (532 clips, 3.8 words), MER2026-FG \citep{lian2026mer} (998 clips annotated with the MER2025-FG protocol, 5.1 words), and EmoS-MELD (1,931 MELD clips \citep{poria2019meld} re-annotated with GoEmotions categories \citep{guo2026emos}, keeping the categories chosen by at least two of three annotators; 1.3 words).
 
 \paragraph{Models and sampling.}
-We use two frozen backbones, Qwen2.5-Omni-7B and Qwen2.5-Omni-3B \citep{xu2025qwenomni}, running in fp16 with vLLM on T4 GPUs. Each model receives video frames, the audio track, and English subtitles. For every clip, we sample 16 descriptions using the official OV-MER description prompt (temperature 1.0 and min-$p$ 0.05), together with one greedy-decoded description. All descriptions are passed through the official emotion extractor, Qwen2.5-7B-Instruct \citep{qwen2024qwen25}, to obtain the corresponding emotion-word sets \citep{lian2026affectgptrl}.
+We use frozen Qwen2.5-Omni-7B and Qwen2.5-Omni-3B \citep{xu2025qwenomni} in fp16 with vLLM on T4 GPUs. Each model receives video frames, the audio track, and the English subtitle. Per clip, we sample 16 descriptions with the official OV-MER prompt (temperature 1.0, min-$p$ 0.05) and decode one greedy description; the official extractor, Qwen2.5-7B-Instruct \citep{qwen2024qwen25}, turns each description into emotion words \citep{lian2026affectgptrl}.
 
 \paragraph{Baselines.}
-All decoding methods use the same 16 sampled answers and the same greedy answer for each clip. We compare four groups of methods. \emph{Single-answer decoding:} Greedy returns the greedy-decoded answer. \emph{Selection:} MBR selects the sampled candidate with the highest empirical expected utility against the inner crowd \citep{freitag2022mbr}; USC delegates candidate selection to an LLM \citep{chen2023usc}, using either the extractor LLM reading the 16 descriptions (USC-text) or the multimodal backbone with the original clip (USC-self). \emph{Frequency-based decoding:} Top-$k$ retains the $k$ most frequent words, where $k$ is the median answer length. Majority retains words appearing in at least half of the sampled answers. $k$-of-$N$ implements the voting rule of Agent-MER \citep{lai2025agentmer}, retaining words named by at least $k$ answers, while Threshold implements the weighted-voting rule of MultiMER \citep{bao2026multimer}: after MultiMER's word normalization, each answer casts rank-decayed votes, words whose vote reaches at least $\tau$ times the maximum vote are retained, and the output is clipped to three to six words. The voting parameters $k$ and $\tau$ are selected on MER2025-FG and held fixed on the two test sets. All methods operate on the same sampled outputs to ensure a controlled comparison of their decoding strategies.
+All decoders share the same 16 sampled answers and the same greedy answer per clip. \emph{Single answer:} Greedy. \emph{Selection:} MBR \citep{freitag2022mbr}, and USC \citep{chen2023usc} with either the extractor LLM reading the 16 descriptions (USC-text) or the backbone with the clip (USC-self). \emph{Frequency-based construction:} Top-$k$ (the $k$ most frequent words, $k$ the median answer length), Majority (words in at least half of the answers), $k$-of-$N$ \citep{lai2025agentmer}, and the weighted-vote Threshold rule of MultiMER \citep{bao2026multimer}; $k$ and $\tau$ are tuned on MER2025-FG and fixed on the test sets (Appendix~\ref{app:data}).
 
 \paragraph{Evaluation.}
-We report EW-F using the official emotion mapping and scorer (Eq.~\ref{eq:ewf}), with scores presented on a 0--100 scale. We estimate uncertainty using paired bootstrap resampling over clips (2,000 replicates; 95\% confidence intervals). For method comparisons, confidence intervals are computed over paired score differences.
+We report EW-F (Eq.~\ref{eq:ewf}, 0--100) with the official mapping and a scorer re-implemented line by line from the official code. 95\% confidence intervals come from 2,000 paired bootstrap resamples of clips.
 
 \subsection{Main Results}
 \label{sec:results}
 
 \begin{table*}[t]
 \centering\small
-\setlength{\tabcolsep}{5pt}
+\setlength{\tabcolsep}{4.5pt}
 \begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{l ccc ccc}
+\begin{tabular}{l cccc cccc}
 \toprule
-& \multicolumn{3}{c}{Qwen2.5-Omni-7B} & \multicolumn{3}{c}{Qwen2.5-Omni-3B} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}
-Decoder & MER2025-FG$^\dagger$ & OV-MERD+ & EmoS-MELD & MER2025-FG$^\dagger$ & OV-MERD+ & EmoS-MELD \\
+& \multicolumn{4}{c}{Qwen2.5-Omni-7B} & \multicolumn{4}{c}{Qwen2.5-Omni-3B} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Decoder & MER2025-FG$^\dagger$ & OV-MERD+ & EmoS-MELD & MER2026-FG & MER2025-FG$^\dagger$ & OV-MERD+ & EmoS-MELD & MER2026-FG \\
 \midrule
-Greedy & 54.62 & 61.89 & 54.38 & 52.00 & 62.16 & 54.34 \\
+Greedy & 54.62 & 61.89 & 54.38 & 62.46 & 52.00 & 62.16 & 54.34 & 60.93 \\
 \midrule
-MBR & 63.03 & 68.21 & 59.07 & 63.36 & 66.57 & 58.52 \\
-USC-text & 54.57 & 59.59 & 54.02 & 53.36 & 58.94 & 52.75 \\
-USC-self & 53.38 & 59.74 & 53.73 & 53.68 & 58.33 & 52.39 \\
+MBR & 63.03 & \underline{68.21} & \underline{59.07} & 70.98 & 63.36 & 66.57 & \underline{58.52} & 70.54 \\
+USC-text & 54.57 & 59.59 & 54.02 & 61.12 & 53.36 & 58.94 & 52.75 & 61.86 \\
+USC-self & 53.38 & 59.74 & 53.73 & 62.24 & 53.68 & 58.33 & 52.39 & 58.85 \\
 \midrule
-Top-$k$ & 58.14 & 64.62 & 57.07 & 57.51 & 63.57 & 56.73 \\
-Majority & 47.28 & 57.20 & 52.41 & 46.97 & 57.65 & 52.30 \\
-$k$-of-$N$ \citep{lai2025agentmer} & \textbf{67.94} & 68.01 & 55.18 & 68.02 & 66.43 & 54.30 \\
-Threshold \citep{bao2026multimer} & 67.84 & 67.75 & 55.05 & \textbf{68.56} & 67.02 & 55.60 \\
+Top-$k$ & 58.14 & 64.62 & 57.07 & 68.19 & 57.51 & 63.57 & 56.73 & 66.80 \\
+Majority & 47.28 & 57.20 & 52.41 & 58.95 & 46.97 & 57.65 & 52.30 & 58.52 \\
+$k$-of-$N$ \citep{lai2025agentmer} & \textbf{67.94} & 68.01 & 55.18 & \underline{73.22} & \underline{68.02} & 66.43 & 54.30 & 72.00 \\
+Threshold \citep{bao2026multimer} & \underline{67.84} & 67.75 & 55.05 & \textbf{73.42} & \textbf{68.56} & \underline{67.02} & 55.60 & \textbf{73.22} \\
 \midrule
-\textsc{Construct} (ours) & 64.67 & \textbf{68.52} & \textbf{59.99} & 65.25 & \textbf{67.65} & \textbf{59.50} \\
+\textsc{Construct} (ours) & 64.67 & \textbf{68.52} & \textbf{59.99} & 72.13 & 65.25 & \textbf{67.65} & \textbf{59.50} & \underline{72.37} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{EW-F of decoders using the same 16 sampled answers from a frozen backbone, grouped into single-answer decoding, selection, frequency-based decoding, and set construction. $^\dagger$Development set, on which the voting parameters $k$ and $\tau$ are selected. Average reference lengths are 6.2 (MER2025-FG), 3.8 (OV-MERD+), and 1.3 (EmoS-MELD) words per clip. Bold indicates the best score in each column.}
+\caption{EW-F of decoders that use the same 16 sampled answers of a frozen backbone, grouped into single-answer decoding, selection, frequency-based construction, and utility-based construction. $^\dagger$Development set, on which $k$ and $\tau$ are tuned. Average reference lengths: 6.2 (MER2025-FG), 3.8 (OV-MERD+), 1.3 (EmoS-MELD), and 5.1 (MER2026-FG) words per clip. Best in \textbf{bold}, second best \underline{underlined}.}
 \label{tab:main}
 \end{table*}
 
-\paragraph{\textsc{Construct} achieves the best performance on both held-out benchmarks.}
-With both frozen backbones, \textsc{Construct} achieves the highest EW-F among the evaluated decoders on OV-MERD+ and EmoS-MELD (Table~\ref{tab:main}). With Qwen2.5-Omni-7B, it improves over greedy decoding by 6.63 points on OV-MERD+ (95\% CI: [4.65, 8.78]) and 5.60 points on EmoS-MELD (95\% CI: [4.47, 6.80]), and over the two USC variants by 6.0 to 8.9 points on these two benchmarks. The gains over MBR are smaller, ranging from 0.30 to 1.89 points across the six benchmark--backbone combinations. The paired confidence intervals exclude zero in all cases except OV-MERD+ with the 7B backbone, where the improvement is 0.30 points (95\% CI: [$-0.36$, 1.08]).
-
-Notably, \textsc{Construct} achieves these gains without producing longer predictions. Its outputs contain an average of 2.25--2.60 words, compared with 2.54--2.79 for MBR. In a separate resampling analysis that redraws the 16 answers within each clip while keeping the clips fixed, the scores of \textsc{Construct}, MBR, $k$-of-$N$, and Threshold vary with standard deviations of 0.24 to 0.50 points.
-
-\paragraph{Development-tuned frequency thresholds do not transfer reliably.}
-The frequency-based methods are sensitive to their aggregation criteria. Majority produces only 1.2--1.4 words per clip, reflecting the lexical disagreement among answers that often express the same emotion group using different words (\S\ref{sec:rq1}). In contrast, $k$-of-$N$ and Threshold, tuned on the dense development references, produce about five (Threshold) to seven ($k$-of-$N$) words. They perform best on MER2025-FG and approach \textsc{Construct} on OV-MERD+, but trail it by 3.9--5.2 points on EmoS-MELD. Even when their thresholds are selected separately using each test set's annotations, an oracle analysis unavailable to a deployed system, they outperform \textsc{Construct} only once, by 0.18 points (Threshold on OV-MERD+ with the 7B backbone), and remain 0.3--2.7 points below it in the other configurations. In contrast, \textsc{Construct} requires no benchmark-specific threshold. We investigate the source of this transfer sensitivity in \S\ref{sec:density}.
+\paragraph{Comparison with decoding strategies.}
+Table~\ref{tab:main} compares the decoders on the same answers. \textsc{Construct} improves over every selection decoder on all three test sets with both backbones: over Greedy by 5.2--11.4 points (7B, OV-MERD+: +6.63, 95\% CI [4.65, 8.78]), over the two USC variants by 6.0--13.5 points, and over MBR by 0.30--1.82 points, with paired intervals that exclude zero except on OV-MERD+ with the 7B backbone (+0.30 [$-$0.36, 1.08]). These gains do not come from longer outputs: \textsc{Construct} predicts 2.1--2.6 words per clip, MBR 2.5--2.8. Among the frequency-based rules, Top-$k$ and Majority fall behind \textsc{Construct} on every set; Majority keeps only 1.2--1.4 words because answers often name the same emotion group with different words (\S\ref{sec:rq1}). The dev-tuned $k$-of-$N$ and Threshold rules, which predict about seven and five words, are best on the dense development set, and Threshold is also best on MER2026-FG (by 1.29 and 0.85 points over \textsc{Construct}, with intervals that include zero); they are 0.5--1.2 points below \textsc{Construct} on OV-MERD+ and 3.9--5.2 points below on the sparse EmoS-MELD. Over the three test sets, \textsc{Construct} is never more than 1.29 points (7B) or 0.85 points (3B) below the best decoder, whereas the worst-case gap is 4.94/3.90 points for Threshold and 4.81/5.20 for $k$-of-$N$. \S\ref{sec:density} relates this pattern to reference density.
 
 \begin{table*}[t]
 \centering\small
-\setlength{\tabcolsep}{5pt}
+\setlength{\tabcolsep}{4pt}
 \begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{l c l l ccc}
+\begin{tabular}{l >{\raggedright\arraybackslash}p{6.4cm} >{\raggedright\arraybackslash}p{3.6cm} ccc}
 \toprule
- & & & & \multicolumn{3}{c}{Input modalities} \\
-\cmidrule(lr){5-7}
-System & Size & Emotion training & Inference & A+T & V+T & A+V+T \\
+ & & & \multicolumn{3}{c}{Input modalities} \\
+\cmidrule(lr){4-6}
+System & Paradigm & Inference & A+T & V+T & A+V+T \\
 \midrule
-\multicolumn{7}{l}{\emph{Trained on emotion data (SFT / RL)}} \\
-R1-Omni \citep{zhao2025r1omni} & 0.5B & RL & single & -- & -- & 55.24 \\
-Emotion-LLaMA \citep{cheng2024emotionllama} & 7B & SFT & single & -- & -- & 52.97 \\
-AffectGPT \citep{lian2025affectgpt} & 7B & SFT & single & 59.98 & 61.65 & 62.52 \\
-Light-MER \citep{zheng2026lightmer} & 0.6B & KD + RL & single & 53.75 & 51.51 & 63.28 \\
-Nano-EmoX \citep{huang2026nanoemox} & 2.2B & SFT & single & -- & -- & 64.75 \\
-EmoAgent-R1 \citep{fang2026emoagentr1} & 7B & SFT + RL & agents & -- & \textbf{64.29} & -- \\
-AffectGPT + AffectAgent \citep{wang2026affectagent} & 7B & SFT + RL & agents + RAG & -- & -- & 65.13 \\
-OPPO \citep{han2026oppo} & n/r & SFT + RL & single & -- & -- & 67.16 \\
-AffectGPT-RL$^\ddagger$ \citep{lian2026affectgptrl} & 7B & SFT + RL & single & \textbf{65.49} & 62.42 & 68.05 \\
+\multicolumn{6}{l}{\emph{Trained on emotion data (SFT/RL)}} \\
+R1-Omni \citep{zhao2025r1omni} & Cold-start SFT on 580 reasoning-annotated clips, then RL with verifiable rewards (GRPO) on MAFW and DFEW & Single response & -- & -- & 55.24 \\
+Emotion-LLaMA \citep{cheng2024emotionllama} & Two-stage instruction tuning on MERR (coarse-grained pre-training, then fine-grained tuning) & Single response & -- & -- & 52.97 \\
+AffectGPT \citep{lian2025affectgpt} & SFT on MER-Caption+ & Single response & 59.98 & 61.65 & 62.52 \\
+Light-MER \citep{zheng2026lightmer} & Knowledge distillation from an 8B teacher into a 0.6B student, then multi-reward GRPO & Single response & 53.75 & 51.51 & 63.28 \\
+Nano-EmoX \citep{huang2026nanoemox} & Three-phase curriculum instruction tuning, from perception to empathy tasks & Single response & -- & -- & 64.75 \\
+EmoAgent-R1 \citep{fang2026emoagentr1} & Cold-start SFT, then progressive GRPO for agent routing and reasoning & Router + specialized agent & -- & \textbf{64.29} & -- \\
+AffectGPT + AffectAgent \citep{wang2026affectagent} & SFT, then multi-agent PPO (MAPPO) with a shared affective reward & Multi-agent retrieval-augmented generation & -- & -- & 65.13 \\
+OPPO \citep{han2026oppo} & SFT, then GRPO with omni-perception policy optimization & Single response & -- & -- & 67.16 \\
+AffectGPT-RL \citep{lian2026affectgptrl} & Cold-start SFT on MER-Caption+, then GRPO on MER2025-FG$^\ddagger$ & Single response & \textbf{65.49} & \underline{62.42} & \underline{68.05} \\
 \midrule
-\multicolumn{7}{l}{\emph{Training-free, test-time methods (no parameter update)}} \\
-Qwen3-VL-8B + VEENA \citep{zhang2026veena} & 8B & -- & internal intervention & -- & 49.86 & -- \\
-AffectGPT + LAMR \citep{huang2026lamr} & 7B & SFT$^\S$ & internal intervention & -- & -- & 61.04 \\
-Qwen2.5-Omni-3B + \textsc{Construct} (ours) & 3B & -- & 16 samples, set decoding & -- & -- & 67.65 \\
-Qwen2.5-Omni-7B + \textsc{Construct} (ours) & 7B & -- & 16 samples, set decoding & -- & -- & \textbf{68.52} \\
+\multicolumn{6}{l}{\emph{Training-free (no parameter update)}} \\
+Qwen3-VL-8B + VEENA \citep{zhang2026veena} & None & Steering-vector intervention & -- & 49.86 & -- \\
+AffectGPT + LAMR \citep{huang2026lamr} & None (applied to the SFT-trained AffectGPT) & Layer-adaptive attention rebalancing & -- & -- & 61.04$^\S$ \\
+Qwen2.5-Omni-3B + \textsc{Construct} & None & 16 sampled answers + set construction & -- & -- & 67.65 \\
+Qwen2.5-Omni-7B + \textsc{Construct} & None & 16 sampled answers + set construction & -- & -- & \textbf{68.52} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{EW-F on OV-MERD+. Published results are as reported in peer-reviewed papers; numbers of R1-Omni, Emotion-LLaMA, AffectGPT, and AffectGPT-RL are taken from \citet[Table~3]{lian2026affectgptrl}. Size: model size as reported in the source papers (n/r: not reported). Emotion training of the evaluated model: --, none; KD, knowledge distillation. Inference: single, one generated answer; agents, multiple specialized agents; internal intervention, attention or activation editing at inference time. Input modalities: A, audio; V, video; T, text; --, not reported. $^\ddagger$Initialized by supervised fine-tuning on MER-Caption+ and trained with reinforcement learning on MER2025-FG; AffectGPT and AffectGPT-RL use Qwen2.5-7B-Instruct as their language model. $^\S$Inherited from the fine-tuned AffectGPT; LAMR is compared in its paper against a re-run AffectGPT baseline of 59.44. Bold: best score for each input setting.}
+\caption{EW-F on OV-MERD+ as reported in peer-reviewed papers; R1-Omni, Emotion-LLaMA, AffectGPT, and AffectGPT-RL are taken from \citet[Table~3]{lian2026affectgptrl}. Inputs: A, audio; V, video; T, text; --, not reported. AffectGPT and AffectGPT-RL use Qwen2.5-7B-Instruct as their language model. $^\ddagger$Our development set. $^\S$Compared in its paper with a re-run AffectGPT baseline of 59.44. Best per input setting in \textbf{bold}, second best \underline{underlined}.}
 \label{tab:published}
 \end{table*}
 
-\paragraph{A frozen model reaches the best published result.}
-Without additional task-specific training, Qwen2.5-Omni-7B with \textsc{Construct} achieves 68.52 EW-F on OV-MERD+, the highest among the published audio--video--text results in Table~\ref{tab:published}: it exceeds the RL-trained AffectGPT-RL (68.05) by 0.47 points and OPPO (67.16) by 1.36 points, and every other system by more than three points. The 3B backbone reaches 67.65, above all systems except AffectGPT-RL. The two prior training-free methods intervene on a fine-tuned AffectGPT (LAMR, 61.04) or on a vision--language model without audio (VEENA, 49.86); the general-purpose MLLMs without emotion training stay below 50. We note, however, that these are cross-paper comparisons rather than controlled backbone-to-backbone evaluations: the systems differ in their language models, encoders, frame sampling, and training data.
+\paragraph{Comparison with SFT/RL-based systems.}
+Table~\ref{tab:published} places \textsc{Construct} among published OV-MERD+ results. With no task-specific training, Qwen2.5-Omni-7B with \textsc{Construct} reaches 68.52 EW-F, the highest audio--video--text result among the peer-reviewed systems we found: 0.47 points above AffectGPT-RL, which adds GRPO on MER2025-FG to SFT on MER-Caption+, and 1.36 points above OPPO. The 3B backbone reaches 67.65, above every trained system except these two. The other training-free methods edit the internal computation of a model (VEENA, LAMR), whereas \textsc{Construct} only aggregates sampled outputs and could be combined with them. These are cross-paper comparisons: the systems differ in language model, encoders, frame sampling, and training data.
 
-Generating and extracting 16 answers costs 10.0 GPU-seconds per clip with the 3B model on one T4 and 18.7 GPU-seconds with the 7B model on two T4 GPUs, including media decoding. For the 3B model, this is approximately 1.9 times the cost of a single greedy prediction (5.3 GPU-seconds). Figure~\ref{fig:teaser} illustrates how performance changes as the inner crowd grows.
+\paragraph{Inference cost.}
+\textsc{Construct} replaces training with inference compute. Table~\ref{tab:cost} breaks the latency per clip into the multimodal prefill, which a request with $N$ samples pays once, the decoding of the $N$ descriptions, and their label extraction, and compares it with a single greedy answer and with AffectGPT-RL run on the same GPUs; Figure~\ref{fig:tradeoff} plots EW-F against latency as $N$ grows. In our main runs, 16 answers with extraction cost 10.0 GPU-seconds per clip with the 3B model on one T4 and 18.7 GPU-seconds with the 7B model on two T4s, about 1.9 times a single greedy prediction for the 3B model (5.3 GPU-seconds). \tbd{prefill/decoding breakdown, AffectGPT-RL latency, and the latency at which \textsc{Construct} reaches 68.05}
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l c rrr r r}
+\toprule
+System & $N$ & Prefill & Decode & Extract & Latency & EW-F \\
+\midrule
+AffectGPT-RL & 1 & \tbd{} & \tbd{} & -- & \tbd{} & 68.05 \\
+\midrule
+Omni-7B, greedy & 1 & \tbd{} & \tbd{} & \tbd{} & \tbd{} & 61.89 \\
+Omni-7B + \textsc{Construct} & 4 & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \NFOURSEVEN \\
+ & 8 & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \NEIGHTSEVEN \\
+ & 16 & \tbd{} & \tbd{} & \tbd{} & \tbd{} & 68.52 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{Inference cost per clip on OV-MERD+ (seconds; two T4 GPUs, vLLM, prefix caching on). Prefill: multimodal prompt processing, paid once per request; Decode: generating the $N$ descriptions; Extract: label extraction of the $N$ descriptions. AffectGPT-RL uses its released checkpoint and inference code. EW-F for $N<16$: mean over 20 random subsets of the 16 answers.}
+\label{tab:cost}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\fbox{\parbox[c][3.6cm][c]{0.92\columnwidth}{\centering\small\textcolor{red}{[pending: EW-F on OV-MERD+ vs.\ latency per clip;\\\textsc{Construct} (7B) for $N=1,2,4,8,16,32$;\\MBR at the same $N$; AffectGPT-RL as a point]}}}
+\caption{EW-F versus inference latency on OV-MERD+ (Qwen2.5-Omni-7B, two T4 GPUs). Each point of \textsc{Construct} and MBR is a sample budget $N$; AffectGPT-RL answers once.}
+\label{fig:tradeoff}
+\end{figure}
 
 \subsection{Why Construction Helps}
 \label{sec:analysis}
@@ -102,28 +126,22 @@ Generating and extracting 16 answers costs 10.0 GPU-seconds per clip with the 3B
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_rq1.pdf}
-\caption{\textbf{The inner crowd carries usable uncertainty} (Qwen2.5-Omni-7B; one panel per dataset, with its average reference length). Each panel plots the fraction of candidate words whose mapped wheel-1 emotion group appears in the reference against the fraction of sampled answers containing that group (dotted: perfect calibration). Inset numbers: AUROC of group frequency for separating correct from incorrect candidates, the AUROC of exact-word frequency in parentheses, and the expected calibration error (ECE) of group frequency. $^\dagger$Development set.}
+\caption{\textbf{The inner crowd carries usable uncertainty} (Qwen2.5-Omni-7B; one panel per dataset with its average reference length). Each panel plots the fraction of candidate words whose wheel-1 emotion group appears in the reference against the fraction of sampled answers containing that group (dotted: perfect calibration). Inset: AUROC of group frequency for separating correct from incorrect candidates, AUROC of exact-word frequency in parentheses, and expected calibration error (ECE) of group frequency. $^\dagger$Development set.}
 \label{fig:rq1}
 \end{figure*}
 
-\paragraph{RQ1: The inner crowd agrees more consistently on emotion groups than on individual words.}\label{sec:rq1}
-For Qwen2.5-Omni-7B, the union of the 16 sampled answers covers 89\% of the reference groups on wheel~1 of OV-MERD+, but only 44\% of the reference words. Moreover, group frequency provides a substantially stronger signal of label correctness than exact-word frequency. Across candidate word instances, the fraction of answers containing any word mapped to a candidate's emotion group distinguishes correct from incorrect candidates with an AUROC of 0.853 on OV-MERD+ and 0.835 on EmoS-MELD. By comparison, the fraction containing the exact candidate word achieves AUROCs of only 0.602 and 0.584, respectively. The corresponding AUPRC values are 0.811 and 0.671 for group frequency, compared with 0.574 and 0.411 for exact-word frequency.
-
-The calibration analysis further shows that group frequency is reasonably calibrated on the two MER benchmarks (expected calibration error 0.09 on MER2025-FG and 0.07 on OV-MERD+) but overconfident on the sparsely annotated EmoS-MELD (0.16; Figure~\ref{fig:rq1}a). Crowd disagreement also provides a useful indicator of prediction difficulty: the per-clip wheel-averaged F-score of \textsc{Construct} decreases from 79 to 52 on OV-MERD+ and from 70 to 39 on EmoS-MELD between the lowest and highest quintiles of crowd entropy (Figure~\ref{fig:rq1}b). These results support the use of emotion-group-level agreement as the basis for construction; the ablation in \S\ref{sec:ablation} further examines its contribution. The 3B backbone exhibits the same pattern, with group-frequency AUROCs of 0.867 and 0.842, compared with 0.600 and 0.581 for exact-word frequency.
+\paragraph{RQ1: The inner crowd agrees on emotion groups, not on words.}\label{sec:rq1}
+The crowd names the right emotion groups more consistently than the right words. With Qwen2.5-Omni-7B, the union of the 16 answers covers 89\% of the wheel-1 reference groups on OV-MERD+ but only 44\% of the reference words. Correspondingly, the fraction of answers that contain a candidate's emotion group separates correct from incorrect candidates with an AUROC of 0.835--0.912 on the four sets, against 0.584--0.613 for the fraction that contain the exact word (Figure~\ref{fig:rq1}; AUPRC 0.671--0.894 against 0.411--0.628). Group frequency is close to calibrated on the three MER sets (ECE 0.055--0.094) and over-confident only on the sparse EmoS-MELD references (0.160). Crowd disagreement also signals difficulty: from the lowest to the highest quintile of the entropy of the group votes, the per-clip score of \textsc{Construct} falls on every set, from 79 to 52 on OV-MERD+ and from 70 to 39 on EmoS-MELD (Appendix~\ref{app:entropy}). The 3B backbone shows the same pattern (group AUROC 0.842--0.913, word AUROC 0.576--0.609). Measuring agreement on emotion groups, as $\R$ does, thus uses the signal that the crowd actually carries.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_rq2.pdf}
-\caption{\textbf{Construction benefits clips with greater crowd diversity} (Qwen2.5-Omni-7B; one panel per dataset). Clips are grouped into quintiles of crowd diversity, the mean pairwise distance between the group signatures of the sampled answers. Bars (left axis): fraction of clips whose constructed group signature matches no sampled answer (novel clips). Line (right axis): mean per-clip wheel-averaged F-score of \textsc{Construct} minus that of MBR, in EW-F points. $^\dagger$Development set.}
+\caption{\textbf{Construction helps where the crowd disagrees} (Qwen2.5-Omni-7B; one panel per dataset). Clips are grouped into quintiles of crowd diversity, the mean pairwise distance between the group signatures of the sampled answers. Bars (left axis): share of novel clips, whose constructed group signature matches no sampled answer. Line (right axis): mean per-clip score of \textsc{Construct} minus MBR, in EW-F points. $^\dagger$Development set.}
 \label{fig:rq2}
 \end{figure*}
 
-\paragraph{RQ2: Improvements over selection are concentrated on clips requiring novel set construction.}\label{sec:rq2}
-With Qwen2.5-Omni-7B, \textsc{Construct} produces a group signature absent from all sampled answers on 31\%, 26\%, and 32\% of clips in MER2025-FG, OV-MERD+, and EmoS-MELD, respectively. Furthermore, 34--41\% of its predictions combine words drawn from at least two sampled answers, rather than relying on a single generation. On the remaining clips, the group signature produced by \textsc{Construct} matches that of the MBR prediction in 98--99\% of cases. Thus, the two methods produce the same metric-level prediction on almost all non-novel clips.
-
-We further evaluate a hybrid decoder that uses \textsc{Construct} on novel clips and MBR on all remaining clips. We recompute corpus-level EW-F for this hybrid rather than aggregating per-clip score differences. The hybrid recovers 100--110\% of the full improvement of \textsc{Construct} over MBR across the three benchmarks (Appendix~\ref{app:rq2}), where the recovered fraction is measured relative to the full corpus-level EW-F difference between the two decoders. This percentage can exceed 100\% because \textsc{Construct} can incur small losses relative to MBR on some non-novel clips, which the hybrid avoids by retaining the MBR prediction on those instances.
-
-Novel predictions become increasingly frequent as the crowd becomes more diverse, rising from 0--1\% of clips in the least diverse quintile to 67--85\% in the most diverse quintile. The gain over MBR is similarly concentrated in the high-diversity region (Figure~\ref{fig:rq2}). Finally, the greedy search returns a lower empirical utility $\R$ than the MBR candidate on only 0.8--1.7\% of clips. Taken together, these findings support the interpretation that the benefit of \textsc{Construct} comes primarily from accessing a larger decision space, rather than from a different ranking of existing answers.
+\paragraph{RQ2: Gains over selection come from novel sets.}\label{sec:rq2}
+With Qwen2.5-Omni-7B, the constructed set has a group signature that no sampled answer has on 25--32\% of the clips of the four sets, and 30--41\% of the constructed sets combine words from at least two answers. On the other clips, \textsc{Construct} and MBR return the same group signature in 98--99\% of cases. A hybrid decoder that uses \textsc{Construct} on novel clips and MBR elsewhere recovers 100--110\% of the corpus-level gain of \textsc{Construct} over MBR (Appendix~\ref{app:rq2}). Both the share of novel clips and the gain over MBR grow with crowd diversity (Figure~\ref{fig:rq2}): novel clips rise from 0--1\% in the least diverse quintile to 67--85\% in the most diverse one, where the per-clip gain is largest on every set. The greedy search returns a lower $\R$ than the MBR answer on only 0.8--2.1\% of clips. The advantage of \textsc{Construct} thus comes from the larger decision space, used when the crowd is split, rather than from ranking the existing answers differently.
 
 \subsection{Tuned Decoders Are Sensitive to Reference Density}
 \label{sec:density}
@@ -131,18 +149,14 @@ Novel predictions become increasingly frequent as the crowd becomes more diverse
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig_density.pdf}
-\caption{\textbf{A decoder tuned on dense references loses its advantage on sparse ones.} Difference in EW-F between the recall-oriented decoder tuned on the development set and \textsc{Construct}, plotted against the average number of words per reference. Lines show development references thinned to at most $k$ words (mean over 20 draws); markers show the five benchmarks, with 95\% confidence intervals for the four test sets.}
+\caption{\textbf{A decoder tuned on dense references loses its advantage on sparse ones.} EW-F of the recall-oriented decoder tuned on the development set minus \textsc{Construct}, against the average number of words per reference. Lines: development references thinned to at most $k$ words (mean over 20 draws). Markers: the four benchmarks, with 95\% confidence intervals for the test sets.}
 \label{fig:density}
 \end{figure}
 
-A decoder optimized for one reference distribution need not retain its advantage under another. To examine this effect, we evaluate a recall-oriented decoding variant that scores candidate predictions against unions of three sampled answers (each answer together with the next two in sampling order, cyclically) rather than individual sampled answers. This objective favors predictions with broader coverage of the sampled emotion groups. On the development set, it outperforms \textsc{Construct} by 4.09 points with the 7B backbone and 3.88 points with the 3B backbone.
+A decoder chosen on one benchmark carries that benchmark's precision--recall balance. We take the configuration that is best on the development set, a recall-oriented variant of \textsc{Construct} that scores candidates against unions of three sampled answers (each answer with the next two in sampling order, cyclically). It beats \textsc{Construct} by 4.09 (7B) and 3.88 (3B) points on MER2025-FG. On the test sets its advantage shrinks with reference density, to 2.11 and 0.59 points on MER2026-FG (5.1 words) and 1.20 and 0.53 points on OV-MERD+ (3.8 words), and it reverses on EmoS-MELD (1.3 words), where the variant trails \textsc{Construct} by 3.85 [3.04, 4.66] and 4.03 [3.19, 4.85] points (Figure~\ref{fig:density}). Neither a yes/no verification step, the best addition on the 3B development set (55.85 against 59.50 on EmoS-MELD), nor an $F_\beta$ utility whose $\beta$ is calibrated on 20 labeled clips of each test set (3B) surpasses \textsc{Construct}.
 
-Based on this development-set result and the differences in reference density across benchmarks, we anticipated that the advantage would diminish and potentially reverse on sparsely annotated data. This expectation is borne out on the held-out benchmarks. The advantage decreases to 1.20 and 0.53 points on OV-MERD+ with the 7B and 3B backbones, respectively, and reverses on EmoS-MELD, where the recall-oriented variant trails \textsc{Construct} by 3.85 points (95\% CI: [$-4.66$, $-3.04$]) and 4.03 points (95\% CI: [$-4.85$, $-3.19$]), respectively (Figure~\ref{fig:density}). Adding a yes/no verification step, which gives the best configuration on the 3B development set, does not resolve this degradation: it achieves 55.85 EW-F on EmoS-MELD, compared with 59.50 for \textsc{Construct}. As an additional diagnostic, an $F_\beta$ utility whose $\beta$ is calibrated on 20 labeled clips from each test set does not surpass \textsc{Construct} on either benchmark (3B).
+\paragraph{Reference density sets the direction of the shift.}
+The benchmarks also differ in source, language, and annotation procedure. To isolate density, we thin the development references while keeping the clips and answers fixed. The advantage of the recall-oriented decoder falls from 3.88 points at 6.2 words to $-1.31$ at about one word per reference (3B; \THINSEVEN), reproducing the direction of the shift. The four benchmarks follow the same order, but MER2026-FG and EmoS-MELD lie below the thinning curve, so density explains the direction of the effect but not its full size. The best $\beta$ of an $F_\beta$ utility moves the same way, from 2.5 on MER2025-FG to 1.5 on OV-MERD+ and 0.9 on EmoS-MELD (3B), as the corpus-level weighting of precision and recall in EW-F predicts (Appendix~\ref{app:formulas}, Eq.~\ref{eq:lin}).
 
-\paragraph{Reference density explains the direction of the shift.}
-The three benchmarks differ not only in reference density but also in their data sources, languages, and annotation procedures. To isolate the effect of reference density, we additionally thin the MER2025-FG development references while keeping the underlying clips and model predictions unchanged. This controlled intervention reproduces the direction of the observed transfer effect: the recall-oriented decoder's advantage over \textsc{Construct} decreases from 3.88 points at the original density of 6.2 words per reference to $-1.31$ points at approximately one word per reference (3B; \THINSEVEN). However, the resulting shift accounts for only part of the performance drop on EmoS-MELD. These results suggest that reference density determines the direction of the transfer effect but does not fully explain its magnitude.
-
-The empirically best-performing $\beta$ in an $F_\beta$ utility also varies across benchmarks, decreasing from 2.5 on MER2025-FG to 1.5 on OV-MERD+ and 0.9 on EmoS-MELD (3B). This trend is consistent with the changing precision--recall balance described by Eq.~\ref{eq:lin}: denser references tend to favor recall, whereas sparser references increase the relative importance of precision.
-
-\paragraph{Frequency thresholds exhibit the same transfer sensitivity.}
-The advantage of \textsc{Construct} over the development-tuned $k$-of-$N$ and Threshold rules increases as reference density decreases. With the 7B backbone, the respective differences are $-3.27$ and $-3.17$ points on MER2025-FG, $+0.50$ and $+0.76$ points on OV-MERD+, and $+4.80$ and $+4.94$ points on EmoS-MELD. The 3B backbone exhibits the same trend: $-2.77/-3.31$, $+1.22/+0.63$, and $+5.20/+3.90$ points, respectively. Thus, a threshold selected on one benchmark implicitly reflects its reference characteristics, limiting its reliability when transferred to benchmarks with different annotation densities.
+\paragraph{Frequency thresholds show the same sensitivity.}
+The dev-tuned $k$-of-$N$ and Threshold rules follow the same order. \textsc{Construct} minus each rule is $-3.27$/$-3.17$ points on MER2025-FG, $-1.09$/$-1.29$ on MER2026-FG, $+0.51$/$+0.77$ on OV-MERD+, and $+4.81$/$+4.94$ on EmoS-MELD with the 7B backbone ($-2.77$/$-3.31$, $+0.37$/$-0.85$, $+1.22$/$+0.63$, and $+5.20$/$+3.90$ with 3B). A threshold chosen on one benchmark encodes its reference density; \textsc{Construct}, which fixes a balanced utility, is the safer choice when the density of the target benchmark is unknown.

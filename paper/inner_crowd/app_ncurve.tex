@@ -1,0 +1,84 @@
+% generated from explore/ovmer/v12_budget.py outputs (aggregate only)
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l l rrrrr}
+\toprule
+Set & Decoder & $N{=}1$ & 2 & 4 & 8 & 16 \\
+\midrule
+MER2025-FG$^\dagger$ & MBR & 53.63 & 56.28 & 59.37 & 61.65 & 63.03 \\
+ & Top-$k$ & 53.29 & 55.14 & 56.34 & 57.26 & 58.14 \\
+ & Majority & 53.29 & 62.01 & 51.69 & 47.64 & 47.28 \\
+ & $k$-of-$N$ & 37.82 & 42.42 & 51.69 & 63.32 & \textbf{67.94} \\
+ & Threshold & \textbf{55.87} & \textbf{63.37} & \textbf{66.23} & \textbf{67.26} & 67.84 \\
+ & \textsc{Construct} & 53.29 & 60.12 & 61.77 & 63.82 & 64.67 \\
+\midrule
+OV-MERD+ & MBR & 60.00 & 61.18 & 65.19 & 66.82 & 68.21 \\
+ & Top-$k$ & 59.75 & 60.94 & 63.26 & 64.41 & 64.62 \\
+ & Majority & 59.75 & 64.97 & 60.54 & 58.44 & 57.20 \\
+ & $k$-of-$N$ & 46.95 & 51.96 & 60.54 & 67.54 & 68.01 \\
+ & Threshold & \textbf{61.30} & \textbf{65.50} & 66.00 & 66.74 & 67.75 \\
+ & \textsc{Construct} & 59.75 & 64.85 & \textbf{66.51} & \textbf{68.19} & \textbf{68.52} \\
+\midrule
+EmoS-MELD & MBR & 52.05 & 53.26 & 56.53 & 58.27 & 59.07 \\
+ & Top-$k$ & 51.65 & 51.78 & 54.27 & 56.22 & 57.07 \\
+ & Majority & 51.65 & 54.76 & 52.77 & 51.76 & 52.41 \\
+ & $k$-of-$N$ & 37.90 & 43.43 & 52.77 & 56.88 & 55.18 \\
+ & Threshold & \textbf{52.15} & 54.55 & 53.57 & 53.99 & 55.05 \\
+ & \textsc{Construct} & 51.65 & \textbf{55.72} & \textbf{57.65} & \textbf{59.07} & \textbf{59.99} \\
+\midrule
+MER2026-FG & MBR & 61.09 & 63.34 & 67.71 & 69.45 & 70.98 \\
+ & Top-$k$ & 60.61 & 64.24 & 66.27 & 66.78 & 68.19 \\
+ & Majority & 60.61 & 67.65 & 62.39 & 59.18 & 58.95 \\
+ & $k$-of-$N$ & 48.33 & 54.14 & 62.39 & 71.12 & 73.22 \\
+ & Threshold & \textbf{65.14} & \textbf{70.46} & \textbf{71.32} & \textbf{72.36} & \textbf{73.42} \\
+ & \textsc{Construct} & 60.61 & 66.64 & 69.70 & 71.23 & 72.13 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{EW-F of each sample-based decoder with $N$ sampled answers, Qwen2.5-Omni-7B. For $N<16$, mean over 20 random subsets of the 16 answers per clip (the same subsets for every decoder); standard deviations over subsets are 0.2--1.3 points. $k$ and $\tau$ stay at their values tuned for $N=16$, so $k$-of-$N$ ($k=2$) returns an empty set when $N=1$. Best per set and $N$ in bold. $^\dagger$Development set.}
+\label{tab:ncurve7}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l l rrrrr}
+\toprule
+Set & Decoder & $N{=}1$ & 2 & 4 & 8 & 16 \\
+\midrule
+MER2025-FG$^\dagger$ & MBR & 51.97 & 54.58 & 58.51 & 60.94 & 63.36 \\
+ & Top-$k$ & 51.82 & 54.58 & 56.01 & 57.05 & 57.51 \\
+ & Majority & 51.82 & 61.37 & 50.78 & 47.46 & 46.97 \\
+ & $k$-of-$N$ & 37.76 & 41.44 & 50.78 & 62.98 & 68.02 \\
+ & Threshold & \textbf{54.26} & \textbf{62.92} & \textbf{65.83} & \textbf{67.20} & \textbf{68.56} \\
+ & \textsc{Construct} & 51.82 & 59.86 & 61.63 & 64.11 & 65.25 \\
+\midrule
+OV-MERD+ & MBR & 58.11 & 60.07 & 63.80 & 65.49 & 66.57 \\
+ & Top-$k$ & 57.83 & 60.16 & 62.09 & 63.45 & 63.57 \\
+ & Majority & 57.83 & 63.84 & 59.37 & 57.80 & 57.65 \\
+ & $k$-of-$N$ & 45.60 & 50.22 & 59.37 & 65.68 & 66.43 \\
+ & Threshold & \textbf{58.95} & \textbf{64.19} & 65.30 & 65.87 & 67.02 \\
+ & \textsc{Construct} & 57.83 & 63.47 & \textbf{65.49} & \textbf{66.83} & \textbf{67.65} \\
+\midrule
+EmoS-MELD & MBR & 51.28 & 52.08 & 56.10 & 57.66 & 58.51 \\
+ & Top-$k$ & 51.10 & 51.18 & 53.96 & 55.84 & 56.73 \\
+ & Majority & 51.10 & 53.83 & 52.93 & 52.22 & 52.30 \\
+ & $k$-of-$N$ & 37.75 & 43.51 & 52.93 & 56.32 & 54.30 \\
+ & Threshold & \textbf{51.38} & 53.58 & 53.21 & 54.17 & 55.60 \\
+ & \textsc{Construct} & 51.10 & \textbf{54.85} & \textbf{57.19} & \textbf{58.70} & \textbf{59.50} \\
+\midrule
+MER2026-FG & MBR & 59.65 & 62.13 & 66.67 & 69.15 & 70.54 \\
+ & Top-$k$ & 59.20 & 63.77 & 65.14 & 66.88 & 66.80 \\
+ & Majority & 59.20 & 66.98 & 61.03 & 59.19 & 58.52 \\
+ & $k$-of-$N$ & 47.37 & 52.93 & 61.03 & 70.78 & 72.00 \\
+ & Threshold & \textbf{62.59} & \textbf{68.95} & \textbf{70.26} & \textbf{71.92} & \textbf{73.22} \\
+ & \textsc{Construct} & 59.20 & 66.31 & 69.31 & 71.19 & 72.37 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{EW-F of each sample-based decoder with $N$ sampled answers, Qwen2.5-Omni-3B. For $N<16$, mean over 20 random subsets of the 16 answers per clip (the same subsets for every decoder); standard deviations over subsets are 0.2--1.3 points. $k$ and $\tau$ stay at their values tuned for $N=16$, so $k$-of-$N$ ($k=2$) returns an empty set when $N=1$. Best per set and $N$ in bold. $^\dagger$Development set.}
+\label{tab:ncurve3}
+\end{table}
