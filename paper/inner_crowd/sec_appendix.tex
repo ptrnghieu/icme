@@ -1,58 +1,110 @@
 %=====================================================================
 \appendix
 %=====================================================================
-\section{The \textsc{Construct} algorithm}
+\section{Algorithm and Formulas}
 \label{app:algorithm}
+
 \input{app_algorithm}
 
-\section{Data and protocol}
-\label{app:data}
-\paragraph{Sources and licences.} MER2025-FG and OV-MERD+ are distributed under the MER challenge terms, which allow academic research and forbid redistribution; we release code and aggregate results only. EmoS \citep{guo2026emos} is pinned to commit \texttt{4fd2d8c}; its release permits academic use, and MELD is under GPL-3.0. The EmoS-MELD clip identifiers (MELD training-split dialogue and utterance IDs) are released with our code. MER2025-FG was labelled by four annotators who selected or added words starting from the merged outputs of earlier challenge systems; a second round kept the words chosen by at least two annotators \citep{lian2025mer}. EmoS re-annotates 5{,}000 filtered MELD clips with the 28 GoEmotions categories (plus \textit{unsure}), three annotators per clip \citep{guo2026emos}; our reference keeps the categories chosen by at least two annotators, without \textit{neutral} and \textit{unsure}. Of the 2{,}732 clips with a non-empty reference, EmoS-MELD removes two random samples of 400 clips used in earlier experiments (seeds 0 and 1), leaving 1{,}932; one exceeds the 16{,}384-token context.
+\subsection{Emotion-wheel F-score}
+\label{app:formulas}
+For wheel $w\in\{1,\ldots,5\}$, let $V_w$ be the set of words that the official mapping assigns to a level-1 group of wheel $w$, $g_w(y)$ that group for $y\in V_w$, and $V=\bigcup_w V_w$ the mapped vocabulary. A set $Y$ is represented on wheel $w$ by $G_w(Y)=\{g_w(y):y\in Y\cap V_w\}$; most words of $V$ are mapped on some wheels but not on others. For clip $i$,
+\begin{align*}
+P_{i,w}&=\frac{|G_w(\hat Y_i)\cap G_w(Y_i)|}{|G_w(\hat Y_i)|},\\
+R_{i,w}&=\frac{|G_w(\hat Y_i)\cap G_w(Y_i)|}{|G_w(Y_i)|},
+\end{align*}
+with $P_{i,w}=R_{i,w}=0$ when the predicted group set is empty. With $I_w=\{i:|G_w(Y_i)|>0\}$ and $n_w=|I_w|$, the corpus-level averages are $\bar P_w=\frac{1}{n_w}\sum_{i\in I_w}P_{i,w}$ and $\bar R_w=\frac{1}{n_w}\sum_{i\in I_w}R_{i,w}$, and EW-F is Eq.~\ref{eq:ewf}. Clips whose reference maps to no group on a wheel are excluded from that wheel's averages.
 
-\paragraph{Overlap.} The dev and OV-MERD+ clip names do not overlap; the 200 clips that the original 1{,}200-clip MER2025-FG set shares with OV-MERD+ were removed by the distributors \citep[App.~J.3]{lian2026affectgptrl}. EmoS-MELD comes from MELD (English TV series) and cannot overlap the MER sets. We did not check overlap at the level of source episodes or frames. The MELD clips are from its training split, which may have been part of the backbone's training data.
+\paragraph{Inner crowd and utility.}
+Empty extracted lists are kept as samples. For a sampled set $L$, $W_L=\{w:|G_w(L)|>0\}$, and $J=\{j:|W_{L_j}|>0\}$ indexes the samples that can serve as references, mirroring the metric's exclusion of unevaluable references. In Eq.~\ref{eq:rhat}, $F_w(Y,L)=2|G_w(Y)\cap G_w(L)|/(|G_w(Y)|+|G_w(L)|)$. Each sampled reference contributes equally to $\R$, while its own utility is averaged over the wheels on which it has a mapped group. If $J=\emptyset$, we set $\R\equiv0$. Sampled sets are plug-in references: the extracted samples contain \PLUGWORDS{} words on average, whereas references contain 1.3--6.2 words, a mismatch examined in \S\ref{sec:density}.
+
+\paragraph{Decision spaces.}
+Selection uses $\mathcal{D}_{\mathrm{sel}}=\{L_j\cap V:j=1,\ldots,N\}$; samples without mapped groups contribute the empty set, which does not change the maximum when $J\neq\emptyset$ because every evaluable sample agrees with itself, so $\R(L_j\cap V)\ge 1/|J|>0$ for $j\in J$, whereas $\R(\emptyset)=0$. With the crowd vocabulary $C=V\cap\bigcup_{j}L_j$ and $\mathcal{D}_{\mathrm{con}}=2^C$, every sampled candidate belongs to $2^C$, hence $\max_{\mathcal{D}_{\mathrm{con}}}\R\ge\max_{\mathcal{D}_{\mathrm{sel}}}\R$, with equality if and only if some sampled candidate attains the maximum over $\mathcal{D}_{\mathrm{con}}$. Our MBR also considers the greedy output $L_0$: with $\mathcal{D}_{\mathrm{MBR}}=\mathcal{D}_{\mathrm{sel}}\cup\{L_0\cap V\}$ and $C^{+}=C\cup(L_0\cap V)$, $\mathcal{D}_{\mathrm{MBR}}\subseteq2^{C^{+}}$ and the same inequality holds; \textsc{Construct} searches subsets of $C$ only. The argument also applies to an oracle that scores candidates against the human reference. It concerns the exact maximum: a greedy search over a restricted pool can return a lower $\R$ than the MBR answer, which happens on 0.4--2.4\% of clips (\S\ref{sec:rq2}). A clip is novel when $\sigma(\hat Y_{\textsc{Construct}})\neq\sigma(L_j)$ for all $j\in\{1,\ldots,N\}$, with $\sigma(Y)=(G_1(Y),\ldots,G_5(Y))$.
+
+\paragraph{Greedy search.}
+\textsc{Construct} ranks the words of $C$ by the number of sampled sets containing each word (ties alphabetical) and keeps the top $K$ as $C_K=\operatorname{Top}_K(C)$, which defines $\mathcal{D}_{K,M}=\{Y\subseteq C_K:|Y|\le M\}\subseteq\mathcal{D}_{\mathrm{con}}$. With $\Delta(y\mid Y)=\R(Y\cup\{y\})-\R(Y)$ and $\R(\emptyset)=0$, it starts from $Y=\emptyset$ and repeatedly adds $y^\star=\arg\max_{y\in C_K\setminus Y}\Delta(y\mid Y)$ while $\Delta(y^\star\mid Y)>0$ and $|Y|<M$; ties in gain are broken by word frequency, then alphabetically. Because every candidate occurs in at least one sampled set and maps to at least one group, its singleton has positive $\R$, so the first step always adds a word when $C_K\neq\emptyset$; if $C_K=\emptyset$ (which implies $J=\emptyset$), the output is empty.
+
+\paragraph{Sensitivity to $K$ and $M$.}
+For 59--84\% of clips, depending on the set and backbone, the crowd vocabulary has more than 12 words and is truncated by $K$, whereas the six-word cap is reached on fewer than 1\% of clips. Relative to $K=12$ and $M=6$, enlarging the pool to 16, 24, or all crowd words changes EW-F by at most 0.11 points, raising $M$ to 8 or 12 by at most 0.02 points, and an exact search over all subsets of $C_K$ by at most 0.07 points (MER2025-FG, OV-MERD+, and EmoS-MELD, both backbones).
+
+\paragraph{Per-clip utility versus the corpus-level metric.}
+EW-F does not decompose into per-clip utilities. Changing the prediction of one clip $i\in I_w$ changes the wheel-level F-score, to first order \citep{lipton2014thresholding}, by
+\begin{equation}
+\begin{split}
+\Delta F_w\approx{}&\frac{2}{n_w(\bar P_w+\bar R_w)^2}\\
+&\times\left(\bar R_w^2\,\Delta P_{i,w}+\bar P_w^2\,\Delta R_{i,w}\right),
+\end{split}
+\label{eq:lin}
+\end{equation}
+for $\bar P_w+\bar R_w>0$. The metric thus weights a clip's precision and recall changes by the current corpus-level $\bar R_w^2$ and $\bar P_w^2$. When predictions are short relative to dense references, $\bar P_w>\bar R_w$ and recall gains weigh more; when references are sparse, precision gains weigh more. The exact weighting depends on the corpus-level precision and recall, not on reference density alone. A per-clip utility with $\beta=1$ fixes a balanced trade-off instead of adapting it to these statistics.
+
+\section{Datasets, Protocol, and Prompts}
+\label{app:data}
+
+\paragraph{Sources and licences.}
+MER2025-FG, OV-MERD+, and MER2026-FG are distributed under the MER challenge terms, which allow academic research and forbid redistribution; we release code and aggregate results only. MER2025-FG was labelled by four annotators who selected or added words starting from the merged outputs of earlier challenge systems, and a second round kept the words chosen by at least two annotators \citep{lian2025mer}; MER2026-FG is the Track~2 test set of MER2026, annotated with the same protocol \citep{lian2026mer} (998 released clips, 997 with a non-empty reference). EmoS \citep{guo2026emos} is pinned to commit \texttt{4fd2d8c}; its release permits academic use, and MELD is under GPL-3.0. EmoS re-annotates 5{,}000 filtered MELD clips with the 28 GoEmotions categories (plus \textit{unsure}), three annotators per clip; our reference keeps the categories chosen by at least two annotators, without \textit{neutral} and \textit{unsure}. Of the 2{,}732 clips with a non-empty reference, EmoS-MELD removes two random samples of 400 clips used in earlier experiments (seeds 0 and 1), leaving 1{,}932; one exceeds the 16{,}384-token context. The EmoS-MELD clip identifiers are released with our code.
+
+\paragraph{Overlap.}
+No clip name is shared between MER2025-FG, OV-MERD+, and MER2026-FG; the 200 clips that the original 1{,}200-clip MER2025-FG set shares with OV-MERD+ were removed by the distributors \citep[App.~J.3]{lian2026affectgptrl}. EmoS-MELD comes from MELD (an English TV series) and cannot overlap the MER sets. We did not check overlap at the level of source episodes or frames. The MELD clips are from its training split, which may have been part of the backbone's training data.
 
 \begin{table}[h]
 \centering\small
 \setlength{\tabcolsep}{3pt}
 \begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{l r r r}
+\begin{tabular}{l r r r r}
 \toprule
-& dev & OV & EmoS \\
+& MER25$^\dagger$ & OV & EmoS & MER26 \\
 \midrule
-Clips & 1{,}000 & 532 & 1{,}931 \\
-Words per reference & 6.23 & 3.84 & 1.31 \\
-Words per sample (non-empty, 3B) & 2.54 & 2.47 & 2.62 \\
-Words per sample (non-empty, 7B) & 2.55 & 2.44 & 2.60 \\
-Reference words in $V$ (tokens) & 75.9\% & 88.7\% & 98.7\% \\
-Distinct reference words in $V$ & 44.6\% & 71.5\% & 96.2\% \\
-Clips skipped per wheel & 9--23 & 7--31 & 129--571 \\
-Clips skipped on all wheels & 2 & 1 & 12 \\
+Clips scored & 1{,}000 & 532 & 1{,}931 & 997 \\
+Words per reference & 6.23 & 3.84 & 1.31 & 5.07 \\
+Words per sample (3B) & 2.54 & 2.47 & 2.62 & 2.47 \\
+Words per sample (7B) & 2.55 & 2.44 & 2.60 & 2.46 \\
+Reference words in $V$ (tokens) & 75.9\% & 88.7\% & 98.7\% & 76.5\% \\
+Distinct reference words in $V$ & 44.6\% & 71.5\% & 96.2\% & 72.0\% \\
+Clips skipped per wheel & 9--23 & 7--31 & 129--571 & 5--37 \\
+Clips skipped on all wheels & 2 & 1 & 12 & 2 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{The three sets. $V$: words covered by the official wheel mapping. A clip is skipped on a wheel when its reference maps to no group on that wheel. EmoS-MELD uses 26 GoEmotions categories; MER2025-FG and OV-MERD+ use 583 and 323 distinct words.}
+\caption{The four sets. $V$: words covered by the official wheel mapping. Words per sample: non-empty extracted samples. A clip is skipped on a wheel when its reference maps to no group on that wheel. EmoS-MELD uses 26 GoEmotions categories; MER2025-FG, OV-MERD+, and MER2026-FG use 583, 323, and 193 distinct words. $^\dagger$Development set.}
 \label{tab:data}
 \end{table}
 
-\paragraph{Protocol.} All rows of Tables~\ref{tab:main} and~\ref{tab:ablation} use the same inputs. The backbone (Qwen2.5-Omni, thinker only, fp16, vLLM 0.34) receives frames sampled at the default rate and size of \texttt{qwen-omni-utils} (median 4 frames on the MER sets and 6 on EmoS-MELD, at most 44; 560$\times$1008 pixels for 16:9 video), the audio track at 16\,kHz, and the English subtitle (the released English translation for the MER sets, the original utterance for MELD), with the official OV-MER system and description prompts \citep{lian2026affectgptrl}. Sampling uses temperature 1.0 and min-$p$ 0.05 with a fixed seed per request; the greedy answer is generated separately. Each description is turned into words by Qwen2.5-7B-Instruct with the official extraction prompt and sampling settings (temperature 0.7, top-$p$ 0.8, repetition penalty 1.05) and a fixed seed; before extraction we cut any dialogue turn that the model invents after its description, the only deviation from the official evaluation code. MBR considers the 16 samples and the greedy answer and breaks ties by order (samples first); \textsc{Construct} uses the 16 samples only. The scorer re-implements the official EW-F code line by line with the official mapping file. Costs in Table~\ref{tab:published} are means over OV-MERD+ on one T4. AffectGPT and AffectGPT-RL use their own backbone, frame sampling and training data (AffectGPT-RL is trained with RL on the 1{,}000 dev clips); we copy their scores and did not re-run them.
+\paragraph{Protocol.}
+All rows of Table~\ref{tab:main} use the same inputs. The backbone (Qwen2.5-Omni, thinker only, fp16, vLLM 0.34; the 7B model with tensor parallelism over two T4 GPUs) receives frames sampled at the default rate and size of \texttt{qwen-omni-utils} (median 4 frames on the MER sets and 6 on EmoS-MELD, at most 44; 560$\times$1008 pixels for 16:9 video), the audio track at 16\,kHz, and the English subtitle (the released English translation for the MER sets, the original utterance for MELD), with the official system and description prompts below. Sampling uses temperature 1.0 and min-$p$ 0.05 with a fixed seed per request; the greedy answer is generated separately. One MER2026-FG clip whose prompt exceeds 16{,}384 tokens is run once more with a 24{,}576-token context. Each description is turned into words by Qwen2.5-7B-Instruct with the official extraction prompt and sampling settings (temperature 0.7, top-$p$ 0.8, repetition penalty 1.05) and a fixed seed; before extraction we cut any dialogue turn that the model invents after its description, the only deviation from the official evaluation code. The scorer re-implements the official EW-F code line by line with the official mapping file. Published systems in Table~\ref{tab:published} use their own backbone, frame sampling, and training data; we copy their scores.
 
-\section{Construction versus selection by clip type}
+\paragraph{Baselines.}
+MBR scores the 16 samples and the greedy answer with $\R$ and breaks ties by order (samples first). Top-$k$ keeps the $k$ words named by the most samples, with $k$ the median length of the non-empty samples. Majority keeps the words named by at least half of the samples (at most six). $k$-of-$N$ keeps every word named by at least $k$ samples; $k=2$ is the best value of $\{1,\ldots,16\}$ on MER2025-FG for both backbones. Threshold follows the released MultiMER rule \citep{bao2026multimer}: words are normalized with its rules, each sample casts rank-decayed votes, the words whose vote is at least $\tau$ times the maximum vote are kept, and the output is clipped to three to six words; $\tau$ is tuned on MER2025-FG ($0.10$ for 7B, $0.15$ for 3B). USC numbers the 16 descriptions as Response 0--15 and asks a model to choose one with greedy decoding (at most 32 new tokens); the prediction is the extracted label set of the chosen description, and Response 0 is used when no valid choice is parsed or the prompt is too long.
+
+\paragraph{Prompts.}
+\emph{System prompt of the backbone:} ``You are Qwen, a virtual human developed by the Qwen Team, Alibaba Group, capable of perceiving auditory and visual inputs, as well as generating text and speech.''
+\emph{Description prompt} (official OV-MER prompt): ``Subtitle content of the video: \{subtitle\} As an expert in the field of emotions, please focus on the facial expressions, body movements, environment, subtitle content, etc., in the video to discern clues related to the emotions of the individual. Please provide a detailed description and ultimately predict the emotional state of the individual in the video.''
+\emph{Extraction prompt} (official, AffectGPT-RL): ``Please assume the role of an expert in the field of emotions. We provide clues that may be related to the emotions of the characters. Based on the provided clues, please identify the emotional states of the main character. The main character is the one with the most detailed clues. Please separate different emotional categories with commas and output only the clearly identifiable emotional categories in a list format. Please remember that you can only ouput at most four labels for each input. If none are identified, please output an empty list. Input: We cannot recognize his emotional state; Output: [] Input: His emotional state is happy, sad, and angry; Output: [happy, sad, angry] Input: \{description\}; Output:'' (verbatim, including the original typo).
+\emph{USC prompt} (USC-text; USC-self adds the clip as in sampling): ``I have generated the following responses to the question: \{description prompt\}'' followed by ``Response 0: \ldots'' to ``Response 15: \ldots'' and ``Evaluate these responses. Select the most consistent response based on majority consensus. Start your answer with ``The most consistent response is Response X'' (without quotes).''
+
+\section{Decoders with Different Sample Budgets}
+\label{app:ncurve}
+Tables~\ref{tab:ncurve7} and~\ref{tab:ncurve3} report every sample-based decoder of Table~\ref{tab:main} for $N=1$ to 16. \textsc{Construct} is above MBR for every $N\ge2$ on all sets and both backbones, and on OV-MERD+ it passes AffectGPT-RL (68.05) with 8 answers (7B). The dev-tuned Threshold rule is strongest at small $N$ on the dense sets, while $k$-of-$N$, whose fixed $k=2$ is tuned for 16 answers, needs at least 8. The share of wheel-1 reference groups covered by the answers rises from 45--60\% with one answer to 86--93\% with 16 (7B; MER2025-FG, OV-MERD+, EmoS-MELD).
+
+\input{app_ncurve}
+
+\section{Construction versus Selection by Clip Type}
 \label{app:rq2}
 \begin{table}[h]
 \centering\small
-\setlength{\tabcolsep}{2.5pt}
+\setlength{\tabcolsep}{2.2pt}
 \begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{l ccc ccc}
+\begin{tabular}{l cccc cccc}
 \toprule
-& \multicolumn{3}{c}{7B} & \multicolumn{3}{c}{3B} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}
-& MER$^\dagger$ & OV & EmoS & MER$^\dagger$ & OV & EmoS \\
+& \multicolumn{4}{c}{7B} & \multicolumn{4}{c}{3B} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+& MER25$^\dagger$ & OV & EmoS & MER26 & MER25$^\dagger$ & OV & EmoS & MER26 \\
 \midrule
-Novel clips (\%) & 31.2 & 25.8 & 32.4 & 43.0 & 29.3 & 35.3 \\
-$\Delta$, novel & +4.56 & +0.41 & +2.01 & +3.40 & +2.83 & +1.85 \\
-$\Delta$, other & $-$0.23 & $-$0.01 & $-$0.00 & $-$0.02 & +0.01 & $-$0.00 \\
-$\Delta$, all & +1.64 & +0.30 & +0.91 & +1.89 & +1.08 & +0.98 \\
-Hybrid $-$ MBR & +1.79 & +0.31 & +0.91 & +1.89 & +1.07 & +0.98 \\
+Novel (\%) & 31.2 & 25.8 & 32.4 & 25.2 & 43.0 & 29.3 & 35.3 & 32.8 \\
+$\Delta$, novel & +4.56 & +0.41 & +2.01 & +3.45 & +3.40 & +2.83 & +1.85 & +3.91 \\
+$\Delta$, other & $-$0.23 & $-$0.01 & $-$0.00 & $-$0.11 & $-$0.02 & +0.01 & $-$0.00 & $-$0.02 \\
+$\Delta$, all & +1.64 & +0.30 & +0.91 & +1.15 & +1.89 & +1.08 & +0.98 & +1.82 \\
+Hybrid $-$ MBR & +1.79 & +0.31 & +0.91 & +1.24 & +1.89 & +1.07 & +0.98 & +1.83 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
@@ -60,120 +112,15 @@ Hybrid $-$ MBR & +1.79 & +0.31 & +0.91 & +1.89 & +1.07 & +0.98 \\
 \label{tab:rq2}
 \end{table}
 
-\section{Distance to the oracle and better evidence}
-\label{app:evidence}
-\begin{table}[h]
-\centering\small
-\setlength{\tabcolsep}{2.5pt}
-\begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{l ccc ccc}
-\toprule
-& \multicolumn{3}{c}{7B} & \multicolumn{3}{c}{3B} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}
-& MER$^\dagger$ & OV & EmoS & MER$^\dagger$ & OV & EmoS \\
-\midrule
-Greedy & 54.62 & 61.89 & 54.38 & 52.00 & 62.16 & 54.34 \\
-MBR & 63.03 & 68.21 & 59.07 & 63.36 & 66.57 & 58.52 \\
-\textsc{Construct} & 64.67 & 68.52 & 59.99 & 65.25 & 67.65 & 59.50 \\
-\midrule
-Best answer & 80.45 & 85.53 & 84.34 & 81.14 & 84.92 & 84.21 \\
-Best subset, top 12 & 85.84 & 88.83 & 88.16 & 87.17 & 88.46 & 88.45 \\
-Best subset, all & 88.47 & 90.46 & 91.49 & 90.20 & 91.01 & 91.67 \\
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\caption{Distance to the oracle (EW-F). Oracles choose, per clip, the answer or the subset of the crowd's words that scores best against the reference. $^\dagger$Development set.}
-\label{tab:gap}
-\end{table}
-For a fixed crowd, the distance between a decision rule and the reference oracle has three parts: \emph{coverage}, the reference groups that no sample proposes; the \emph{decision space}, the difference between the best sample and the best constructed set; and \emph{selection within the decision space}, which can come from the search or from the evidence that $\R$ uses to rank sets. Table~\ref{tab:gap} measures them. The search is exact up to 0.07 points (Table~\ref{tab:ablation}). Removing the 12-word candidate limit raises the subset oracle by 1.6--3.3 points but does not change \textsc{Construct}. The decision space matters for what is reachable, since the best subset is 4.9--9.1 points above the best answer, but the largest gap, 22--32 points between \textsc{Construct} and the subset oracle, lies in the evidence: the crowd does not rank its own words well enough. The oracle is a loose bound, since references themselves vary. For OV-MERD, the only set with such an estimate, re-extracting labels from the same human-checked cue descriptions reaches only 80.05 and 85.16 with two extraction branches \citep[Table~2]{lian2024ovmer}.
-
-\begin{table}[h]
-\centering\small
-\setlength{\tabcolsep}{3pt}
-\begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{l r r r}
-\toprule
-Evidence & dev & OV & EmoS \\
-\midrule
-crowd frequency ($a{=}0$) & .86 / 66.8 & .87 / 66.5 & .83 / 55.3 \\
-$a{=}0.25$ & .96 / 72.3 & .96 / 70.5 & .95 / 60.2 \\
-reference ($a{=}1$) & 1 / 79.4 & 1 / 81.2 & 1 / 77.2 \\
-\textsc{Construct} (for reference) & -- / 65.25 & -- / 67.65 & -- / 59.50 \\
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\caption{Qwen2.5-Omni-3B. AUROC / EW-F of a two-stage rule that scores each candidate by an evidence value and then maximises expected EW-F assuming independent groups. The evidence is interpolated from the crowd's wheel-1 group frequency ($a{=}0$) towards the reference ($a{=}1$). AUROC is computed over the 12 candidates of each clip, whereas \S\ref{sec:rq1} uses every distinct word of the crowd, hence the small difference (e.g.\ .83 against .842 on EmoS-MELD).}
-\label{tab:evidence}
-\end{table}
-On dev, every 0.04 of evidence AUROC is worth about 2.3 EW-F. On the test sets, the independent rule with the crowd's own evidence is 1.17 and 4.20 points \emph{below} \textsc{Construct}, because it predicts more words (2.98 and 3.50 against 2.30 and 2.60) and sparse references penalise them; on EmoS-MELD it needs an AUROC of about .95 to match \textsc{Construct}.
-
-\section{Crowd entropy and per-clip accuracy}
+\section{Crowd Entropy and Per-Clip Accuracy}
 \label{app:entropy}
-
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_rq1_entropy.pdf}
-\caption{\textbf{Crowd disagreement indicates difficulty} (Qwen2.5-Omni-7B; one panel per dataset). Per-clip wheel-averaged F-score of \textsc{Construct}, grouped by quintiles of the normalized entropy of the crowd's wheel-1 group-vote distribution. $^\dagger$Development set.}
+\caption{\textbf{Crowd disagreement indicates difficulty} (Qwen2.5-Omni-7B; one panel per dataset). Per-clip wheel-averaged F-score of \textsc{Construct}, grouped by quintiles of the normalized entropy of the crowd's wheel-1 group votes. $^\dagger$Development set.}
 \label{fig:rq1_entropy}
 \end{figure*}
 
-\section{Score as a function of the crowd size}
-\label{app:ncurve}
-\begin{table}[h]
-\centering\small
-\setlength{\tabcolsep}{3pt}
-\begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{l l l rrrrr}
-\toprule
-& Set & Rule & 1 & 2 & 4 & 8 & 16 \\
-\midrule
-7B & MER$^\dagger$ & \textsc{Con.} & 53.2 & 60.1 & 61.8 & 63.8 & 64.7 \\
- & & MBR & 53.7 & 56.4 & 59.3 & 61.5 & 63.0 \\
- & OV & \textsc{Con.} & 59.9 & 64.8 & 66.9 & 68.2 & 68.5 \\
- & & MBR & 59.8 & 61.5 & 65.4 & 67.1 & 68.2 \\
- & EmoS & \textsc{Con.} & 51.7 & 55.8 & 57.8 & 59.1 & 60.0 \\
- & & MBR & 52.0 & 53.7 & 56.6 & 58.2 & 59.1 \\
-\midrule
-3B & MER$^\dagger$ & \textsc{Con.} & 52.0 & 60.0 & 61.5 & 63.9 & 65.3 \\
- & & MBR & 52.3 & 54.7 & 58.8 & 61.1 & 63.4 \\
- & OV & \textsc{Con.} & 58.2 & 63.3 & 65.5 & 66.8 & 67.7 \\
- & & MBR & 58.2 & 60.2 & 63.7 & 65.5 & 66.6 \\
- & EmoS & \textsc{Con.} & 51.1 & 55.1 & 57.1 & 58.6 & 59.5 \\
- & & MBR & 51.5 & 52.1 & 55.8 & 57.7 & 58.5 \\
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\caption{EW-F with $N$ sampled answers (subsamples of the 16, 20 draws). Share of reference groups on wheel~1 that the answers cover, $N=1/4/16$, 7B: MER2025-FG 45/70/86\%, OV-MERD+ 59/79/89\%, EmoS-MELD 60/82/93\% (3B: 43/71/88, 57/78/91, 60/83/94\%). $^\dagger$Development set.}
-\label{tab:ncurve}
-\end{table}
-
-\section{Ablations with the 3B backbone}
-\label{app:ablation3b}
-\begin{table}[h]
-\centering\small
-\setlength{\tabcolsep}{4pt}
-\begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{l ccc}
-\toprule
-& MER$^\dagger$ & OV & EmoS \\
-\midrule
-\textsc{Construct} & 65.25 & 67.65 & 59.50 \\
-\midrule
-word-level F1 & 62.54 & 66.30 & 58.49 \\
-wheel~1 only & 59.97 & 64.51 & 58.58 \\
-precision only & 53.14 & 60.69 & 54.08 \\
-recall only & 66.04 & 61.11 & 46.76 \\
-exact search & 65.18 & 67.63 & 59.47 \\
-all words as candidates & 65.27 & 67.62 & 59.45 \\
-at most four words & 65.10 & 67.58 & 59.44 \\
-+ yes/no verification & 65.18 & 67.56 & 59.50 \\
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\caption{Ablations of \textsc{Construct} with Qwen2.5-Omni-3B (EW-F). $^\dagger$Development set.}
-\label{tab:ablation3b}
-\end{table}
-
-\section{Choice of the clip in Figure~\ref{fig:case}}
+\section{Choice of the Clip in Figure~\ref{fig:case}}
 \label{app:fig1}
 The clip was chosen by a rule fixed before looking at per-clip outputs: among OV-MERD+ clips whose constructed set matches no answer and where \textsc{Construct} scores above MBR on the clip, keep those with at most four reference words and a subtitle of at most 25 words, then take the clip whose gain over MBR is closest to the median gain. After seeing the first selected clip, on which the single greedy answer scored highest, we added the condition that \textsc{Construct} is not below greedy decoding on the clip (29 of 156 novel clips qualify). The answers shown are the MBR answer and, for each constructed word, the first answer that contains it.

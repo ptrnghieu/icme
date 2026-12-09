@@ -15,9 +15,9 @@ CX = [1.00, 2.00, 2.99, 3.94, 4.78, 5.41, 6.23]
 CY7 = [-0.75, -0.08, 0.85, 2.14, 2.88, 3.45, 4.09]
 CY3 = [-1.31, -0.61, 0.47, 1.68, 2.60, 3.22, 3.88]
 NAT7 = [("MER2025-FG", 6.23, 4.09, None, None), ("OV-MERD+", 3.84, 1.20, -0.14, 2.58), ("EmoS-MELD", 1.31, -3.85, -4.66, -3.04),
-        ("MER2026-FG", 5.07, 2.11, 1.07, 3.15), ("E$^3$mo", 4.47, 3.29, 2.25, 4.35)]
+        ("MER2026-FG", 5.07, 2.11, 1.07, 3.15)]
 NAT3 = [("MER2025-FG", 6.23, 3.88, None, None), ("OV-MERD+", 3.84, 0.53, -0.80, 1.89), ("EmoS-MELD", 1.31, -4.03, -4.85, -3.19),
-        ("MER2026-FG", 5.07, 0.59, -0.41, 1.64), ("E$^3$mo", 4.47, 3.84, 2.61, 5.00)]
+        ("MER2026-FG", 5.07, 0.59, -0.41, 1.64)]
 BLUE, VERM = "#0072B2", "#D55E00"
 
 
@@ -35,8 +35,7 @@ def main(a):
                 ax.errorbar([x + dx], [y], yerr=[[y - lo], [hi - y]], fmt="none", ecolor=VERM, elinewidth=1, capsize=2.2, alpha=alpha)
             ax.scatter([x + dx], [y], marker=mk, s=26, color=VERM, edgecolor="black", lw=0.5, zorder=5, alpha=alpha, label=lab if i == 1 else None)
     for name, x, y, ha, dx, dy in (("MER2025-FG", 6.23, 4.09, "right", -0.1, 0.75), ("OV-MERD+", 3.84, 1.2, "right", -0.3, 0.35),
-                                   ("EmoS-MELD", 1.31, -3.85, "left", 0.22, 0.0), ("MER2026-FG", 5.07, 2.11, "left", 0.2, -0.75),
-                                   ("E$^3$mo", 4.47, 3.29, "right", -0.25, 0.55)):
+                                   ("EmoS-MELD", 1.31, -3.85, "left", 0.22, 0.0), ("MER2026-FG", 5.07, 2.11, "left", 0.2, -0.75)):
         ax.text(x + dx, y + dy, name, fontsize=7.5, ha=ha, va="center")
     ax.set_xlabel("Words per reference")
     ax.set_ylabel("EW-F: dev-tuned $-$ CONSTRUCT")

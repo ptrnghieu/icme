@@ -47,9 +47,14 @@ def one(gen, ext, name):
     ref = {"3B": 6.74}.get(name)  # main vLLM runs, OV-MERD+, 1 T4, B=4: mean sec_samples (ideas/F1_experiment_plan_2026-12-06.md)
     if ref:
         L += ["", f"- check against the main runs: gen B=4 at N=16 {rows[16]['gen4']:.2f} s/clip here vs {ref:.2f} s/clip in the main 3B runs"]
+    pre = {B: [r for r in G if r["kind"] == "gen" and r["B"] == B and r["N"] == "prefill"] for B in (1, 4)}
+    pf = {B: (sum(r["wall"] for r in R) / max(1, sum(r["clips"] for r in R))) if R else float("nan") for B, R in pre.items()}
+    L += ["", f"- prefill (max_tokens=1): B=1 {pf[1]:.2f} s/clip, B=4 {pf[4]:.2f} s/clip; decoding = gen - prefill: "
+          + ", ".join(f"N={n}: {rows[n]['gen1'] - pf[1]:.2f} (B=1) / {rows[n]['gen4'] - pf[4]:.2f} (B=4)" for n in ns + ["greedy"])]
+    out_pf = pf
     L += ["", "Ratio to the single-answer pipeline (greedy + one extraction), GPU-s with bulk extraction, media excluded: "
           + ", ".join(f"N={n}: {rows[n]['gpu_bulk'] / gr['gpu_bulk']:.2f}x" for n in ns), ""]
-    return L, dict(media=media, rows={str(k): v for k, v in rows.items()}, per_desc=per_desc, tp_gen=tpg, tp_ext=tpe)
+    return L, dict(media=media, rows={str(k): v for k, v in rows.items()}, per_desc=per_desc, tp_gen=tpg, tp_ext=tpe, prefill=out_pf)
 
 
 def main(a):
