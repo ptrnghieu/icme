@@ -107,6 +107,16 @@ reference ($a{=}1$) & 1 / 79.4 & 1 / 81.2 & 1 / 77.2 \\
 \end{table}
 On dev, every 0.04 of evidence AUROC is worth about 2.3 EW-F. On the test sets, the independent rule with the crowd's own evidence is 1.17 and 4.20 points \emph{below} \textsc{Construct}, because it predicts more words (2.98 and 3.50 against 2.30 and 2.60) and sparse references penalise them; on EmoS-MELD it needs an AUROC of about .95 to match \textsc{Construct}.
 
+\section{Crowd entropy and per-clip accuracy}
+\label{app:entropy}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_rq1_entropy.pdf}
+\caption{\textbf{Crowd disagreement indicates difficulty} (Qwen2.5-Omni-7B; one panel per dataset). Per-clip wheel-averaged F-score of \textsc{Construct}, grouped by quintiles of the normalized entropy of the crowd's wheel-1 group-vote distribution. $^\dagger$Development set.}
+\label{fig:rq1_entropy}
+\end{figure*}
+
 \section{Score as a function of the crowd size}
 \label{app:ncurve}
 \begin{table}[h]

@@ -1,56 +1,97 @@
-"""Figures for RQ1 and RQ2 (one column each, two panels), Qwen2.5-Omni-7B.
-Data: data/crowd_7b.json, aggregate output of explore/ovmer/v9_extra.py (addendum 6; reliability bins, entropy and diversity
-quintiles). Same visual style as fig_teaser.py and fig_density.py (Times, Okabe-Ito colours, >= 8 pt).
-Usage: python fig_crowd.py --data data/crowd_7b.json --out_rq1 fig_rq1 --out_rq2 fig_rq2
+"""Figures for RQ1 and RQ2 (full width, one small panel per dataset, one row), Qwen2.5-Omni-7B by default.
+Data: data/crowd_7b.json, aggregate output of explore/ovmer/v9_extra.py (addendum 6 for MER2025-FG, OV-MERD+, EmoS-MELD;
+2026-12-09 run with --sets for MER2026-FG and E3mo of prereg 3, descriptive). Same visual style as fig_teaser.py and
+fig_density.py (Times, Okabe-Ito colours, >= 7.5 pt).
+  fig_rq1         : reliability of wheel-1 group frequency (share of candidate words whose group is in the reference), with
+                    AUROC of group vs exact-word frequency and ECE printed in each panel.
+  fig_rq1_entropy : per-clip EW-F of CONSTRUCT by quintile of crowd entropy (appendix).
+  fig_rq2         : bars = share of novel clips, line = per-clip EW-F gain of CONSTRUCT over MBR, by crowd-diversity quintile.
+Usage: python fig_crowd.py --data data/crowd_7b.json --out_rq1 fig_rq1 --out_rq2 fig_rq2 --out_ent fig_rq1_entropy
 """
 import argparse, json
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-SETS = [("MER2025-FG", "MER2025-FG", "#999999", "s", "--"), ("OV-MERD+", "OV-MERD+", "#0072B2", "o", "-"),
-        ("EmoS-MELD", "EmoS-MELD", "#D55E00", "D", "-")]
+SETS = [("MER2025-FG", "MER2025-FG$^\\dagger$", 6.2), ("OV-MERD+", "OV-MERD+", 3.8), ("EmoS-MELD", "EmoS-MELD", 1.3),
+        ("MER2026-FG", "MER2026-FG", 5.1), ("E3mo", "E$^3$mo", 4.5)]
+BLUE, VERM, SKY, GREY = "#0072B2", "#D55E00", "#56B4E9", "#BBBBBB"
+Q = [1, 2, 3, 4, 5]
 
 
 def style():
     plt.rcParams.update({"font.family": "serif", "font.serif": ["Nimbus Roman", "Times New Roman", "Times", "DejaVu Serif"],
-                         "mathtext.fontset": "stix", "font.size": 8, "axes.labelsize": 8.5, "xtick.labelsize": 8, "ytick.labelsize": 8,
+                         "mathtext.fontset": "stix", "font.size": 8, "axes.labelsize": 8, "xtick.labelsize": 7.5, "ytick.labelsize": 7.5,
                          "legend.fontsize": 7.5, "axes.linewidth": 0.8, "pdf.fonttype": 42,
                          "axes.spines.top": False, "axes.spines.right": False})
 
 
+def row(n=5, h=1.5, wspace=0.28):
+    return plt.subplots(1, n, figsize=(6.3, h), gridspec_kw={"wspace": wspace})
+
+
+def title(ax, name, dens):
+    ax.set_title(f"{name}\n{dens:.1f} words/ref", fontsize=8, linespacing=1.1)
+
+
+def save(fig, out):
+    fig.savefig(out + ".pdf", bbox_inches="tight", pad_inches=0.02); fig.savefig(out + ".png", dpi=300, bbox_inches="tight"); plt.close(fig)
+
+
 def main(a):
-    style(); d = json.load(open(a.data)); q = [1, 2, 3, 4, 5]
-    # RQ1: reliability of group frequency and accuracy by crowd entropy
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(3.15, 1.75), gridspec_kw={"wspace": 0.42})
-    ax1.plot([0, 1], [0, 1], color="#bbbbbb", lw=0.8, ls=":")
-    for key, name, col, mk, ls in SETS:
-        rel = [r for r in d[key]["reliability"] if r[1] > 0]
-        ax1.plot([r[2] for r in rel], [r[3] for r in rel], color=col, marker=mk, ms=2.6, lw=1.2, ls=ls, label=name)
-        ax2.plot(q, [100 * x for x in d[key]["fc_by_entropy_q"]], color=col, marker=mk, ms=2.6, lw=1.2, ls=ls)
-    ax1.set_xlabel("Group frequency in crowd"); ax1.set_ylabel("Share correct")
-    ax1.set_xlim(0, 1); ax1.set_ylim(0, 1); ax1.set_xticks([0, .5, 1]); ax1.set_yticks([0, .5, 1])
-    ax2.set_xlabel("Crowd entropy (quintile)"); ax2.set_ylabel("Per-clip EW-F"); ax2.set_xticks(q)
-    ax2.set_xticklabels(["low", "", "", "", "high"])
-    ax1.set_title("(a) calibration", fontsize=8, loc="left"); ax2.set_title("(b) uncertainty", fontsize=8, loc="left")
-    fig.legend(*ax1.get_legend_handles_labels(), loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 1.10), handlelength=1.6)
-    fig.savefig(a.out_rq1 + ".pdf", bbox_inches="tight", pad_inches=0.02); fig.savefig(a.out_rq1 + ".png", dpi=300, bbox_inches="tight"); plt.close(fig)
-    # RQ2: novelty and gain over MBR by crowd diversity
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(3.15, 1.75), gridspec_kw={"wspace": 0.45})
-    for key, name, col, mk, ls in SETS:
-        ax1.plot(q, [100 * x for x in d[key]["novel_by_div_q"]], color=col, marker=mk, ms=2.6, lw=1.2, ls=ls, label=name)
-        ax2.plot(q, [100 * x for x in d[key]["gain_by_div_q"]], color=col, marker=mk, ms=2.6, lw=1.2, ls=ls)
-    ax2.axhline(0, color="#bbbbbb", lw=0.8)
-    for ax in (ax1, ax2):
-        ax.set_xticks(q); ax.set_xticklabels(["low", "", "", "", "high"]); ax.set_xlabel("Crowd diversity (quintile)")
-    ax1.set_ylabel("Novel clips (%)"); ax2.set_ylabel("Gain over MBR (per clip)")
-    ax1.set_title("(a) new sets", fontsize=8, loc="left"); ax2.set_title("(b) gain", fontsize=8, loc="left")
-    fig.legend(*ax1.get_legend_handles_labels(), loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 1.10), handlelength=1.6)
-    fig.savefig(a.out_rq2 + ".pdf", bbox_inches="tight", pad_inches=0.02); fig.savefig(a.out_rq2 + ".png", dpi=300, bbox_inches="tight"); plt.close(fig)
+    style(); d = json.load(open(a.data))
+    # RQ1: calibration of group frequency, one panel per dataset
+    fig, axs = row()
+    for i, (ax, (key, name, dens)) in enumerate(zip(axs, SETS)):
+        r = d[key]; rel = [x for x in r["reliability"] if x[1] > 0]
+        ax.plot([0, 1], [0, 1], color=GREY, lw=0.8, ls=":")
+        ax.plot([x[2] for x in rel], [x[3] for x in rel], color=BLUE, marker="o", ms=2.6, lw=1.3)
+        ax.text(0.04, 0.97, f"AUROC {r['auroc_group']:.2f}\n(word {r['auroc_word']:.2f})\nECE {r['ece']:.2f}",
+                transform=ax.transAxes, fontsize=7, va="top", ha="left", linespacing=1.15)
+        ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.set_xticks([0, .5, 1]); ax.set_yticks([0, .5, 1])
+        ax.set_xticklabels(["0", ".5", "1"]); ax.set_yticklabels(["0", ".5", "1"] if i == 0 else [])
+        title(ax, name, dens)
+    axs[0].set_ylabel("Share correct")
+    fig.supxlabel("Group frequency in the inner crowd", fontsize=8, y=-0.10)
+    save(fig, a.out_rq1)
+    # RQ1 (appendix): per-clip EW-F of CONSTRUCT by crowd-entropy quintile
+    if a.out_ent:
+        fig, axs = row()
+        for i, (ax, (key, name, dens)) in enumerate(zip(axs, SETS)):
+            ax.plot(Q, [100 * x for x in d[key]["fc_by_entropy_q"]], color=BLUE, marker="o", ms=2.6, lw=1.3)
+            ax.set_ylim(30, 85); ax.set_xticks(Q); ax.set_xticklabels(["low", "", "", "", "high"])
+            if i:
+                ax.set_yticklabels([])
+            title(ax, name, dens)
+        axs[0].set_ylabel("Per-clip EW-F")
+        fig.supxlabel("Crowd entropy (quintile)", fontsize=8, y=-0.10)
+        save(fig, a.out_ent)
+    # RQ2: novel clips (bars) and gain over MBR (line) by crowd-diversity quintile
+    fig, axs = row(wspace=0.55)
+    for i, (ax, (key, name, dens)) in enumerate(zip(axs, SETS)):
+        r = d[key]
+        ax.bar(Q, [100 * x for x in r["novel_by_div_q"]], color=SKY, width=0.7, label="novel clips (%)")
+        ax.set_ylim(0, 100); ax.set_xticks(Q); ax.set_xticklabels(["low", "", "", "", "high"])
+        ax2 = ax.twinx(); ax2.spines["right"].set_visible(True); ax2.spines["top"].set_visible(False)
+        ax2.axhline(0, color=GREY, lw=0.8)
+        ax2.plot(Q, [100 * x for x in r["gain_by_div_q"]], color=VERM, marker="D", ms=2.6, lw=1.3, label="gain over MBR")
+        ax2.set_ylim(-1.5, 4.5)
+        if i:
+            ax.set_yticklabels([])
+        if i < len(SETS) - 1:
+            ax2.set_yticklabels([])
+        title(ax, name, dens)
+        if i == 0:
+            hs = ax.get_legend_handles_labels(); hs2 = ax2.get_legend_handles_labels()
+    axs[0].set_ylabel("Novel clips (%)", color="#1f6f99")
+    ax2.set_ylabel("Gain over MBR (EW-F pts)", color=VERM)
+    fig.supxlabel("Crowd diversity (quintile)", fontsize=8, y=-0.10)
+    fig.legend(hs[0] + hs2[0], hs[1] + hs2[1], loc="upper center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.22), handlelength=1.6)
+    save(fig, a.out_rq2)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    for x in ("data", "out_rq1", "out_rq2"):
+    for x in ("data", "out_rq1", "out_rq2", "out_ent"):
         ap.add_argument("--" + x)
     main(ap.parse_args())
