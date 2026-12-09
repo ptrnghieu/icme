@@ -20,7 +20,7 @@ def one(gen, ext, name):
     mg = next(r for r in G if r["kind"] == "meta"); me = next(r for r in E if r["kind"] == "meta")
     tpg, tpe = mg["tp"], me["tp"]
     media = np.mean([r["sec"] for r in G if r["kind"] == "media"])
-    ns = mg["ns"]; L = [f"## {name} ({mg['model']}, tp {tpg}; extractor tp {tpe}; clips {mg['clips']}; cache off {mg['cache_off']})", "",
+    ns = mg["ns"]; L = [f"## {name} ({mg['model']}, tp {tpg}; extractor tp {tpe}; clips {mg['clips']}; cache {mg['cache_off']}; gen run {'complete' if any(r['kind'] == 'done' for r in G) else 'PARTIAL'})", "",
                         f"- media per clip: {media:.2f} s (CPU); failures: gen {sum(r['kind'] == 'gen_fail' for r in G)}, "
                         f"media {sum(r['kind'] == 'media_fail' for r in G)}", ""]
     bulk = [r for r in E if r["kind"] == "ext_bulk"]
@@ -44,6 +44,9 @@ def one(gen, ext, name):
         rows[n] = dict(gen1=g1, gen4=g4, otok=otok, ended=endp, ext=ex, dec=dm, gpu_clip=gpu_a, gpu_bulk=gpu_b)
         L.append(f"| {n} | {g1:.2f} | {g4:.2f} | {otok:.0f} | {endp:.1f} | {ex:.2f} | {dm:.2f} | {gpu_a:.2f} | {gpu_b:.2f} |")
     gr = rows["greedy"]
+    ref = {"3B": 6.74}.get(name)  # main vLLM runs, OV-MERD+, 1 T4, B=4: mean sec_samples (ideas/F1_experiment_plan_2026-12-06.md)
+    if ref:
+        L += ["", f"- check against the main runs: gen B=4 at N=16 {rows[16]['gen4']:.2f} s/clip here vs {ref:.2f} s/clip in the main 3B runs"]
     L += ["", "Ratio to the single-answer pipeline (greedy + one extraction), GPU-s with bulk extraction, media excluded: "
           + ", ".join(f"N={n}: {rows[n]['gpu_bulk'] / gr['gpu_bulk']:.2f}x" for n in ns), ""]
     return L, dict(media=media, rows={str(k): v for k, v in rows.items()}, per_desc=per_desc, tp_gen=tpg, tp_ext=tpe)

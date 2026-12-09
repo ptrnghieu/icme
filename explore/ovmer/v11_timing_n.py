@@ -5,7 +5,8 @@ Phases (one engine per process, so the two models never share a GPU):
   gen     : Qwen2.5-Omni-{3B,7B}. Media of each clip is built once (timed: sec_media). For each batch mode B (clips per generate call)
             and each N in --ns, the same clips are sent with SamplingParams(n=N); greedy (n=1, temperature 0) is timed the same way.
             The order of the N values is shuffled per batch (seeded) so drift (thermal, fragmentation) does not line up with N.
-            Prefix caching is OFF, so every request pays the multimodal prefill (as a single deployment request would).
+            Prefix caching is ON as in the main runs (the N child requests of one call share the prefill), and the prefix and multimodal
+            caches are cleared before every timed call, so no call reuses work of an earlier one.
             One warm-up request is excluded. Output: per (B, N) and batch, wall seconds, clips, output tokens, prompt tokens.
             The descriptions of the largest N (and greedy) are written to --texts (scratch, NOT the notebook output) for phase extract.
   extract : Qwen2.5-7B-Instruct (official prompt, temperature 0.7), tensor parallel. Two modes, both timed after a warm-up:
@@ -28,13 +29,17 @@ END_TOKENS = ["<|im_end|>", "<|endoftext|>"]
 
 
 def make_llm(LLM, **kw):
-    """vLLM engine with prefix caching and the multimodal processor cache off (keyword names checked at run time)."""
-    for extra in ({"enable_prefix_caching": False, "mm_processor_cache_gb": 0}, {"enable_prefix_caching": False}):
-        try:
-            return LLM(**kw, **extra), sorted(extra)
-        except TypeError as e:  # an engine argument this vLLM build does not know
-            print("engine arg not accepted:", e, flush=True)
-    raise RuntimeError("could not start vLLM")
+    """vLLM engine with the defaults of the main runs (prefix caching ON). A request with n=N is fanned out into N child requests
+    that share the prompt's prefill only through the prefix cache (vllm 0.34 v1/engine/llm_engine.py add_request), so turning the
+    cache off would charge N prefills per clip (amendment 2026-12-09: the first Kaggle run did that; its timings are discarded)."""
+    return LLM(**kw), ["prefix_cache_on", "reset_before_each_timed_call"]
+
+
+def fresh(llm):
+    """Clear what an earlier timed call left in the prefix and multimodal caches (not timed), so each call starts cold."""
+    llm.reset_prefix_cache()
+    if hasattr(llm, "reset_mm_cache"):
+        llm.reset_mm_cache()
 
 
 def gen_phase(a):
@@ -65,16 +70,16 @@ def gen_phase(a):
     fo.flush()
     assert inps, "no clip could be read"
     llm.generate(inps[:1], sampling_params=sp[min(ns)], use_tqdm=False)  # warm-up, excluded
-    texts = {k: {} for k in keep}; rng = random.Random(7); t_start = time.time()
+    texts = {k: {} for k in keep}; rng = random.Random(7); t_start = time.time(); complete = True
     for B in bs:
         for b in range(0, len(inps), B):
             if (time.time() - t_start) / 3600 > a.hours:
-                print("time budget reached", flush=True); break
+                print("time budget reached", flush=True); complete = False; break
             order = ns + ["greedy"]; rng.shuffle(order)
             for n in order:
                 batch = inps[b:b + B]
                 try:
-                    t = time.time(); outs = llm.generate(batch, sampling_params=sp[n], use_tqdm=False); w = time.time() - t
+                    fresh(llm); t = time.time(); outs = llm.generate(batch, sampling_params=sp[n], use_tqdm=False); w = time.time() - t
                 except Exception as e:  # noqa: BLE001  (for example a prompt longer than max_model_len)
                     fo.write(json.dumps(dict(kind="gen_fail", B=B, N=n, err=f"{type(e).__name__}: {str(e)[:200]}")) + "\n"); continue
                 otok = sum(len(c.token_ids) for o in outs for c in o.outputs)
@@ -92,8 +97,8 @@ def gen_phase(a):
             if str(nmax) in texts[k]:
                 ft.write(json.dumps(dict(key=k, samples=texts[k][str(nmax)], greedy=(texts[k].get("greedy") or [None])[0]),
                                     ensure_ascii=False) + "\n")
-    fo.write(json.dumps(dict(kind="done", sec_total=round(time.time() - t_start, 1))) + "\n"); fo.close()
-    print("gen timing finished", flush=True)
+    fo.write(json.dumps(dict(kind="done" if complete else "partial", sec_total=round(time.time() - t_start, 1))) + "\n"); fo.close()
+    print("gen timing finished" if complete else "gen timing PARTIAL (time budget)", flush=True)
 
 
 def extract_phase(a):
@@ -120,18 +125,18 @@ def extract_phase(a):
         order = ns[:]; random.Random(r["key"]).shuffle(order)
         for n in order:
             ps = [P(t) for t in r["samples"][:n]]
-            t = time.time(); outs = llm.generate(ps, sp, use_tqdm=False); w = time.time() - t
+            fresh(llm); t = time.time(); outs = llm.generate(ps, sp, use_tqdm=False); w = time.time() - t
             fo.write(json.dumps(dict(kind="ext_clip", N=n, prompts=len(ps), wall=round(w, 4),
                                      out_tok=sum(len(o.outputs[0].token_ids) for o in outs))) + "\n")
             if n == max(ns):
                 labels[r["key"]] = [", ".join(to_list(post_official(o.outputs[0].text))) for o in outs]
         if r.get("greedy") is not None:
-            t = time.time(); llm.generate([P(r["greedy"])], sp, use_tqdm=False); w = time.time() - t
+            fresh(llm); t = time.time(); llm.generate([P(r["greedy"])], sp, use_tqdm=False); w = time.time() - t
             fo.write(json.dumps(dict(kind="ext_clip", N="greedy", prompts=1, wall=round(w, 4))) + "\n")
         fo.flush()
     for b in range(0, len(R), a.bulk_clips):  # bulk mode: throughput
         ps = [P(t) for r in R[b:b + a.bulk_clips] for t in r["samples"]]
-        t = time.time(); llm.generate(ps, sp, use_tqdm=False); w = time.time() - t
+        fresh(llm); t = time.time(); llm.generate(ps, sp, use_tqdm=False); w = time.time() - t
         fo.write(json.dumps(dict(kind="ext_bulk", prompts=len(ps), wall=round(w, 4))) + "\n"); fo.flush()
     ew = EW(a.mapping); G = Groups(ew)  # CONSTRUCT decode on CPU
     for k, L in labels.items():
