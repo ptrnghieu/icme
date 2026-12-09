@@ -116,24 +116,24 @@ Generating and extracting 16 answers costs 10.0 GPU-seconds per clip with the 3B
 \subsection{Why Construction Helps}
 \label{sec:analysis}
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig_rq1.pdf}
-\caption{\textbf{The inner crowd carries usable uncertainty} (Qwen2.5-Omni-7B). (a) Fraction of candidate words whose mapped emotion group appears in the reference, against the fraction of sampled answers containing that group. (b) Per-clip wheel-averaged F-score of \textsc{Construct}, grouped by quintiles of the entropy of the crowd's group-vote distribution.}
+\includegraphics[width=\textwidth]{fig_rq1.pdf}
+\caption{\textbf{The inner crowd carries usable uncertainty} (Qwen2.5-Omni-7B; one panel per dataset, with its average reference length). Each panel plots the fraction of candidate words whose mapped wheel-1 emotion group appears in the reference against the fraction of sampled answers containing that group (dotted: perfect calibration). Inset numbers: AUROC of group frequency for separating correct from incorrect candidates, the AUROC of exact-word frequency in parentheses, and the expected calibration error (ECE) of group frequency. $^\dagger$Development set.}
 \label{fig:rq1}
-\end{figure}
+\end{figure*}
 
 \paragraph{RQ1: The inner crowd agrees more consistently on emotion groups than on individual words.}\label{sec:rq1}
 For Qwen2.5-Omni-7B, the union of the 16 sampled answers covers 89\% of the reference groups on wheel~1 of OV-MERD+, but only 44\% of the reference words. Moreover, group frequency provides a substantially stronger signal of label correctness than exact-word frequency. Across candidate word instances, the fraction of answers containing any word mapped to a candidate's emotion group distinguishes correct from incorrect candidates with an AUROC of 0.853 on OV-MERD+ and 0.835 on EmoS-MELD. By comparison, the fraction containing the exact candidate word achieves AUROCs of only 0.602 and 0.584, respectively. The corresponding AUPRC values are 0.811 and 0.671 for group frequency, compared with 0.574 and 0.411 for exact-word frequency.
 
 The calibration analysis further shows that group frequency is reasonably calibrated on the two MER benchmarks (expected calibration error 0.09 on MER2025-FG and 0.07 on OV-MERD+) but overconfident on the sparsely annotated EmoS-MELD (0.16; Figure~\ref{fig:rq1}a). Crowd disagreement also provides a useful indicator of prediction difficulty: the per-clip wheel-averaged F-score of \textsc{Construct} decreases from 79 to 52 on OV-MERD+ and from 70 to 39 on EmoS-MELD between the lowest and highest quintiles of crowd entropy (Figure~\ref{fig:rq1}b). These results support the use of emotion-group-level agreement as the basis for construction; the ablation in \S\ref{sec:ablation} further examines its contribution. The 3B backbone exhibits the same pattern, with group-frequency AUROCs of 0.867 and 0.842, compared with 0.600 and 0.581 for exact-word frequency.
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig_rq2.pdf}
-\caption{\textbf{Construction benefits clips with greater crowd diversity} (Qwen2.5-Omni-7B). Clips are grouped by crowd diversity, measured as the mean pairwise distance between the group signatures of sampled answers. (a) Fraction of clips for which the constructed group signature matches no sampled answer. (b) Mean per-clip wheel-averaged F-score difference between \textsc{Construct} and MBR.}
+\includegraphics[width=\textwidth]{fig_rq2.pdf}
+\caption{\textbf{Construction benefits clips with greater crowd diversity} (Qwen2.5-Omni-7B; one panel per dataset). Clips are grouped into quintiles of crowd diversity, the mean pairwise distance between the group signatures of the sampled answers. Bars (left axis): fraction of clips whose constructed group signature matches no sampled answer (novel clips). Line (right axis): mean per-clip wheel-averaged F-score of \textsc{Construct} minus that of MBR, in EW-F points. $^\dagger$Development set.}
 \label{fig:rq2}
-\end{figure}
+\end{figure*}
 
 \paragraph{RQ2: Improvements over selection are concentrated on clips requiring novel set construction.}\label{sec:rq2}
 With Qwen2.5-Omni-7B, \textsc{Construct} produces a group signature absent from all sampled answers on 31\%, 26\%, and 32\% of clips in MER2025-FG, OV-MERD+, and EmoS-MELD, respectively. Furthermore, 34--41\% of its predictions combine words drawn from at least two sampled answers, rather than relying on a single generation. On the remaining clips, the group signature produced by \textsc{Construct} matches that of the MBR prediction in 98--99\% of cases. Thus, the two methods produce the same metric-level prediction on almost all non-novel clips.
@@ -148,7 +148,7 @@ Novel predictions become increasingly frequent as the crowd becomes more diverse
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig_density.pdf}
-\caption{\textbf{A decoder tuned on dense references loses its advantage on sparse ones.} Difference in EW-F between the recall-oriented decoder tuned on the development set and \textsc{Construct}, plotted against the average number of words per reference. Lines show development references thinned to at most $k$ words (mean over 20 draws); markers show the three benchmarks, with 95\% confidence intervals for the test sets.}
+\caption{\textbf{A decoder tuned on dense references loses its advantage on sparse ones.} Difference in EW-F between the recall-oriented decoder tuned on the development set and \textsc{Construct}, plotted against the average number of words per reference. Lines show development references thinned to at most $k$ words (mean over 20 draws); markers show the five benchmarks, with 95\% confidence intervals for the four test sets.}
 \label{fig:density}
 \end{figure}
 

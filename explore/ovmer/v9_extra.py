@@ -13,7 +13,8 @@ Per set and backbone:
   C  regret: per-clip oracle (vs reference) best sample and best subset of the 12 candidates are not recomputed here (sel_exact.py);
      here the per-clip difference R-hat(CONSTRUCT) - R-hat(MBR) (label-free) and the per-clip EW-F difference CONSTRUCT - MBR
      (mean, share > 0, share < 0, share = 0).
-Usage: python v9_extra.py --spec spec.json --mapping npz --backbone 3B|7B --report out.md --json out.json
+Usage: python v9_extra.py --spec spec.json --mapping npz --backbone 3B|7B --report out.md --json out.json [--sets A,B]
+(2026-12-09: --sets and items-based sets added for MER2026-FG and E3mo of prereg 3; descriptive.)
 """
 import argparse, itertools, json, math, os, sys
 import numpy as np
@@ -65,11 +66,23 @@ def min_cover(Y, S):
     return 5
 
 
+def load_items_set(ds, spec):
+    """Prereg-3 sets (MER2026-FG, E3mo): reference from the 'gt' field of the items file; same clip filter as v10_score.py."""
+    from p13_mbr import parse
+    from v2_score import best_by_key
+    s = spec[ds]; items = {json.loads(l)["key"]: json.loads(l) for l in open(s["items"])}
+    X = {k: r for k, r in best_by_key(s["labels"]).items() if r.get("ds") == ds and len(r["samples"]) >= 16 and k in items}
+    keys = sorted(k for k in X if items[k]["gt"])
+    Xs = {k: [parse(t) for t in X[k]["samples"][:16]] for k in keys}
+    Gr = {k: parse(X[k].get("greedy") or "") for k in keys}
+    return keys, Xs, Gr, [items[k]["gt"] for k in keys]
+
+
 def main(a):
     ew = EW(a.mapping); G = Groups(ew); spec = json.load(open(a.spec)); out = {}
     L = [f"# Addendum 6 ({a.backbone}): inner crowd and decision space (aggregate only)", ""]
-    for ds in ("MER2025-FG", "OV-MERD+", "EmoS-MELD"):
-        keys, Xs, Gr, GT = load_set(ds, spec, ew, 0); n = len(keys)
+    for ds in (a.sets.split(",") if a.sets else ("MER2025-FG", "OV-MERD+", "EmoS-MELD")):
+        keys, Xs, Gr, GT = load_items_set(ds, spec) if "items" in spec[ds] else load_set(ds, spec, ew, 0); n = len(keys)
         C = [construct_cell(Xs[q], [], G, ew) for q in keys]; M = [mbr_pick(Xs[q], Gr[q], G) for q in keys]
         fc = np.array([ew.sample_f(g, c) for g, c in zip(GT, C)]); fm = np.array([ew.sample_f(g, m) for g, m in zip(GT, M)])
         # A: evidence
@@ -137,6 +150,6 @@ def main(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    for x in ("spec", "mapping", "backbone", "report", "json"):
+    for x in ("spec", "mapping", "backbone", "report", "json", "sets"):
         ap.add_argument("--" + x)
     main(ap.parse_args())
