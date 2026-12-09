@@ -1,0 +1,156 @@
+"""Cost of CONSTRUCT as a function of the crowd size N (descriptive, 2026-12-09; same pipeline as the frozen config of
+ideas/F1_config_frozen_2026-12-06.md: vLLM 0.34, official description prompt, S2 sampling, official extractor, CONSTRUCT K=12, M=6).
+
+Phases (one engine per process, so the two models never share a GPU):
+  gen     : Qwen2.5-Omni-{3B,7B}. Media of each clip is built once (timed: sec_media). For each batch mode B (clips per generate call)
+            and each N in --ns, the same clips are sent with SamplingParams(n=N); greedy (n=1, temperature 0) is timed the same way.
+            The order of the N values is shuffled per batch (seeded) so drift (thermal, fragmentation) does not line up with N.
+            Prefix caching is OFF, so every request pays the multimodal prefill (as a single deployment request would).
+            One warm-up request is excluded. Output: per (B, N) and batch, wall seconds, clips, output tokens, prompt tokens.
+            The descriptions of the largest N (and greedy) are written to --texts (scratch, NOT the notebook output) for phase extract.
+  extract : Qwen2.5-7B-Instruct (official prompt, temperature 0.7), tensor parallel. Two modes, both timed after a warm-up:
+            per-clip (one generate call with the first N descriptions of one clip, for each N) and bulk (all prompts of the largest N
+            in chunks of --bulk_clips clips: throughput, seconds per description). Then, on CPU, the CONSTRUCT decode time per clip for
+            each N (first N label sets of the clip), and greedy extraction for the single-answer reference.
+Only timings and counts are written to --out (no text, no labels): aggregate-safe under the MER terms.
+GPU-seconds = wall seconds x number of GPUs used by the engine (--tp).
+Usage:
+  python v11_timing_n.py gen --model Qwen/Qwen2.5-Omni-3B --tp 1 --items items.jsonl --limit 48 --ns 1,2,4,8,16,32 --batches 1,4
+         --out timing_gen_3B.jsonl --texts /tmp/texts_3B.jsonl
+  python v11_timing_n.py extract --texts /tmp/texts_3B.jsonl --tp 2 --ns 1,2,4,8,16,32 --mapping wheel_mapping.npz
+         --out timing_ext_3B.jsonl
+"""
+import argparse, json, os, random, sys, tempfile, time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+END_TOKENS = ["<|im_end|>", "<|endoftext|>"]
+
+
+def make_llm(LLM, **kw):
+    """vLLM engine with prefix caching and the multimodal processor cache off (keyword names checked at run time)."""
+    for extra in ({"enable_prefix_caching": False, "mm_processor_cache_gb": 0}, {"enable_prefix_caching": False}):
+        try:
+            return LLM(**kw, **extra), sorted(extra)
+        except TypeError as e:  # an engine argument this vLLM build does not know
+            print("engine arg not accepted:", e, flush=True)
+    raise RuntimeError("could not start vLLM")
+
+
+def gen_phase(a):
+    from vllm import LLM, SamplingParams
+    from transformers import AutoProcessor
+    from v1_vllm_omni import build
+    ns = [int(x) for x in a.ns.split(",")]; bs = [int(x) for x in a.batches.split(",")]; nmax = max(ns)
+    items = [json.loads(l) for l in open(a.items)][: a.limit]
+    proc = AutoProcessor.from_pretrained(a.model); tk = proc.tokenizer
+    stop_ids = [tk.convert_tokens_to_ids(t) for t in END_TOKENS]
+    llm, off = make_llm(LLM, model=a.model, dtype="half", max_model_len=a.max_model_len, max_num_seqs=a.max_num_seqs,
+                        gpu_memory_utilization=a.gpu_util, limit_mm_per_prompt={"audio": 1, "video": 1}, enforce_eager=bool(a.eager),
+                        seed=0, trust_remote_code=False, tensor_parallel_size=a.tp, disable_custom_all_reduce=True)
+    sp = {n: SamplingParams(n=n, temperature=1.0, top_p=1.0, min_p=0.05, max_tokens=a.max_new, stop_token_ids=stop_ids, seed=1000)
+          for n in ns}
+    sp["greedy"] = SamplingParams(n=1, temperature=0.0, max_tokens=a.max_new, stop_token_ids=stop_ids)
+    tmp = tempfile.mkdtemp(); inps, keep = [], []
+    fo = open(a.out, "a")
+    meta = dict(phase="gen", model=a.model, tp=a.tp, cache_off=off, clips=len(items), ns=ns, batches=bs, max_new=a.max_new)
+    fo.write(json.dumps(dict(kind="meta", **meta)) + "\n")
+    for it in items:  # media once per clip
+        try:
+            inp, sm, shape = build(it, "official", proc, tmp)
+            inps.append(inp); keep.append(it["key"])
+            fo.write(json.dumps(dict(kind="media", sec=round(sm, 3), frames=list(shape))) + "\n")
+        except Exception as e:  # noqa: BLE001
+            fo.write(json.dumps(dict(kind="media_fail", err=f"{type(e).__name__}: {str(e)[:200]}")) + "\n")
+    fo.flush()
+    assert inps, "no clip could be read"
+    llm.generate(inps[:1], sampling_params=sp[min(ns)], use_tqdm=False)  # warm-up, excluded
+    texts = {k: {} for k in keep}; rng = random.Random(7); t_start = time.time()
+    for B in bs:
+        for b in range(0, len(inps), B):
+            if (time.time() - t_start) / 3600 > a.hours:
+                print("time budget reached", flush=True); break
+            order = ns + ["greedy"]; rng.shuffle(order)
+            for n in order:
+                batch = inps[b:b + B]
+                try:
+                    t = time.time(); outs = llm.generate(batch, sampling_params=sp[n], use_tqdm=False); w = time.time() - t
+                except Exception as e:  # noqa: BLE001  (for example a prompt longer than max_model_len)
+                    fo.write(json.dumps(dict(kind="gen_fail", B=B, N=n, err=f"{type(e).__name__}: {str(e)[:200]}")) + "\n"); continue
+                otok = sum(len(c.token_ids) for o in outs for c in o.outputs)
+                ended = sum(c.finish_reason == "stop" for o in outs for c in o.outputs)
+                fo.write(json.dumps(dict(kind="gen", B=B, N=n, clips=len(batch), wall=round(w, 4), out_tok=otok, ended=ended,
+                                         samples=sum(len(o.outputs) for o in outs),
+                                         prompt_tok=sum(len(o.prompt_token_ids) for o in outs))) + "\n")
+                if B == bs[-1] and n in (nmax, "greedy"):
+                    for k, o in zip(keep[b:b + B], outs):
+                        texts[k][str(n)] = [c.text for c in o.outputs]
+            fo.flush()
+            print(f"B={B}: {min(b + B, len(inps))}/{len(inps)} clips, {time.time() - t_start:.0f}s", flush=True)
+    with open(a.texts, "w") as ft:  # scratch only
+        for k in keep:
+            if str(nmax) in texts[k]:
+                ft.write(json.dumps(dict(key=k, samples=texts[k][str(nmax)], greedy=(texts[k].get("greedy") or [None])[0]),
+                                    ensure_ascii=False) + "\n")
+    fo.write(json.dumps(dict(kind="done", sec_total=round(time.time() - t_start, 1))) + "\n"); fo.close()
+    print("gen timing finished", flush=True)
+
+
+def extract_phase(a):
+    from vllm import LLM, SamplingParams
+    from transformers import AutoTokenizer
+    from p17_extract_vllm import PROMPT_RL, cut, post_official, to_list
+    from ew_metric import EW
+    from t3_score import Groups, construct_cell
+    from p13_mbr import parse
+    mid = "Qwen/Qwen2.5-7B-Instruct"; tok = AutoTokenizer.from_pretrained(mid)
+    ns = [int(x) for x in a.ns.split(",")]
+    R = [json.loads(l) for l in open(a.texts)]
+    assert R, "no descriptions from the gen phase"
+    P = lambda t: tok.apply_chat_template([{"role": "user", "content": PROMPT_RL.format(reason=cut(t, "turn"))}], tokenize=False,
+                                          add_generation_prompt=True)
+    llm, off = make_llm(LLM, model=mid, dtype="float16", tensor_parallel_size=a.tp, seed=0, gpu_memory_utilization=a.gpu_util,
+                        max_model_len=4096, enforce_eager=bool(a.eager), disable_custom_all_reduce=True)
+    sp = SamplingParams(temperature=0.7, top_p=0.8, repetition_penalty=1.05, max_tokens=512, seed=0)
+    fo = open(a.out, "a")
+    fo.write(json.dumps(dict(kind="meta", phase="extract", model=mid, tp=a.tp, cache_off=off, clips=len(R), ns=ns)) + "\n")
+    llm.generate([P(R[0]["samples"][0])], sp, use_tqdm=False)  # warm-up
+    labels = {}
+    for r in R:  # per-clip mode: one call with the first N descriptions, for each N (shuffled)
+        order = ns[:]; random.Random(r["key"]).shuffle(order)
+        for n in order:
+            ps = [P(t) for t in r["samples"][:n]]
+            t = time.time(); outs = llm.generate(ps, sp, use_tqdm=False); w = time.time() - t
+            fo.write(json.dumps(dict(kind="ext_clip", N=n, prompts=len(ps), wall=round(w, 4),
+                                     out_tok=sum(len(o.outputs[0].token_ids) for o in outs))) + "\n")
+            if n == max(ns):
+                labels[r["key"]] = [", ".join(to_list(post_official(o.outputs[0].text))) for o in outs]
+        if r.get("greedy") is not None:
+            t = time.time(); llm.generate([P(r["greedy"])], sp, use_tqdm=False); w = time.time() - t
+            fo.write(json.dumps(dict(kind="ext_clip", N="greedy", prompts=1, wall=round(w, 4))) + "\n")
+        fo.flush()
+    for b in range(0, len(R), a.bulk_clips):  # bulk mode: throughput
+        ps = [P(t) for r in R[b:b + a.bulk_clips] for t in r["samples"]]
+        t = time.time(); llm.generate(ps, sp, use_tqdm=False); w = time.time() - t
+        fo.write(json.dumps(dict(kind="ext_bulk", prompts=len(ps), wall=round(w, 4))) + "\n"); fo.flush()
+    ew = EW(a.mapping); G = Groups(ew)  # CONSTRUCT decode on CPU
+    for k, L in labels.items():
+        S = [parse(x) for x in L]
+        for n in ns:
+            t = time.perf_counter(); y = construct_cell(S[:n], [], G, ew); w = time.perf_counter() - t
+            fo.write(json.dumps(dict(kind="decode", N=n, sec=w, size=len(y))) + "\n")
+    fo.write(json.dumps(dict(kind="done")) + "\n"); fo.close()
+    print("extract timing finished", flush=True)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(); ap.add_argument("phase", choices=["gen", "extract"])
+    ap.add_argument("--model", default="Qwen/Qwen2.5-Omni-3B"); ap.add_argument("--tp", type=int, default=1)
+    ap.add_argument("--items"); ap.add_argument("--limit", type=int, default=48); ap.add_argument("--ns", default="1,2,4,8,16,32")
+    ap.add_argument("--batches", default="1,4"); ap.add_argument("--out"); ap.add_argument("--texts")
+    ap.add_argument("--max_new", type=int, default=512); ap.add_argument("--max_model_len", type=int, default=16384)
+    ap.add_argument("--max_num_seqs", type=int, default=64); ap.add_argument("--gpu_util", type=float, default=0.90)
+    ap.add_argument("--eager", type=int, default=1); ap.add_argument("--hours", type=float, default=4)
+    ap.add_argument("--mapping"); ap.add_argument("--bulk_clips", type=int, default=12)
+    a = ap.parse_args()
+    (gen_phase if a.phase == "gen" else extract_phase)(a)

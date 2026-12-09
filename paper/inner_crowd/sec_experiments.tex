@@ -68,24 +68,7 @@ The frequency-based methods are sensitive to their aggregation criteria. Majorit
 \cmidrule(lr){5-7}
 System & Size & Emotion training & Inference & A+T & V+T & A+V+T \\
 \midrule
-\multicolumn{7}{l}{\emph{General MLLMs}} \\
-OneLLM \citep{han2024onellm} & 7B & -- & single & 22.25 & -- & -- \\
-SECap \citep{xu2024secap} & 7B & -- & single & 36.97 & -- & -- \\
-Qwen-Audio \citep{chu2023qwenaudio} & 7B & -- & single & 32.36 & -- & -- \\
-SALMONN \citep{tang2024salmonn} & 13B & -- & single & 45.00 & -- & -- \\
-Otter \citep{li2025otter} & 9B & -- & single & -- & 16.63 & -- \\
-Video-LLaVA \citep{lin2024videollava} & 7B & -- & single & -- & 34.00 & -- \\
-Video-ChatGPT \citep{maaz2024videochatgpt} & 7B & -- & single & -- & 39.80 & -- \\
-VideoChat2 \citep{li2024mvbench} & 7B & -- & single & -- & 39.21 & -- \\
-VideoChat \citep{li2025videochat} & 7B & -- & single & -- & 44.52 & -- \\
-LLaMA-VID \citep{li2024llamavid} & 7B & -- & single & -- & 45.01 & -- \\
-Chat-UniVi \citep{jin2024chatunivi} & 7B & -- & single & -- & 48.00 & -- \\
-mPLUG-Owl \citep{ye2023mplugowl} & 7B & -- & single & -- & 48.18 & -- \\
-PandaGPT \citep{su2023pandagpt} & 7B & -- & single & 31.33 & 35.07 & 37.12 \\
-Qwen2.5-Omni-3B$^\star$ & 3B & -- & single & -- & -- & 62.16 \\
-Qwen2.5-Omni-7B$^\star$ & 7B & -- & single & -- & -- & 61.89 \\
-\midrule
-\multicolumn{7}{l}{\emph{Emotion-trained MLLMs}} \\
+\multicolumn{7}{l}{\emph{Trained on emotion data (SFT / RL)}} \\
 R1-Omni \citep{zhao2025r1omni} & 0.5B & RL & single & -- & -- & 55.24 \\
 Emotion-LLaMA \citep{cheng2024emotionllama} & 7B & SFT & single & -- & -- & 52.97 \\
 AffectGPT \citep{lian2025affectgpt} & 7B & SFT & single & 59.98 & 61.65 & 62.52 \\
@@ -96,7 +79,7 @@ AffectGPT + AffectAgent \citep{wang2026affectagent} & 7B & SFT + RL & agents + R
 OPPO \citep{han2026oppo} & n/r & SFT + RL & single & -- & -- & 67.16 \\
 AffectGPT-RL$^\ddagger$ \citep{lian2026affectgptrl} & 7B & SFT + RL & single & \textbf{65.49} & 62.42 & 68.05 \\
 \midrule
-\multicolumn{7}{l}{\emph{Inference-time methods (no parameter update)}} \\
+\multicolumn{7}{l}{\emph{Training-free, test-time methods (no parameter update)}} \\
 Qwen3-VL-8B + VEENA \citep{zhang2026veena} & 8B & -- & internal intervention & -- & 49.86 & -- \\
 AffectGPT + LAMR \citep{huang2026lamr} & 7B & SFT$^\S$ & internal intervention & -- & -- & 61.04 \\
 Qwen2.5-Omni-3B + \textsc{Construct} (ours) & 3B & -- & 16 samples, set decoding & -- & -- & 67.65 \\
@@ -104,7 +87,7 @@ Qwen2.5-Omni-7B + \textsc{Construct} (ours) & 7B & -- & 16 samples, set decoding
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{EW-F on OV-MERD+. Published results are as reported in peer-reviewed papers; numbers of the general MLLMs (except ours), R1-Omni, Emotion-LLaMA, AffectGPT, and AffectGPT-RL are taken from \citet[Table~3]{lian2026affectgptrl}. Size: model size as reported in the source papers (n/r: not reported). Emotion training of the evaluated model: --, none; KD, knowledge distillation. Inference: single, one generated answer; agents, multiple specialized agents; internal intervention, attention or activation editing at inference time. Input modalities: A, audio; V, video; T, text; --, not reported. $^\star$Our runs of the frozen backbone with a greedy answer (Table~\ref{tab:main}). $^\ddagger$Initialized by supervised fine-tuning on MER-Caption+ and trained with reinforcement learning on MER2025-FG; AffectGPT and AffectGPT-RL use Qwen2.5-7B-Instruct as their language model. $^\S$Inherited from the fine-tuned AffectGPT; LAMR is compared in its paper against a re-run AffectGPT baseline of 59.44. Bold: best score for each input setting.}
+\caption{EW-F on OV-MERD+. Published results are as reported in peer-reviewed papers; numbers of R1-Omni, Emotion-LLaMA, AffectGPT, and AffectGPT-RL are taken from \citet[Table~3]{lian2026affectgptrl}. Size: model size as reported in the source papers (n/r: not reported). Emotion training of the evaluated model: --, none; KD, knowledge distillation. Inference: single, one generated answer; agents, multiple specialized agents; internal intervention, attention or activation editing at inference time. Input modalities: A, audio; V, video; T, text; --, not reported. $^\ddagger$Initialized by supervised fine-tuning on MER-Caption+ and trained with reinforcement learning on MER2025-FG; AffectGPT and AffectGPT-RL use Qwen2.5-7B-Instruct as their language model. $^\S$Inherited from the fine-tuned AffectGPT; LAMR is compared in its paper against a re-run AffectGPT baseline of 59.44. Bold: best score for each input setting.}
 \label{tab:published}
 \end{table*}
 
