@@ -64,3 +64,23 @@ User chốt (2026-12-10): bỏ khái niệm tập dev; tách so sánh decoder th
 2. Trong lúc chờ GPU: việc CPU mục 3.
 3. Viết lại các phần mục 5, các bảng, vẽ lại Hình độ dày, bỏ dấu dev ở các hình.
 4. Điền ô A+T/V+T khi có output; build PDF một lần (placeholder Hình 2), kiểm 8 trang, commit.
+
+## 7. Brainstorm bổ sung (2026-12-10, user hỏi; chưa triển khai)
+
+### 7a. 7B làm backbone đại diện, thêm 1–2 họ model mở cùng cỡ
+- Đồng ý: một họ model duy nhất (Qwen2.5-Omni) là phản biện dễ đoán nhất. 7B làm đại diện trong mọi bảng chính; 3B chuyển xuống phụ lục thành phân tích theo cỡ model (số đã có, không tốn GPU).
+- Tiêu chí chọn họ thứ hai/thứ ba (phải kiểm từng mục trước khi chọn, chưa kiểm):
+  1. Nhận cả audio lẫn video trong một lượt (để A+V+T; A+T và V+T là tập con).
+  2. Có trong registry của vLLM 0.34 (nếu chỉ chạy được bằng transformers thì chậm khoảng 10 lần, không khả thi cho 4 tập × 16 mẫu).
+  3. Chạy fp16 trên 2 T4 (không bf16), ≤ khoảng 8B tham số.
+  4. Không huấn luyện trên dữ liệu MER-series, MELD hay dữ liệu cảm xúc khác trùng tập test (đọc tài liệu dữ liệu huấn luyện). Model đã tinh chỉnh cho cảm xúc (ví dụ HumanOmni) phá câu chuyện "MLLM tổng quát đông cứng" và có rủi ro rò rỉ.
+  5. License cho phép dùng nghiên cứu.
+- Ứng viên cần kiểm (tên lấy từ kiến thức nền, chưa xác minh): MiniCPM-o 2.6, Baichuan-Omni-1.5, Ola-7B, VITA-1.5, video-SALMONN 2, Phi-4-multimodal, Gemma 3n.
+- Chi phí ước lượng mỗi họ: 4 tập (4.461 clip) × khoảng 16 s/clip trên 2 T4 ≈ 20 GPU-giờ cho 16 mẫu + greedy, cộng USC-self/USC-text; khoảng 2–3 session Kaggle.
+- Cần đăng ký trước (prereg 4): cấu hình đóng băng giống Omni (prompt mô tả chính thức, extractor, S2, 16 mẫu), quyết định: CONSTRUCT > Greedy, > MBR, > USC trên từng tập; Bảng B mô tả.
+
+### 7b. Chi phí suy luận tương ứng các bảng kết quả
+- Bảng A (decoder không dùng nhãn): mọi decoder dựa trên mẫu dùng chung chi phí sinh 16 mẫu + trích nhãn; khác nhau ở phần cộng thêm: MBR cần câu trả lời greedy; USC-text thêm một lượt LLM đọc 16 mô tả; USC-self thêm một lượt backbone có video + 16 mô tả (prefill dài); Top-k/Majority/CONSTRUCT chỉ tốn ms trên CPU. Đã đo: greedy, 16 mẫu, trích nhãn, quyết định CONSTRUCT 7 ms. Chưa đo: USC-text, USC-self, MBR (CPU).
+- Bảng B (một tham số chọn bằng nhãn): chi phí suy luận giống hệt Bảng A; khác biệt là chi phí chọn tham số (CPU, vài giây đến vài phút trên lưới) và lượng nhãn cần (toàn bộ tập chấm). Không đáng một bảng riêng: thêm hai cột "nhãn cần" và "thời gian chọn" vào Bảng B hoặc một câu.
+- Bảng C (hệ đã công bố): chi phí huấn luyện theo bài gốc (GPU, epoch, dữ liệu; phải đọc từng bài) + độ trễ suy luận đo trên cùng 2 T4 khi có checkpoint. Đã đo AffectGPT-RL; ứng viên đo thêm (cần kiểm checkpoint công khai): AffectGPT, R1-Omni, Emotion-LLaMA.
+- Ngân sách trang: không đặt 3 bảng chi phí trong phần chính. Đề xuất một bảng chi phí chính gồm ba khối khớp A/B/C (backbone 7B), hình EW-F theo độ trễ; bảng chi tiết theo decoder, theo họ model và 3B ở phụ lục.
