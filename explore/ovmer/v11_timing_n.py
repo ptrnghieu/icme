@@ -46,7 +46,10 @@ def fresh(llm):
 def gen_phase(a):
     from vllm import LLM, SamplingParams
     from transformers import AutoProcessor
+    import v1_vllm_omni
     from v1_vllm_omni import build
+    if a.prompt_suffix:  # efficiency screen (v14): a shorter-answer instruction appended to the official description prompt
+        v1_vllm_omni.PROMPT_OFFICIAL = v1_vllm_omni.PROMPT_OFFICIAL + a.prompt_suffix
     ns = [int(x) for x in a.ns.split(",")]; bs = [int(x) for x in a.batches.split(",")]; nmax = max(ns)
     items = [json.loads(l) for l in open(a.items)][: a.limit]
     proc = AutoProcessor.from_pretrained(a.model); tk = proc.tokenizer
@@ -60,11 +63,12 @@ def gen_phase(a):
     sp["prefill"] = SamplingParams(n=1, temperature=0.0, max_tokens=1)  # time to the first token: input processing, encoders, prefill
     tmp = tempfile.mkdtemp(); inps, keep = [], []
     fo = open(a.out, "a")
-    meta = dict(phase="gen", model=a.model, tp=a.tp, cache_off=off, clips=len(items), ns=ns, batches=bs, max_new=a.max_new)
+    meta = dict(phase="gen", model=a.model, tp=a.tp, cache_off=off, clips=len(items), ns=ns, batches=bs, max_new=a.max_new,
+                eager=bool(a.eager), max_pixels=a.max_pixels or None, prompt_suffix=a.prompt_suffix, tag=a.tag)
     fo.write(json.dumps(dict(kind="meta", **meta)) + "\n")
     for it in items:  # media once per clip
         try:
-            inp, sm, shape = build(it, "official", proc, tmp)
+            inp, sm, shape = build(it, "official", proc, tmp, a.max_pixels or None)
             inps.append(inp); keep.append(it["key"])
             fo.write(json.dumps(dict(kind="media", sec=round(sm, 3), frames=list(shape))) + "\n")
         except Exception as e:  # noqa: BLE001
@@ -159,5 +163,8 @@ if __name__ == "__main__":
     ap.add_argument("--max_num_seqs", type=int, default=64); ap.add_argument("--gpu_util", type=float, default=0.90)
     ap.add_argument("--eager", type=int, default=1); ap.add_argument("--hours", type=float, default=4)
     ap.add_argument("--mapping"); ap.add_argument("--bulk_clips", type=int, default=12)
+    ap.add_argument("--max_pixels", type=int, default=0, help="per-frame pixel cap for qwen-omni-utils (0 = default)")
+    ap.add_argument("--prompt_suffix", default="", help="text appended to the official description prompt (efficiency screen)")
+    ap.add_argument("--tag", default="")
     a = ap.parse_args()
     (gen_phase if a.phase == "gen" else extract_phase)(a)
