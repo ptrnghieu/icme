@@ -1,0 +1,33 @@
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{ll c cccc}
+\toprule
+& Tuned on & $k$ / $\tau$ & MER25$^\dagger$ & MER26 & OV & EmoS \\
+\midrule
+7B $k$-of-$N$ & MER25$^\dagger$ & 2 & \dev{+3.27} & +1.09 & $-$0.51 & $-$4.81 \\
+ & MER26 & 3 & +0.42 & \dev{+1.29} & $-$0.32 & $-$2.68 \\
+ & OV & 3 & +0.42 & +1.29 & \dev{$-$0.32} & $-$2.68 \\
+ & EmoS & 4 & $-$4.01 & $-$1.76 & $-$2.33 & \dev{$-$2.59} \\
+\midrule
+7B Threshold & MER25$^\dagger$ & 0.1 & \dev{+3.17} & +1.29 & $-$0.77 & $-$4.94 \\
+ & MER26 & 0.25 & +2.49 & \dev{+3.08} & +0.06 & $-$2.46 \\
+ & OV & 0.35 & +1.63 & +2.77 & \dev{+0.18} & $-$2.31 \\
+ & EmoS & 0.45 & +0.96 & +2.81 & $-$0.07 & \dev{$-$2.25} \\
+\midrule
+3B $k$-of-$N$ & MER25$^\dagger$ & 2 & \dev{+2.77} & $-$0.37 & $-$1.22 & $-$5.20 \\
+ & MER26 & 3 & $-$1.23 & \dev{+0.64} & $-$1.42 & $-$2.73 \\
+ & OV & 2 & +2.77 & $-$0.37 & \dev{$-$1.22} & $-$5.20 \\
+ & EmoS & 3 & $-$1.23 & +0.64 & $-$1.42 & \dev{$-$2.73} \\
+\midrule
+3B Threshold & MER25$^\dagger$ & 0.15 & \dev{+3.31} & +0.85 & $-$0.63 & $-$3.90 \\
+ & MER26 & 0.3 & +1.76 & \dev{+2.43} & $-$0.61 & $-$2.08 \\
+ & OV & 0.35 & +1.42 & +2.37 & \dev{$-$0.26} & $-$1.97 \\
+ & EmoS & 0.35 & +1.42 & +2.37 & $-$0.26 & \dev{$-$1.97} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{EW-F of $k$-of-$N$ and Threshold minus \textsc{Construct} when $k$ or $\tau$ is tuned on the benchmark in the row (grid as in Appendix~\ref{app:data}) and applied to the benchmark in the column. Gray: tuned on the target itself (in-sample). $^\dagger$Development set used in Table~\ref{tab:main}.}
+\label{tab:lobo}
+\end{table}
