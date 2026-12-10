@@ -1,0 +1,66 @@
+# F1: tái cấu trúc so sánh (hai bảng, bỏ dev) và missing modality — kế hoạch, 2026-12-10
+
+User chốt (2026-12-10): bỏ khái niệm tập dev; tách so sánh decoder thành hai bảng; chạy CONSTRUCT ở A+T và V+T cho bảng so sánh với hệ đã công bố. Chưa rebuild PDF; triển khai sau khi hạn mức reset.
+
+## 1. Quyết định đã chốt
+- **Không còn tập dev.** MER2025-FG thành tập đánh giá thứ tư (cùng MER2026-FG, OV-MERD+, EmoS-MELD). CONSTRUCT không có tham số chọn trên dev.
+- **Bảng A (không dùng nhãn):** Greedy, MBR, USC-text, USC-self, Top-k, Majority, CONSTRUCT (β = 1); 4 tập × 2 backbone. Số hiện có: CONSTRUCT đứng đầu mọi ô (7B OV-MERD+ hơn MBR +0,30, CI chứa 0).
+- **Bảng B (có thông tin tập chấm, cận trên cho mọi phương pháp):** mỗi phương pháp được một tham số chọn trên chính tập chấm (max EW-F): k-of-N (k ∈ 1..16), Threshold (τ ∈ 0,05..1,00 bước 0,05), CONSTRUCT (β ∈ 0,5..3,0 bước 0,25; utility F_β, M = 6, K = 12). Ghi tham số đã chọn trong ngoặc. Đóng khung: "mirrors the leaderboard-based selection of the original systems; an upper bound for every method". Thăm dò (chưa CI):
+
+| | MER2025-FG | MER2026-FG | OV-MERD+ | EmoS-MELD |
+|---|---|---|---|---|
+| 7B k-of-N | 67,94 (2) | 73,42 (3) | 68,20 (3) | 57,40 (4) |
+| 7B Threshold | 67,84 (0,10) | 75,21 (0,25) | 68,70 (0,35) | 57,74 (0,45) |
+| 7B CONSTRUCT-β | 69,11 (2,25) | 74,24 (2,0) | 70,26 (1,75) | 59,99 (1,0) |
+| 3B k-of-N | 68,02 (2) | 73,01 (3) | 66,43 (2) | 56,77 (3) |
+| 3B Threshold | 68,56 (0,15) | 74,80 (0,30) | 67,39 (0,35) | 57,53 (0,35) |
+| 3B CONSTRUCT-β | 69,19 (2,25) | 73,64 (1,75) | 68,97 (1,75) | 59,54 (0,75) |
+
+  CONSTRUCT-β thắng 3/4 tập ở cả hai backbone; thua Threshold trên MER2026-FG (−0,97 / −1,16).
+- **Bảng C (hệ đã công bố, OV-MERD+):** giữ CONSTRUCT β = 1 (không dùng nhãn); thêm ô A+T và V+T cho Omni-3B/7B (mục 2).
+- Mô tả hai bài gốc: "selected with leaderboard feedback" (MultiMER §3.3: τ = 0,28/0,30 mỗi cấu hình nộp một lần lên leaderboard test; Agent-MER §4.4: k phân tích trên OV-MERD, nộp k ∈ {3,4,5}). Không viết "tuned on the test set".
+- Không thêm module adaptive (thăm dò 2026-12-10: đám đông không biết độ dày nhãn — số nhóm/câu trả lời và entropy cao nhất trên EmoS-MELD, tập thưa nhất; mọi cách a–f và E đều cần thông tin nhãn hoặc đi sai chiều).
+
+## 2. Missing modality (A+T, V+T) cho Bảng C
+- **Mục tiêu:** điền ô A+T và V+T của Omni-3B/7B + CONSTRUCT trong bảng hệ đã công bố (AffectGPT, AffectGPT-RL, Light-MER, PandaGPT, EmoAgent-R1, VEENA có số A+T hoặc V+T).
+- **Cần xác minh trước (đọc full text):** định nghĩa V trong MER-UniBench / AffectGPT-RL (frame thô hay ảnh mặt), T là phụ đề. Ghi khác biệt vào caption nếu có.
+- **Cài đặt:** thêm cờ `--modalities {avt,at,vt}` vào `explore/ovmer/v1_vllm_omni.py` (A+T: audio + phụ đề, không frame; V+T: frame + phụ đề, không audio, `use_audio_in_video=False`). Cấu hình đóng băng khác giữ nguyên (S2, 16 mẫu, extractor X0, vLLM 0.34, seed). Greedy chạy kèm để có dòng tham chiếu (rẻ).
+- **Phạm vi:** OV-MERD+ 532 clip × 2 backbone × 2 điều kiện. Ước lượng: A+T nhanh hơn (không token hình); tổng khoảng 6–8 GPU-giờ → 1–2 session Kaggle. Notebook mới `33_missing_modality.ipynb`.
+- **Cổng QA (§4.6):** test nội dung input (A+T: prompt không có `<|VIDEO|>`, có `<|AUDIO|>`; V+T: ngược lại, frame khác nhau, trải đều); smoke 6 clip, Claude đọc 2–3 mô tả; số prompt token hợp lý.
+- **Đăng ký:** chỉ khóa cấu hình và cách chấm (mô tả, không có quyết định thống kê; so sánh giữa các bài). Có thể chấm thêm MBR/Greedy từ cùng output (CPU) cho phụ lục.
+
+## 3. Việc CPU (từ output đã có)
+1. Bảng B: chấm lại với tham số chọn, paired bootstrap CI (2.000 lần, seed cố định) cho CONSTRUCT-β − Threshold và − k-of-N tại tham số đã chọn; ghi rõ CI không tính hiệu ứng chọn tham số.
+2. Bảng A: chấm lại 4 tập không có cột dev; CI cho CONSTRUCT − MBR, − Greedy, − USC trên MER2025-FG (trước đây là dev nên chưa có CI).
+3. Bảng tune chéo (phụ lục) thêm β; ghi kết quả đăng ký trước của bản tune trên MER2025-FG (D7, H7) một câu trong phụ lục.
+4. Dữ liệu Hình độ dày mới (mục 4).
+5. File thống kê "đám đông không biết độ dày" (tổng hợp): nhóm/tham chiếu, nhóm/câu trả lời, entropy, ρ theo clip, 4 tập × 2 backbone.
+
+## 4. Hình cần sửa
+| Hình | Thay đổi |
+|---|---|
+| Teaser (EW-F theo N, 7B, OV-MERD+) | Không đổi |
+| Hình 2 (pipeline/case) | Không đổi |
+| Emotion wheel | Không đổi |
+| EW-F theo độ trễ | Không đổi |
+| RQ1 (4 ô), RQ2 (4 ô), entropy (phụ lục) | Bỏ dấu † / chữ "dev" ở ô MER2025-FG |
+| **Độ dày (§4.4)** | **Vẽ lại hoàn toàn.** Đề xuất: trục x = từ/tham chiếu; trục y = β* của CONSTRUCT (và τ* của Threshold, trục phụ hoặc ô thứ hai); điểm = 4 tập tự nhiên; đường = MER2025-FG làm thưa nhãn (k = 1..6, trung bình 20 lần rút). Bỏ biến thể thiên recall. |
+| Bảng theo N (phụ lục C) | Bỏ k-of-N/Threshold (đang cố định k = 2, τ = 0,10 chọn trên dev) hoặc dùng tham số chọn trên từng tập; đề xuất chỉ giữ decoder không dùng nhãn |
+
+## 5. Các phần cần viết lại
+- **Abstract:** 4 tập đánh giá; không dùng nhãn, CONSTRUCT hơn mọi decoder không dùng nhãn trên cả 4 tập; khi mọi phương pháp được một tham số chọn bằng nhãn tập chấm, CONSTRUCT đứng đầu 3/4; 68,52 trên OV-MERD+ không cần huấn luyện; tham số tối ưu của mọi phương pháp đi theo độ dày tham chiếu, đám đông không biết độ dày.
+- **Intro:** câu "one of which serves for development" bỏ; đóng góp Performance viết lại theo hai bảng.
+- **§3 Method:** thêm một câu và một phương trình F_β như tổng quát hóa của utility (β = 1 mặc định); chi tiết ở phụ lục A.
+- **§4.1 Setup:** bỏ dev; mô tả hai giao thức (không dùng nhãn / một tham số chọn trên tập chấm, lưới tìm kiếm); giao thức missing modality.
+- **§4.2 Main results:** đoạn Bảng A; đoạn Bảng B; đoạn hệ SFT/RL (Bảng C có A+T, V+T); đoạn chi phí (giữ).
+- **§4.3 RQ1/RQ2:** bỏ "development"; số MER2025-FG giữ nguyên.
+- **§4.4 Độ dày:** (i) tham số tối ưu đi theo độ dày (τ* 0,10/0,25/0,35/0,45; β* 2,25/2,0/1,75/1,0 ở 7B, theo thứ tự MER2025-FG, MER2026-FG, OV-MERD+, EmoS-MELD); (ii) đám đông không biết độ dày → không decoder nào không dùng nhãn tự chỉnh được; (iii) làm thưa nhãn có kiểm soát; (iv) tham số chuyển giữa các tập thì mọi phương pháp hỏng (phụ lục). Bỏ biến thể thiên recall và câu "predicted before evaluating".
+- **Conclusion, Limitations:** chỉnh theo claim mới; limitation: chỉnh theo độ dày cần thông tin về quy trình gán nhãn.
+- **Phụ lục B:** bỏ biến thể thiên recall và chữ dev; thêm giao thức Bảng B và missing modality.
+- **Macro/nhãn:** `\dev` và cột xám trong Bảng 1 (commit 6451b68) bỏ đi; `app_lobo.tex` cập nhật thêm β.
+
+## 6. Thứ tự triển khai
+1. Xác minh định nghĩa A+T/V+T của MER-UniBench; viết cờ modality, test QA, notebook 33; user chạy Kaggle.
+2. Trong lúc chờ GPU: việc CPU mục 3.
+3. Viết lại các phần mục 5, các bảng, vẽ lại Hình độ dày, bỏ dấu dev ở các hình.
+4. Điền ô A+T/V+T khi có output; build PDF một lần (placeholder Hình 2), kiểm 8 trang, commit.
