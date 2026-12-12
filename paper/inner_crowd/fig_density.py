@@ -1,9 +1,7 @@
-"""Figure (RQ3, one column): effect of reference density on the decoder tuned on the development set.
-y = EW-F of U2m3 (recall-oriented scoring tuned on dev) minus EW-F of CONSTRUCT (U0), for Qwen2.5-Omni-7B (main) and 3B.
-Controlled: dev references thinned to at most k words (20 random draws): 3B explore/f1rq/e5_density_dev_2026-12-06.md;
-7B explore/ovmer/v9b_report_7b_2026-12-08.md (e5_density.py on Omni-7B).
-Natural points: 3B explore/ovmer/v2_report_2026-12-06.md; 7B explore/ovmer/v8_report_prereg2_2026-12-08.md;
-MER2026-FG and E3mo (both backbones) explore/ovmer/v10_report_prereg3_2026-12-09.md. Aggregate only.
+"""Figure (density section, one column, two panels): the hyperparameter each method selects on the evaluated set, against reference density.
+(a) beta of CONSTRUCT-F_beta, (b) tau of the Threshold rule. Lines: MER2025-FG references thinned to at most k words (k = 1..6, mean
+over 20 draws; explore/ovmer/v17_density.py). Markers: the four sets (explore/ovmer/v16_tables.py, Table B). Qwen2.5-Omni-7B (main) and
+3B (light). Aggregate numbers only.
 Usage: python fig_density.py --out fig_density
 """
 import argparse
@@ -11,40 +9,42 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-CX = [1.00, 2.00, 2.99, 3.94, 4.78, 5.41, 6.23]
-CY7 = [-0.75, -0.08, 0.85, 2.14, 2.88, 3.45, 4.09]
-CY3 = [-1.31, -0.61, 0.47, 1.68, 2.60, 3.22, 3.88]
-NAT7 = [("MER2025-FG", 6.23, 4.09, None, None), ("OV-MERD+", 3.84, 1.20, -0.14, 2.58), ("EmoS-MELD", 1.31, -3.85, -4.66, -3.04),
-        ("MER2026-FG", 5.07, 2.11, 1.07, 3.15)]
-NAT3 = [("MER2025-FG", 6.23, 3.88, None, None), ("OV-MERD+", 3.84, 0.53, -0.80, 1.89), ("EmoS-MELD", 1.31, -4.03, -4.85, -3.19),
-        ("MER2026-FG", 5.07, 0.59, -0.41, 1.64)]
+THIN_X = [1.00, 2.00, 2.99, 3.94, 4.78, 5.41]
+THIN = {"7B": {"beta": [1.30, 1.44, 1.74, 2.14, 2.25, 2.25], "tau": [0.475, 0.333, 0.278, 0.235, 0.178, 0.120]},
+        "3B": {"beta": [1.075, 1.30, 1.76, 2.00, 2.05, 2.14], "tau": [0.443, 0.280, 0.223, 0.185, 0.160, 0.150]}}
+NAT_X = {"MER2025-FG": 6.23, "MER2026-FG": 5.07, "OV-MERD+": 3.84, "EmoS-MELD": 1.31}
+NAT = {"7B": {"beta": {"MER2025-FG": 2.25, "MER2026-FG": 2.0, "OV-MERD+": 1.75, "EmoS-MELD": 1.0},
+              "tau": {"MER2025-FG": 0.10, "MER2026-FG": 0.25, "OV-MERD+": 0.35, "EmoS-MELD": 0.45}},
+       "3B": {"beta": {"MER2025-FG": 2.25, "MER2026-FG": 1.75, "OV-MERD+": 1.75, "EmoS-MELD": 0.75},
+              "tau": {"MER2025-FG": 0.15, "MER2026-FG": 0.30, "OV-MERD+": 0.35, "EmoS-MELD": 0.35}}}
+SHORT = {"MER2025-FG": "MER25", "MER2026-FG": "MER26", "OV-MERD+": "OV", "EmoS-MELD": "EmoS"}
 BLUE, VERM = "#0072B2", "#D55E00"
 
 
 def main(a):
     plt.rcParams.update({"font.family": "serif", "font.serif": ["Nimbus Roman", "Times New Roman", "Times", "DejaVu Serif"],
-                         "mathtext.fontset": "stix", "font.size": 8, "axes.labelsize": 8.5, "xtick.labelsize": 8, "ytick.labelsize": 8,
-                         "legend.fontsize": 7.5, "axes.linewidth": 0.8, "pdf.fonttype": 42})
-    fig, ax = plt.subplots(figsize=(3.03, 2.1))
-    ax.axhline(0, color="#999999", lw=0.8)
-    ax.plot(CX, CY3, color=BLUE, lw=0.9, alpha=0.45, marker="o", ms=2.5, label="dev thinned, 3B")
-    ax.plot(CX, CY7, color=BLUE, lw=1.7, marker="o", ms=3.5, label="dev thinned, 7B")
-    for nat, dx, mk, alpha, lab in ((NAT3, 0.09, "o", 0.5, "benchmarks, 3B"), (NAT7, -0.09, "D", 1.0, "benchmarks, 7B")):
-        for i, (name, x, y, lo, hi) in enumerate(nat):
-            if lo is not None:
-                ax.errorbar([x + dx], [y], yerr=[[y - lo], [hi - y]], fmt="none", ecolor=VERM, elinewidth=1, capsize=2.2, alpha=alpha)
-            ax.scatter([x + dx], [y], marker=mk, s=26, color=VERM, edgecolor="black", lw=0.5, zorder=5, alpha=alpha, label=lab if i == 1 else None)
-    for name, x, y, ha, dx, dy in (("MER2025-FG", 6.23, 4.09, "right", -0.1, 0.75), ("OV-MERD+", 3.84, 1.2, "right", -0.3, 0.35),
-                                   ("EmoS-MELD", 1.31, -3.85, "left", 0.22, 0.0), ("MER2026-FG", 5.07, 2.11, "left", 0.2, -0.75)):
-        ax.text(x + dx, y + dy, name, fontsize=7.5, ha=ha, va="center")
-    ax.set_xlabel("Words per reference")
-    ax.set_ylabel("EW-F: dev-tuned $-$ CONSTRUCT")
-    ax.set_xlim(0.6, 6.8); ax.set_ylim(-5.3, 5.4)
-    ax.grid(axis="y", color="#E3E3E3", lw=0.6); ax.set_axisbelow(True)
-    for s in ("top", "right"):
-        ax.spines[s].set_visible(False)
-    ax.legend(loc="lower right", frameon=False, ncol=1, handlelength=1.4)
-    fig.tight_layout(pad=0.3)
+                         "mathtext.fontset": "stix", "font.size": 8, "axes.labelsize": 8.5, "xtick.labelsize": 7.5, "ytick.labelsize": 7.5,
+                         "legend.fontsize": 7, "axes.linewidth": 0.8, "pdf.fonttype": 42})
+    fig, axes = plt.subplots(1, 2, figsize=(3.03, 1.85))
+    for ax, key, lab, title in ((axes[0], "beta", r"selected $\beta$", r"(a) CONSTRUCT-$\beta$"), (axes[1], "tau", r"selected $\tau$", "(b) Threshold")):
+        for bb, lw, alpha, mk in (("3B", 0.9, 0.45, "o"), ("7B", 1.6, 1.0, "D")):
+            ax.plot(THIN_X, THIN[bb][key], color=BLUE, lw=lw, alpha=alpha, marker="o", ms=2.2 if bb == "3B" else 3,
+                    label=f"thinned, {bb}" if key == "beta" else None)
+            xs = [NAT_X[d] for d in NAT_X]; ys = [NAT[bb][key][d] for d in NAT_X]
+            ax.scatter(xs, ys, marker=mk, s=22 if bb == "7B" else 16, color=VERM, edgecolor="black", lw=0.5, alpha=alpha, zorder=5,
+                       label=f"benchmarks, {bb}" if key == "beta" else None)
+        if key == "tau":
+            for d in NAT_X:
+                y = NAT["7B"][key][d]
+                ax.annotate(SHORT[d], (NAT_X[d], y), xytext=(3, 3), textcoords="offset points", fontsize=6.5)
+        ax.set_title(title, fontsize=8, pad=3); ax.set_xlabel("Words per reference", fontsize=7.5); ax.set_ylabel(lab, fontsize=7.5, labelpad=1)
+        ax.set_xlim(0.5, 6.8); ax.grid(color="#E6E6E6", lw=0.5); ax.set_axisbelow(True)
+        for s in ("top", "right"):
+            ax.spines[s].set_visible(False)
+    axes[0].set_ylim(0.6, 2.5); axes[1].set_ylim(0.05, 0.52)
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="upper center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.02), handlelength=1.3, columnspacing=1.0)
+    fig.tight_layout(pad=0.25, rect=(0, 0, 1, 0.83), w_pad=0.6)
     fig.savefig(a.out + ".pdf"); fig.savefig(a.out + ".png", dpi=300)
 
 

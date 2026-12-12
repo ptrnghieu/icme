@@ -1,0 +1,26 @@
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l cccc cccc}
+\toprule
+& \multicolumn{4}{c}{Qwen2.5-Omni-7B} & \multicolumn{4}{c}{MiniCPM-o-2.6} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Decoder & MER2025-FG & MER2026-FG & OV-MERD+ & EmoS-MELD & MER2025-FG & MER2026-FG & OV-MERD+ & EmoS-MELD \\
+\midrule
+Greedy & 54.62 & 62.46 & 61.89 & 54.38 & -- & -- & -- & -- \\
+\midrule
+MBR & \underline{63.03} & \underline{70.98} & \underline{68.21} & \underline{59.07} & -- & -- & -- & -- \\
+USC-text & 54.57 & 61.12 & 59.59 & 54.02 & -- & -- & -- & -- \\
+USC-self & 53.38 & 62.24 & 59.74 & 53.73 & -- & -- & -- & -- \\
+\midrule
+Top-$k$ & 58.14 & 68.19 & 64.62 & 57.07 & -- & -- & -- & -- \\
+Majority & 47.28 & 58.95 & 57.20 & 52.41 & -- & -- & -- & -- \\
+\midrule
+\textsc{Construct} (ours) & \textbf{64.67} & \textbf{72.13} & \textbf{68.52} & \textbf{59.99} & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{EW-F of label-free decoders on the same 16 sampled answers of a frozen backbone, grouped into single-answer decoding, selection, frequency rules, and \textsc{Construct}. Average reference length: 6.2 (MER2025-FG), 5.1 (MER2026-FG), 3.8 (OV-MERD+), and 1.3 (EmoS-MELD) words per clip. Best in \textbf{bold}, second best \underline{underlined}. Qwen2.5-Omni-3B: Appendix~\ref{app:3b}.}
+\label{tab:main}
+\end{table*}

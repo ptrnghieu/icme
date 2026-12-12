@@ -1,0 +1,19 @@
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l cccc cccc}
+\toprule
+& \multicolumn{4}{c}{Qwen2.5-Omni-7B} & \multicolumn{4}{c}{MiniCPM-o-2.6} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Decoder (selected value) & MER2025-FG & MER2026-FG & OV-MERD+ & EmoS-MELD & MER2025-FG & MER2026-FG & OV-MERD+ & EmoS-MELD \\
+\midrule
+$k$-of-$N$ \citep{lai2025agentmer} & \underline{67.94} (2) & 73.42 (3) & 68.20 (3) & 57.40 (4) & -- & -- & -- & -- \\
+Threshold \citep{bao2026multimer} & 67.84 (0.1) & \textbf{75.21} (0.25) & \underline{68.70} (0.35) & \underline{57.74} (0.45) & -- & -- & -- & -- \\
+\textsc{Construct}-$\beta$ (ours) & \textbf{69.11} (2.25) & \underline{74.24} (2) & \textbf{70.26} (1.75) & \textbf{59.99} (1) & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{EW-F of label-informed decoders: each method's single hyperparameter ($k$, $\tau$, or $\beta$; value in parentheses) is selected on the evaluated set itself by maximum EW-F, an upper bound for every method. Best in \textbf{bold}, second best \underline{underlined}.}
+\label{tab:tuned}
+\end{table*}
