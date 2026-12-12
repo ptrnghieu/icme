@@ -86,13 +86,19 @@ def main(a):
         for row in lat:
             L.append(f"| {row} | {lat[row]:.2f} | {gpu[row]:.2f} | {(lat[row] / lat['Greedy']) if lat['Greedy'] else float('nan'):.2f}x |")
         L.append("")
-    for spec in a.graphs or []:
-        name, g = spec.split(":"); gp, cnt = gen_parts(load(g))
-        if name in out:
-            eg = out[name]["parts"]["gen"]
-            L.append(f"CUDA graphs ({name}, {cnt.get('greedy', 0)} clips): " + "; ".join(
-                f"{k} {gp[k]:.2f} s (eager {eg.get(k, float('nan')):.2f}, x{(gp[k] / eg[k]) if eg[k] else float('nan'):.2f})" for k in gp if k in eg and k != "media"))
-            out[name]["graphs"] = gp
+    for spec in a.graphs or []:  # CUDA graphs vs eager on the SAME clips (the first n clips of the eager run; B = 1 calls are in clip order)
+        name, g = spec.split(":"); GR = load(g)
+        if name not in out:
+            continue
+        E = load(dict((s_.split(":")[0], s_.split(":")[1]) for s_ in a.run)[name])
+        parts = []
+        for k in ("prefill", "greedy", str(a.n)):
+            gw = [r["wall"] for r in GR if r.get("kind") == "gen" and r.get("B") == 1 and str(r["N"]) == k]
+            ew = [r["wall"] for r in E if r.get("kind") == "gen" and r.get("B") == 1 and str(r["N"]) == k][:len(gw)]
+            if gw and ew:
+                parts.append(f"{k} {mean(gw):.2f} s vs eager {mean(ew):.2f} s (x{mean(gw) / mean(ew):.2f}, {len(gw)} clips)")
+                out[name].setdefault("graphs", {})[k] = {"graphs": mean(gw), "eager_same_clips": mean(ew), "n": len(gw)}
+        L.append(f"CUDA graphs ({name}): " + "; ".join(parts))
     open(a.out, "w").write("\n".join(L) + "\n"); json.dump(out, open(a.json, "w"), indent=1); print("\n".join(L))
 
 
