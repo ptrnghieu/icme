@@ -1,0 +1,85 @@
+{
+ "MER2025-FG": {
+  "n": 1000,
+  "ew": {
+   "GREEDY": 50.72,
+   "MBR": 60.75,
+   "USC-text": 51.15,
+   "USC-self": 50.34,
+   "TOPK": 52.97,
+   "VOTE": 37.55,
+   "CONSTRUCT": 62.68,
+   "KOFN*": 64.6,
+   "THR*": 64.89,
+   "CONSTRUCT-beta*": 66.33
+  },
+  "best": {
+   "KOFN": 2,
+   "THR": 0.1,
+   "CONSTRUCT-beta": 2.25
+  },
+  "source": "v20_score.py log, 2026-12-12 (USC-self EmoS-MELD pending)"
+ },
+ "MER2026-FG": {
+  "n": 997,
+  "ew": {
+   "GREEDY": 57.64,
+   "MBR": 67.46,
+   "USC-text": 56.51,
+   "USC-self": 54.57,
+   "TOPK": 59.95,
+   "VOTE": 46.65,
+   "CONSTRUCT": 69.81,
+   "KOFN*": 67.26,
+   "THR*": 70.8,
+   "CONSTRUCT-beta*": 70.68
+  },
+  "best": {
+   "KOFN": 2,
+   "THR": 0.25,
+   "CONSTRUCT-beta": 1.75
+  },
+  "source": "v20_score.py log, 2026-12-12 (USC-self EmoS-MELD pending)"
+ },
+ "OV-MERD+": {
+  "n": 532,
+  "ew": {
+   "GREEDY": 53.61,
+   "MBR": 60.35,
+   "USC-text": 49.87,
+   "USC-self": 50.14,
+   "TOPK": 55.08,
+   "VOTE": 41.68,
+   "CONSTRUCT": 62.13,
+   "KOFN*": 62.08,
+   "THR*": 61.8,
+   "CONSTRUCT-beta*": 63.15
+  },
+  "best": {
+   "KOFN": 2,
+   "THR": 0.15,
+   "CONSTRUCT-beta": 1.5
+  },
+  "source": "v20_score.py log, 2026-12-12 (USC-self EmoS-MELD pending)"
+ },
+ "EmoS-MELD": {
+  "n": 1932,
+  "ew": {
+   "GREEDY": 40.8,
+   "MBR": 47.63,
+   "USC-text": 42.53,
+   "TOPK": 43.31,
+   "VOTE": 30.63,
+   "CONSTRUCT": 48.54,
+   "KOFN*": 45.45,
+   "THR*": 45.58,
+   "CONSTRUCT-beta*": 48.54
+  },
+  "best": {
+   "KOFN": 3,
+   "THR": 0.3,
+   "CONSTRUCT-beta": 1.0
+  },
+  "source": "v20_score.py log, 2026-12-12 (USC-self EmoS-MELD pending)"
+ }
+}

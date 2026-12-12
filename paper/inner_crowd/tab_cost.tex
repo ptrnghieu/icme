@@ -9,18 +9,18 @@
 Decoder & Latency & EW-F & Latency & EW-F \\
 \midrule
 \multicolumn{5}{l}{\emph{Label-free (Table~\ref{tab:main})}} \\
-Greedy & 14.0 & 61.89 & 9.5 & -- \\
-MBR & 23.2 & 68.21 & 18.3 & -- \\
-USC-text & 24.4 & 59.59 & 19.7 & -- \\
-USC-self & 29.4 & 59.74 & 20.0 & -- \\
-Top-$k$ / Majority & 22.1 & 64.62 / 57.20 & 17.6 & -- \\
+Greedy & 14.0 & 61.89 & 9.5 & 53.61 \\
+MBR & 23.2 & 68.21 & 18.3 & 60.35 \\
+USC-text & 24.4 & 59.59 & 19.7 & 49.87 \\
+USC-self & 29.4 & 59.74 & 20.0 & 50.14 \\
+Top-$k$ / Majority & 22.1 & 64.62 / 57.20 & 17.6 & 55.08 / 41.68 \\
 \textsc{Construct}, $N{=}8$ & 19.7 & 68.19 & 16.0 & -- \\
-\textsc{Construct}, $N{=}16$ & 22.1 & 68.52 & 17.6 & -- \\
+\textsc{Construct}, $N{=}16$ & 22.1 & 68.52 & 17.6 & 62.13 \\
 \midrule
 \multicolumn{5}{l}{\emph{One hyperparameter selected with labels (Table~\ref{tab:tuned})}} \\
-$k$-of-$N$$^\S$ & 22.1 & 68.20 & 17.6 & -- \\
-Threshold$^\S$ & 22.1 & 68.70 & 17.6 & -- \\
-\textsc{Construct}-$\beta$$^\S$ & 22.1 & 70.26 & 17.6 & -- \\
+$k$-of-$N$$^\S$ & 22.1 & 68.20 & 17.6 & 62.08 \\
+Threshold$^\S$ & 22.1 & 68.70 & 17.6 & 61.80 \\
+\textsc{Construct}-$\beta$$^\S$ & 22.1 & 70.26 & 17.6 & 63.15 \\
 \midrule
 \multicolumn{5}{l}{\emph{Trained system (Table~\ref{tab:published})}} \\
 AffectGPT-RL$^\dagger$ & \multicolumn{4}{c}{2.3 s,\ 68.05 EW-F (SFT + GRPO)} \\
