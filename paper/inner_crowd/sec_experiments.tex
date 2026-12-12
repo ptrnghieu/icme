@@ -59,7 +59,7 @@ Qwen2.5-Omni-7B + \textsc{Construct} & Set construction & 16 sampled answers & \
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{EW-F on OV-MERD+ as reported in peer-reviewed papers; Emotion-LLaMA, R1-Omni, AffectGPT, and AffectGPT-RL are taken from \citet[Table~3]{lian2026affectgptrl}. A, audio; V, video (face crops for AffectGPT and AffectGPT-RL, raw frames for \textsc{Construct}); T, text; --, not reported. $^\ddagger$GRPO on MER2025-FG, one of our evaluation sets. $^\S$Applied to the trained AffectGPT; compared in its paper with a re-run AffectGPT baseline of 59.44. Best per input setting in \textbf{bold}, second best \underline{underlined}.}
+\caption{EW-F on OV-MERD+ reported in peer-reviewed papers (Emotion-LLaMA, R1-Omni, AffectGPT, and AffectGPT-RL from \citet[Table~3]{lian2026affectgptrl}). A: audio; V: video; T: text; --: not reported. $^\ddagger$Trained on MER2025-FG, one of our evaluation sets. $^\S$Applied to the trained AffectGPT. Best per input in \textbf{bold}, second best \underline{underlined}.}
 \label{tab:published}
 \end{table*}
 
@@ -77,7 +77,7 @@ Table~\ref{tab:cost} times \textsc{Construct} against AffectGPT-RL, run with its
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_rq1.pdf}
-\caption{\textbf{The inner crowd carries usable uncertainty} (one panel per dataset with its average reference length). Each panel plots the fraction of candidate words whose wheel-1 emotion group appears in the reference against the fraction of sampled answers containing that group (dotted: perfect calibration). Inset: AUROC of group frequency for separating correct from incorrect candidates, AUROC of exact-word frequency in parentheses, and expected calibration error (ECE) of group frequency.}
+\caption{\textbf{The inner crowd carries usable uncertainty.} Share of candidate words whose emotion group is in the reference, against the share of answers naming that group (dotted: perfect calibration). Inset: AUROC of group frequency (of exact-word frequency in parentheses) and expected calibration error (ECE).}
 \label{fig:rq1}
 \end{figure*}
 
@@ -87,7 +87,7 @@ Frequency-based decoders count words, whereas EW-F rewards emotion groups. The u
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_rq2.pdf}
-\caption{\textbf{Construction helps where the crowd disagrees} (one panel per dataset). Clips are grouped into quintiles of crowd diversity, the mean pairwise distance between the group signatures of the sampled answers. Bars (left axis): share of novel clips, whose constructed group signature matches no sampled answer. Line (right axis): mean per-clip score of \textsc{Construct} minus MBR, in EW-F points.}
+\caption{\textbf{Construction helps where the crowd disagrees.} Clips are grouped into quintiles of crowd diversity. Bars: share of novel clips, whose constructed set matches no answer at the group level. Line: per-clip gain of \textsc{Construct} over MBR.}
 \label{fig:rq2}
 \end{figure*}
 
@@ -100,7 +100,7 @@ Construction can differ from selection only on clips where the constructed set i
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig_density.pdf}
-\caption{\textbf{The best hyperparameter follows reference density.} Value selected on the evaluated set (Table~\ref{tab:tuned}) against the average number of words per reference: (a) $\beta$ of \textsc{Construct}-$\beta$, (b) $\tau$ of MultiMER. Lines: MER2025-FG references thinned to at most $k$ words, clips and answers fixed (mean over 20 draws). Markers: the four sets.}
+\caption{\textbf{The best hyperparameter follows reference density.} Value selected on each set (Table~\ref{tab:tuned}) against words per reference: (a) $\beta$ of \textsc{Construct}, (b) $\tau$ of MultiMER. Lines: MER2025-FG with references thinned to at most $k$ words; markers: the four sets.}
 \label{fig:density}
 \end{figure}
 

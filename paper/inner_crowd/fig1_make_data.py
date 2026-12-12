@@ -11,11 +11,10 @@ import argparse, json, os, sys
 from collections import Counter
 
 WHEEL = ["happy", "surprised", "scared", "sad", "disgusted", "mad"]
-CAPTION = (r"\textbf{Selecting versus constructing on one OV-MERD+ clip} (chosen by a rule fixed in advance, Appendix~\ref{app:fig1}). "
-           r"A frozen 3B MLLM answers 16 times; the answers disagree (4 shown). Selection rules return one of them. "
-           r"\textsc{Construct} lets every answer vote for the emotion groups of its words on the emotion wheel that the metric uses "
-           r"(number = answers out of 16, blue outline = groups kept) and builds a set that no single answer contains. "
-           r"Chip colour = group on wheel~1 (dashed: word with no group); scores are per-clip EW-F, averaged over the five wheels.")
+CAPTION = (r"\textbf{Selecting versus constructing on one OV-MERD+ clip.} A frozen MLLM answers 16 times and the answers disagree "
+           r"(4 shown). Selection returns one of them; \textsc{Construct} lets every answer vote for the emotion groups of its words "
+           r"(number: answers out of 16; blue outline: groups kept) and builds a set that no single answer contains. "
+           r"Scores are per-clip EW-F.")
 ROMAN = ["i", "ii", "iii", "iv"]
 
 
