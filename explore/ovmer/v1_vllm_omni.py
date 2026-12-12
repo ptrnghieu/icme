@@ -30,6 +30,14 @@ from p17_describe import load_audio  # noqa: E402
 
 PROMPT_DIRECT = ("Subtitle content of the video: {sub} Please recognize all possible emotional states of the character. "
                  "Answer with a comma-separated list of English emotion words. Output only the list.")  # = t1_describe.PROMPT_DIRECT
+# Prompt matched to AffectGPT-RL for the cost comparison (2026-12-12): the user turn of zeroQiaoba/AffectGPT AffectGPT-RL
+# my_affectgpt/datasets/datasets/base_dataset.py get_prompt_for_multimodal (subtitle + 'Now, please answer my question ...') with the
+# ovlabel question of func_get_qa_ovlabel (line 256) and its training answer form "The character's emotional state is {ovlabel}." (line 263)
+# given as the answer format, so a frozen backbone answers as briefly as AffectGPT-RL. The modality placeholders come from each chat template.
+PROMPT_AGRL = ("The subtitle of this video is: <Subtitle>{sub}</Subtitle>. Now, please answer my question based on all the provided "
+               "information. Please recognize all possible emotional states of the character. Answer in one sentence of the form: "
+               "The character's emotional state is <comma-separated emotion words>.")
+PROMPTS = ("official", "direct", "agrl")
 END_TOKENS = ["<|im_end|>", "<|endoftext|>"]
 # Official OV-MER audio prompt (zeroQiaoba/AffectGPT, OV-MER/Qwen-Audio/main-audio.py line 67, subtitle_flag == 'subtitle'; read 2026-12-12)
 PROMPT_AUDIO = ("Subtitle content of the audio: {sub}; As an expert in the field of emotions, please focus on the acoustic information and "
@@ -69,6 +77,8 @@ def build_minicpmo(it, prompt, tok, tmp, max_pixels=None, modalities="avt", text
         turn = text_turn
     elif prompt == "direct":
         turn = PROMPT_DIRECT.format(sub=it.get("sub", ""))
+    elif prompt == "agrl":
+        turn = PROMPT_AGRL.format(sub=it.get("sub", ""))
     else:
         turn = (PROMPT_AUDIO if modalities == "at" else PROMPT_OFFICIAL).format(sub=it.get("sub", ""))
     mm, shape, ph = {}, (0, 0, 0, 0), []
@@ -101,6 +111,8 @@ def build(it, prompt, proc, tmp, max_pixels=None, text_turn=None, modalities="av
         turn = text_turn
     elif prompt == "direct":
         turn = PROMPT_DIRECT.format(sub=it.get("sub", ""))
+    elif prompt == "agrl":
+        turn = PROMPT_AGRL.format(sub=it.get("sub", ""))
     else:
         turn = (PROMPT_AUDIO if modalities == "at" else PROMPT_OFFICIAL).format(sub=it.get("sub", ""))
     if modalities == "at":
@@ -223,7 +235,7 @@ def main(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--items"); ap.add_argument("--out"); ap.add_argument("--prompt", choices=["official", "direct"], default="official")
+    ap.add_argument("--items"); ap.add_argument("--out"); ap.add_argument("--prompt", choices=PROMPTS, default="official")
     ap.add_argument("--limit", type=int, default=0); ap.add_argument("--shard", default=""); ap.add_argument("--n", type=int, default=16)
     ap.add_argument("--greedy", type=int, default=1); ap.add_argument("--max_new", type=int, default=512); ap.add_argument("--batch", type=int, default=4)
     ap.add_argument("--model", default="Qwen/Qwen2.5-Omni-3B"); ap.add_argument("--max_model_len", type=int, default=16384)
