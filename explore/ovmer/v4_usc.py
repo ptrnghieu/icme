@@ -8,6 +8,7 @@ Modes:
   text : Qwen2.5-7B-Instruct (the extractor model) selects from text only; same {Q}.
 Greedy decoding, at most 32 new tokens. Choice = the first 'Response <i>' with 0 <= i < 16 in the output; if none, or if the prompt
 does not fit the max_model_len in use, the choice is 0 and the record says why (parsed False / too_long True).
+Family (2026-12-12): --family minicpmo runs USC-self with MiniCPM-o-2.6 (v1_vllm_omni.build_minicpmo, same frames/audio as sampling).
 Amendment A3: in self mode, if the engine cannot start at --max_model_len, it retries at 16,320 tokens (fits one T4 for Omni-3B).
 Output lines: {key, ds, ok, mode, model, choice, parsed, too_long, raw, prompt_tokens, sec}.
 Usage: python v4_usc.py --mode self|text --descs desc_a.jsonl,desc_b.jsonl --items items.jsonl --out usc.jsonl
@@ -67,9 +68,14 @@ def main(a):
     kw = dict(model=model, dtype="half", max_model_len=a.max_model_len, gpu_memory_utilization=a.gpu_util, enforce_eager=True, seed=0,
               tensor_parallel_size=a.tp, disable_custom_all_reduce=True)
     if a.mode == "self":
-        from transformers import AutoProcessor
-        from v1_vllm_omni import build
-        proc = AutoProcessor.from_pretrained(model); tok = proc.tokenizer
+        from v1_vllm_omni import build, build_minicpmo, MINICPMO_REV
+        if a.family == "minicpmo":
+            from transformers import AutoTokenizer
+            proc = tok = AutoTokenizer.from_pretrained(model, trust_remote_code=True, revision=MINICPMO_REV)
+            kw.update(trust_remote_code=True, revision=MINICPMO_REV, tokenizer_revision=MINICPMO_REV)
+        else:
+            from transformers import AutoProcessor
+            proc = AutoProcessor.from_pretrained(model); tok = proc.tokenizer
         llm = None
         # amendment A3: on one T4 the 3B engine cannot hold 24,576 tokens of KV cache; fall back to the longest length that fits.
         # Prompts longer than the length in use get Response 0 and too_long = True (rule of amendment A1).
@@ -96,7 +102,10 @@ def main(a):
         it = items[k]; q = PROMPT_OFFICIAL.format(sub=it.get("sub", ""))
         text = usc_text(q, [cut(s, "turn") for s in D[k]["samples"][:N_RESP]])
         if a.mode == "self":
-            inp, _, _ = build(it, "official", proc, tmp, None, text_turn=text)
+            if a.family == "minicpmo":
+                inp, _, _ = build_minicpmo(it, "official", tok, tmp, None, text_turn=text)
+            else:
+                inp, _, _ = build(it, "official", proc, tmp, None, text_turn=text)
             inp.pop("conv", None)
             return inp
         return {"prompt": tok.apply_chat_template([{"role": "user", "content": text}], tokenize=False, add_generation_prompt=True)}
@@ -138,6 +147,7 @@ if __name__ == "__main__":
     for k in ("descs", "items", "out"):
         ap.add_argument("--" + k)
     ap.add_argument("--model", default="Qwen/Qwen2.5-Omni-3B"); ap.add_argument("--tp", type=int, default=1)
+    ap.add_argument("--family", choices=["qwen_omni", "minicpmo"], default="qwen_omni")
     ap.add_argument("--shard", default=""); ap.add_argument("--limit", type=int, default=0); ap.add_argument("--hours", type=float, default=99)
     ap.add_argument("--batch", type=int, default=4); ap.add_argument("--max_model_len", type=int, default=24576)
     ap.add_argument("--max_num_seqs", type=int, default=16); ap.add_argument("--gpu_util", type=float, default=0.95)
