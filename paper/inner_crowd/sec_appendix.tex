@@ -1,5 +1,6 @@
 %=====================================================================
 \appendix
+\raggedbottom  % no vertical stretching around the pinned appendix tables
 %=====================================================================
 \section{Algorithmic Details}
 \label{app:algorithm}
@@ -87,6 +88,7 @@ MBR scores the 16 samples and the greedy answer with $\R$ and breaks ties by ord
 \emph{Extraction prompt} (official, AffectGPT-RL): ``Please assume the role of an expert in the field of emotions. We provide clues that may be related to the emotions of the characters. Based on the provided clues, please identify the emotional states of the main character. The main character is the one with the most detailed clues. Please separate different emotional categories with commas and output only the clearly identifiable emotional categories in a list format. Please remember that you can only ouput at most four labels for each input. If none are identified, please output an empty list. Input: We cannot recognize his emotional state; Output: [] Input: His emotional state is happy, sad, and angry; Output: [happy, sad, angry] Input: \{description\}; Output:'' (verbatim, including the original typo).
 \emph{USC prompt} (the backbone also receives the clip, as in sampling): ``I have generated the following responses to the question: \{description prompt\}'' followed by ``Response 0: \ldots'' to ``Response 15: \ldots'' and ``Evaluate these responses. Select the most consistent response based on majority consensus. Start your answer with ``The most consistent response is Response X'' (without quotes).''
 
+\newpage  % keep the section with its two tables
 \section{Effect of the Number of Sampled Answers}
 \label{app:ncurve}
 Tables~\ref{tab:ncurve7} and~\ref{tab:ncurve3} report every label-free sample-based decoder of Table~\ref{tab:main} for $N=1$ to 16. \textsc{Construct} is above MBR for every $N\ge2$ on all sets with the main and the smaller backbone, and on OV-MERD+ it passes AffectGPT-RL (68.05) with 8 answers (main backbone). With two answers, Majority keeps every word of either answer and is best on the dense sets. The share of wheel-1 reference groups covered by the answers rises from 45--60\% with one answer to 86--93\% with 16 (main backbone; MER2025-FG, OV-MERD+, EmoS-MELD).
