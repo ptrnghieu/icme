@@ -25,10 +25,10 @@ We report EW-F (Eq.~\ref{eq:ewf}, 0--100) with the official mapping and a scorer
 
 \input{tab_tuned}
 
-\paragraph{Comparison with label-free decoders.}
+\paragraph{Label-free decoding.}
 \textsc{Construct} is the best label-free decoder on all four sets and for both model families (Table~\ref{tab:main}). It improves over greedy decoding by 5.6--10.1 points (OV-MERD+: +6.63, 95\% CI [4.65, 8.78]), over USC by 6.0--11.3 points, and over MBR by 0.30--1.64 points, with paired intervals that exclude zero except on OV-MERD+ (+0.30 [$-$0.36, 1.08]); with the second model family, every interval against MBR excludes zero (+0.91 to +2.35). These gains do not come from longer outputs: \textsc{Construct} predicts 2.1--2.5 words per clip, MBR 2.5--2.7. Word voting falls short in both directions: majority voting keeps about one word per clip because the answers name the same emotion with different words (\S\ref{sec:rq1}), and Top-$k$ voting ignores how strongly each word is supported.
 
-\paragraph{Comparison with label-informed decoders.}
+\paragraph{Label-informed decoding.}
 When every method may select its one hyperparameter on the evaluated set itself (Table~\ref{tab:tuned}), \textsc{Construct}-$\beta$ is best on three of the four sets, ahead of the better of Agent-MER and MultiMER by 1.17 [0.61, 1.80] points on MER2025-FG, 1.57 [0.66, 2.50] on OV-MERD+, and 2.24 [1.57, 2.94] on EmoS-MELD; MultiMER is ahead by 0.97 [0.14, 1.75] on MER2026-FG. On EmoS-MELD neither rule, even at its best value, reaches label-free \textsc{Construct}, whose selected $\beta$ is 1. The selected values follow reference density (\S\ref{sec:density}).
 
 \begin{table*}[t]
@@ -63,15 +63,15 @@ Qwen2.5-Omni-7B + \textsc{Construct} & Set construction & 16 sampled answers & \
 \label{tab:published}
 \end{table*}
 
-\paragraph{Comparison with SFT/RL-based systems.}
+\paragraph{Comparison with trained systems.}
 Table~\ref{tab:published} places \textsc{Construct} among published OV-MERD+ results. With no task-specific training, \textsc{Construct} reaches 68.52 EW-F, the highest audio--video--text result among the peer-reviewed systems we found: 0.47 points above AffectGPT-RL, which adds GRPO on MER2025-FG to SFT on MER-Caption+, and 1.36 points above OPPO. It is also the best video--text result (67.86) and second only to AffectGPT-RL with audio and text (62.59 against 65.49). The other training-free methods edit the internal computation of a model (VEENA, LAMR), whereas \textsc{Construct} only aggregates sampled outputs and could be combined with them. These are cross-paper comparisons: the systems differ in language model, encoders, frame sampling, and training data.
 
-\paragraph{Inference cost.}
+\paragraph{Inference efficiency.}
 Table~\ref{tab:cost} times \textsc{Construct} against AffectGPT-RL, run with its released checkpoint on the same two T4 GPUs. Both systems receive the same prompt, that of AffectGPT-RL, which asks for the emotional state in one sentence. The answers add little: the $N$ answers of a clip share one multimodal prefill and are decoded in parallel, so going from 8 to 16 answers adds one second. Most of the gap lies in the prefill (3.2 against 0.35\,s), since the backbone encodes the full frames and audio track, whereas AffectGPT-RL reads pre-computed face crops through query-based connectors. \textsc{Construct} thus trades the SFT and GRPO training of AffectGPT-RL for 5--6\,s more inference per clip.
 
 \input{tab_cost}
 
-\subsection{Why Construction Helps}
+\subsection{Where the Gains Come From}
 \label{sec:analysis}
 
 \begin{figure*}[t]
@@ -81,7 +81,7 @@ Table~\ref{tab:cost} times \textsc{Construct} against AffectGPT-RL, run with its
 \label{fig:rq1}
 \end{figure*}
 
-\paragraph{RQ1: The crowd agrees on emotion groups, not on words.}\label{sec:rq1}
+\paragraph{Agreement emerges at the group level.}\label{sec:rq1}
 Frequency-based decoders count words, whereas EW-F rewards emotion groups. The union of the 16 answers covers 89\% of the wheel-1 reference groups on OV-MERD+ but only 44\% of the reference words: the answers name the right emotions with different words. Accordingly, when a candidate is counted as correct if its group is in the reference, the share of answers that name any word of its group separates correct from incorrect candidates with an AUROC of 0.835--0.912 on the four sets, whereas the share that name the word itself reaches only 0.584--0.613 (Figure~\ref{fig:rq1}). Group support is also close to calibrated on the three MER sets (ECE 0.055--0.094) and over-confident only where references are sparse (EmoS-MELD, 0.160), and clips on which the group votes disagree are harder: the per-clip score of \textsc{Construct} falls from 79 to 52 on OV-MERD+ between the lowest and highest entropy quintiles (Appendix~\ref{app:entropy}). The evidence in the crowd is usable at the granularity of the metric, where $\R$ counts agreement.
 
 \begin{figure*}[t]
@@ -91,10 +91,10 @@ Frequency-based decoders count words, whereas EW-F rewards emotion groups. The u
 \label{fig:rq2}
 \end{figure*}
 
-\paragraph{RQ2: Construction pays off where the crowd is split.}\label{sec:rq2}
+\paragraph{Gains concentrate where answers disagree.}\label{sec:rq2}
 Construction can differ from selection only on clips where the constructed set is \emph{novel}, i.e.\ matches no sampled answer at the group level. Two outcomes were not guaranteed: that \textsc{Construct} coincides with MBR elsewhere, and that its novel sets are better. Both hold. Of the clips, 25--32\% are novel. On the remaining clips, \textsc{Construct} returns the same group signature as MBR in 98--99\% of cases, and the EW-F difference on these clips lies between $-0.23$ and $0.00$. On novel clips, \textsc{Construct} is ahead of MBR on all four sets (+0.41 to +4.56 points; Appendix~\ref{app:rq2}), and a hybrid that applies \textsc{Construct} only to novel clips recovers 100--109\% of its full gain. Novelty tracks the disagreement of the crowd: novel clips rise from 0--1\% in the least diverse quintile to 67--85\% in the most diverse one, where the per-clip gain over MBR is largest (Figure~\ref{fig:rq2}). The gain thus comes from the larger decision space of \S\ref{sec:select-construct}, used where the crowd splits.
 
-\subsection{The Best Hyperparameter Follows Reference Density}
+\subsection{Sensitivity to Reference Density}
 \label{sec:density}
 
 \begin{figure}[t]
@@ -106,8 +106,8 @@ Construction can differ from selection only on clips where the constructed set i
 
 Table~\ref{tab:tuned} shows that the best hyperparameter of every method moves with reference density. From the densest set to the sparsest (MER2025-FG, MER2026-FG, OV-MERD+, EmoS-MELD), the selected $\tau$ of MultiMER rises from 0.10 to 0.25, 0.35, and 0.45, and the selected $\beta$ of \textsc{Construct} falls from 2.25 to 2.0, 1.75, and 1.0 (Figure~\ref{fig:density}): references with more words reward recall, as the corpus-level weighting of precision and recall in EW-F predicts (Appendix~\ref{app:formulas}, Eq.~\ref{eq:lin}). The answers carry no such signal: they hold 2.4--2.6 words on every set and are most dispersed on the sparsest one (1.62 wheel-1 groups per answer on EmoS-MELD, 1.28--1.44 elsewhere), so no decoder that sees only the answers can tell a dense benchmark from a sparse one.
 
-\paragraph{Density sets the direction.}
+\paragraph{Controlled thinning.}
 Since the sets also differ in source, language, and annotation, we thin the MER2025-FG references to at most $k$ words, keeping clips and answers fixed. As the density drops from 5.4 words to one, the selected $\beta$ falls from 2.25 to 1.30 and the selected $\tau$ rises from 0.12 to 0.48, and the gain of the best $\beta$ over $\beta=1$ shrinks from 3.74 to 0.49 points. The natural sets follow the same direction, but EmoS-MELD favors precision more than thinning alone predicts (selected $\beta$ 1.0 against about 1.3 at the same density): density sets the direction, and other differences between benchmarks add to its size.
 
-\paragraph{A selected value does not transfer.}
+\paragraph{Transfer across benchmarks.}
 Consequently, a hyperparameter selected on one benchmark fails on a benchmark of different density (Appendix~\ref{app:lobo}). Selected on any of the three denser sets, $\beta$ costs \textsc{Construct} 1.8--3.5 points on EmoS-MELD, and $\tau$ leaves MultiMER 2.3--4.9 points below label-free \textsc{Construct} there. Label-free \textsc{Construct} commits to a balanced trade-off instead: relative to the best label-informed decoder of each set, it gives up 4.4, 3.1, and 1.7 points on the three denser sets and nothing on the sparsest. A better trade-off on a new benchmark requires knowing its annotation density.

@@ -3,7 +3,7 @@
 \label{sec:method}
 %=====================================================================
 
-\subsection{Problem Formulation}
+\subsection{Task and Evaluation Metric}
 \label{sec:task}
 
 Given a video clip with its frames, audio track, and subtitle, OV-MER produces a free-form set $\hat Y$ of emotion words describing the person's emotional state; the human reference $Y$ is also a set of free-form words \citep{lian2024ovmer}. Predictions are scored through five emotion wheels \citep{lian2025affectgpt} (Figure~\ref{fig:wheel}). On wheel $w$, the official mapping assigns each mapped word $y$ to a level-1 group $g_w(y)$, and a set $Y$ is represented by its groups $G_w(Y)$; unmapped words are ignored on that wheel. With per-clip precision $P_{i,w}$ and recall $R_{i,w}$ computed between $G_w(\hat Y_i)$ and $G_w(Y_i)$ and averaged over the clips with a non-empty reference on wheel $w$ ($\bar P_w$, $\bar R_w$), the official emotion-wheel F-score is
@@ -20,12 +20,12 @@ EW-F is thus an F-score of corpus-level averages, not an average of per-clip F-s
 \label{fig:wheel}
 \end{figure}
 
-\subsection{The Inner Crowd}
+\subsection{Sampling an Inner Crowd}
 \label{sec:crowd}
 
 For each clip, we sample a frozen MLLM $N$ times with the official OV-MER description prompt and pass every description to the official emotion extractor \citep{lian2026affectgptrl}. This yields $N$ label sets $L_1,\ldots,L_N$, which we treat as draws from the predictive distribution over emotion-word sets induced by the frozen model and the extraction pipeline, and call the model's \emph{inner crowd}. Decoding uses only these sets: no parameter is updated and no reference label of the target benchmark is used.
 
-\subsection{Selecting versus Constructing}
+\subsection{From Selection to Construction}
 \label{sec:select-construct}
 
 A decoder maps the inner crowd to one prediction $\hat Y$. Treating each sampled set as a plug-in reference, we score a candidate set $Y$ by its empirical expected per-clip utility
@@ -41,7 +41,7 @@ where $F_w(Y,L)$ is the F-score between the group sets $G_w(Y)$ and $G_w(L)$, $W
 \]
 with strict inequality exactly when no sampled answer attains the optimum (Appendix~\ref{app:formulas}). We call a clip \emph{novel} when the constructed prediction's group signature $\sigma(Y)=(G_1(Y),\ldots,G_5(Y))$ differs from that of every sampled answer: such a prediction cannot be obtained by selection at the level the metric evaluates.
 
-\subsection{\textsc{Construct}}
+\subsection{Greedy Set Construction}
 \label{sec:construct}
 
 \textsc{Construct} maximizes $\R$ greedily over a restricted construction space (Algorithm~\ref{alg:construct}, Appendix~\ref{app:algorithm}). It keeps the $K$ words of $C$ named by the most samples as candidates and, starting from the empty set, repeatedly adds the candidate with the largest positive marginal gain in $\R$, until no candidate improves $\R$ or the set holds $M$ words. Word frequency only restricts the candidate pool and breaks ties; inclusion is decided by expected utility. Because each sampled set enters $\R$ as a complete reference, the utility credits a word with every sample that names any word of the same emotion group, and it preserves the co-occurrence of groups and the number of labels per sample instead of assuming independent labels.
