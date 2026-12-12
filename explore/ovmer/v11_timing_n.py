@@ -63,11 +63,11 @@ def gen_phase(a):
     if a.family == "minicpmo":
         from transformers import AutoTokenizer
         proc = tk = AutoTokenizer.from_pretrained(a.model, trust_remote_code=True, revision=MINICPMO_REV)
-        bld = lambda it, tmp_, mp=None, tt=None: build_minicpmo(it, "official", tk, tmp_, mp, text_turn=tt)  # noqa: E731
+        bld = lambda it, tmp_, mp=None, tt=None: build_minicpmo(it, a.prompt, tk, tmp_, mp, text_turn=tt)  # noqa: E731
         ekw = dict(minicpmo_engine_kwargs("avt"), trust_remote_code=True)
     else:
         proc = AutoProcessor.from_pretrained(a.model); tk = proc.tokenizer
-        bld = lambda it, tmp_, mp=None, tt=None: build(it, "official", proc, tmp_, mp, text_turn=tt)  # noqa: E731
+        bld = lambda it, tmp_, mp=None, tt=None: build(it, a.prompt, proc, tmp_, mp, text_turn=tt)  # noqa: E731
         ekw = dict(limit_mm_per_prompt={"audio": 1, "video": 1}, trust_remote_code=False)
     stop_ids = [tk.convert_tokens_to_ids(t) for t in END_TOKENS]
     llm, off = make_llm(LLM, model=a.model, dtype="half", max_model_len=a.max_model_len, max_num_seqs=a.max_num_seqs,
@@ -81,7 +81,7 @@ def gen_phase(a):
     tmp = tempfile.mkdtemp(); inps, keep = [], []
     fo = open(a.out, "a")
     meta = dict(phase="gen", model=a.model, family=a.family, joint=bool(a.joint), usc_self=bool(a.usc_self), tp=a.tp, cache_off=off, clips=len(items), ns=ns, batches=bs, max_new=a.max_new,
-                eager=bool(a.eager), max_pixels=a.max_pixels or None, prompt_suffix=a.prompt_suffix, tag=a.tag)
+                eager=bool(a.eager), max_pixels=a.max_pixels or None, prompt_suffix=a.prompt_suffix, prompt=a.prompt, tag=a.tag)
     fo.write(json.dumps(dict(kind="meta", **meta)) + "\n")
     for it in items:  # media once per clip
         try:
@@ -232,6 +232,8 @@ if __name__ == "__main__":
     ap.add_argument("--max_pixels", type=int, default=0, help="per-frame pixel cap for qwen-omni-utils (0 = default)")
     ap.add_argument("--prompt_suffix", default="", help="text appended to the official description prompt (efficiency screen)")
     ap.add_argument("--tag", default="")
+    ap.add_argument("--prompt", choices=["official", "direct", "agrl"], default="official",
+                    help="agrl = prompt matched to AffectGPT-RL (v1_vllm_omni.PROMPT_AGRL), for the cost-matched variant")
     ap.add_argument("--family", choices=["qwen_omni", "minicpmo"], default="qwen_omni")
     ap.add_argument("--joint", type=int, default=0); ap.add_argument("--usc_self", type=int, default=0)
     ap.add_argument("--usc_text", type=int, default=0); ap.add_argument("--decoders", type=int, default=0)
