@@ -48,7 +48,7 @@ def main(a):
     out, L = {"MC": {}, "pooled": {}, "cells": {}, "agrl": {}}, ["# Prereg 4 (MiniCPM-o-2.6) and prereg 5 (AffectGPT-matched prompt): scores (v20_score.py)", ""]
     BSd = {}
     for ds in SETS:
-        s = spec["MC"].get(ds)
+        s = spec["MC"].get(ds) if "mc" in a.parts else None
         if not s:
             continue
         keys, X, Xs, GT = load_set(ds, s["labels"], s.get("items"), a4)
@@ -68,7 +68,52 @@ def main(a):
         L += ["", f"Table B: k* {b['KOFN']} -> {pt['KOFN*']:.2f}; tau* {b['THR']} -> {pt['THR*']:.2f}; beta* {b['CONSTRUCT-beta']} -> {pt['CONSTRUCT-beta*']:.2f}"]
         L += ["- CONSTRUCT-beta* minus {}* = {:+.2f} [{:+.2f}, {:+.2f}]".format(m, *o["B"][m]) for m in ("KOFN", "THR")] + [""]
         print("\n".join(L[-16:]), flush=True)
-    # decisions D14-D16
+    if "mc" in a.parts:
+        decisions(out, BSd, L)
+    # descriptive cells: CONSTRUCT and Greedy EW-F with bootstrap CI on OV-MERD+
+    def describe(path, ds="OV-MERD+", budget=False):
+        keys, X, Xs, GT = load_set(ds, path, None, a4); fast = Fast(ew, GT); n = len(keys); one = np.ones(n)
+        P = {"CONSTRUCT": decode_all(Xs, keys, ew, G, "U0", {}), "GREEDY": {k: parse(X[k].get("greedy") or "") for k in keys}}
+        for k in keys:
+            d = p13_decode({"greedy": X[k].get("greedy") or "", "samples": X[k]["samples"][:16]}, ew); P.setdefault("MBR", {})[k] = d["MBR"]
+        rng = np.random.default_rng(7)
+        for N in ((4, 8) if budget else ()):  # subsets of the 16 answers, 20 draws as v12_budget.py (prereg 5 only)
+            vals = []
+            for _ in range(20):
+                idx = sorted(rng.choice(16, N, replace=False).tolist())
+                sub = {k: [Xs[k][i] for i in idx] for k in keys}
+                vals.append(ew.corpus(GT, [decode_all(sub, keys, ew, G, "U0", {})[k] for k in keys])[0])
+            P[f"_N{N}"] = float(np.mean(vals))
+        PR = {m: fast.pr([P[m][k] for k in keys]) for m in ("CONSTRUCT", "GREEDY", "MBR")}
+        BW = [np.bincount(np.random.default_rng(7 + i).integers(0, n, n), minlength=n).astype(float) for i in range(a.boot)]
+        r = {"n": n, "N4": P.get("_N4"), "N8": P.get("_N8"), "words_answer": float(np.mean([len(t) for k in keys for t in Xs[k] if t]))}
+        for m in PR:
+            r[m] = (Fast.f(PR[m], one), *np.percentile([Fast.f(PR[m], w) for w in BW], [2.5, 97.5]))
+            r[m + "_words"] = float(np.mean([len(P[m][k]) for k in keys]))
+        return r, keys, PR, BW
+    if "cells" in a.parts:
+     L += ["", "## A+T / V+T cells on OV-MERD+ (descriptive, prereg 4 R-b, R-c)", "", "| condition | CONSTRUCT [95% CI] | Greedy | MBR |", "|---|---|---|---|"]
+     for c, p in spec.get("cells", {}).items():
+        r, *_ = describe(p); out["cells"][c] = r
+        L.append(f"| {c} | {r['CONSTRUCT'][0]:.2f} [{r['CONSTRUCT'][1]:.2f}, {r['CONSTRUCT'][2]:.2f}] | {r['GREEDY'][0]:.2f} | {r['MBR'][0]:.2f} |")
+    if "agrl" in a.parts:
+     L += ["", "## AffectGPT-matched short-answer prompt on OV-MERD+ (descriptive, prereg 5)", "",
+          "| backbone | CONSTRUCT N=16 [95% CI] | N=8 | N=4 | Greedy | MBR | words/answer | vs official CONSTRUCT [paired 95% CI] |", "|---|---|---|---|---|---|---|---|"]
+     for name, p in spec.get("agrl", {}).items():
+        r, keys, PR, BW = describe(p, budget=True)
+        ro, keys_o, PRo, _ = describe(spec["official"][name])
+        common = sorted(set(keys) & set(keys_o)); assert common == keys == keys_o, (len(keys), len(keys_o))
+        dd = [Fast.f(PR["CONSTRUCT"], w) - Fast.f(PRo["CONSTRUCT"], w) for w in BW]
+        r["vs_official"] = (r["CONSTRUCT"][0] - ro["CONSTRUCT"][0], *np.percentile(dd, [2.5, 97.5])); r["official"] = ro["CONSTRUCT"][0]
+        out["agrl"][name] = r
+        L.append(f"| {name} | {r['CONSTRUCT'][0]:.2f} [{r['CONSTRUCT'][1]:.2f}, {r['CONSTRUCT'][2]:.2f}] | {r['N8']:.2f} | {r['N4']:.2f} | {r['GREEDY'][0]:.2f} | "
+                 f"{r['MBR'][0]:.2f} | {r['words_answer']:.2f} | {r['vs_official'][0]:+.2f} [{r['vs_official'][1]:+.2f}, {r['vs_official'][2]:+.2f}] (official {ro['CONSTRUCT'][0]:.2f}) |")
+    print("\n".join(L[-14:]), flush=True)
+    open(a.out, "w").write("\n".join(L) + "\n"); json.dump(out, open(a.json, "w"), indent=1, default=float)
+
+
+
+def decisions(out, BSd, L):
     L += ["## Decisions (prereg 4 section 4)", ""]
     d14 = {ds: out["MC"][ds]["A"]["GREEDY"] for ds in out["MC"]}
     L.append("- D14 (CONSTRUCT - Greedy > 0 on each set): " + "; ".join(f"{ds} {v[0]:+.2f} [{v[1]:+.2f}, {v[2]:+.2f}]" for ds, v in d14.items())
@@ -81,47 +126,11 @@ def main(a):
         pt_ = float(np.mean([out["MC"][ds]["A"][m][0] for ds in have])); lo, hi = np.percentile(pooled, [2.5, 97.5])
         out["pooled"][m] = (pt_, float(lo), float(hi))
         L.append(f"- {dn}: CONSTRUCT - {m}, pooled over 4 sets = {pt_:+.2f} [{lo:+.2f}, {hi:+.2f}] -> {'HOLDS' if lo > 0 else 'NOT MET'}")
-    # descriptive cells: CONSTRUCT and Greedy EW-F with bootstrap CI on OV-MERD+
-    def describe(path, ds="OV-MERD+"):
-        keys, X, Xs, GT = load_set(ds, path, None, a4); fast = Fast(ew, GT); n = len(keys); one = np.ones(n)
-        P = {"CONSTRUCT": decode_all(Xs, keys, ew, G, "U0", {}), "GREEDY": {k: parse(X[k].get("greedy") or "") for k in keys}}
-        for k in keys:
-            d = p13_decode({"greedy": X[k].get("greedy") or "", "samples": X[k]["samples"][:16]}, ew); P.setdefault("MBR", {})[k] = d["MBR"]
-        rng = np.random.default_rng(7)
-        for N in (4, 8):  # subsets of the 16 answers, 20 draws as v12_budget.py
-            vals = []
-            for _ in range(20):
-                idx = sorted(rng.choice(16, N, replace=False).tolist())
-                sub = {k: [Xs[k][i] for i in idx] for k in keys}
-                vals.append(ew.corpus(GT, [decode_all(sub, keys, ew, G, "U0", {})[k] for k in keys])[0])
-            P[f"_N{N}"] = float(np.mean(vals))
-        PR = {m: fast.pr([P[m][k] for k in keys]) for m in ("CONSTRUCT", "GREEDY", "MBR")}
-        BW = [np.bincount(np.random.default_rng(7 + i).integers(0, n, n), minlength=n).astype(float) for i in range(a.boot)]
-        r = {"n": n, "N4": P["_N4"], "N8": P["_N8"], "words_answer": float(np.mean([len(t) for k in keys for t in Xs[k] if t]))}
-        for m in PR:
-            r[m] = (Fast.f(PR[m], one), *np.percentile([Fast.f(PR[m], w) for w in BW], [2.5, 97.5]))
-            r[m + "_words"] = float(np.mean([len(P[m][k]) for k in keys]))
-        return r, keys, PR, BW
-    L += ["", "## A+T / V+T cells on OV-MERD+ (descriptive, prereg 4 R-b, R-c)", "", "| condition | CONSTRUCT [95% CI] | Greedy | MBR |", "|---|---|---|---|"]
-    for c, p in spec.get("cells", {}).items():
-        r, *_ = describe(p); out["cells"][c] = r
-        L.append(f"| {c} | {r['CONSTRUCT'][0]:.2f} [{r['CONSTRUCT'][1]:.2f}, {r['CONSTRUCT'][2]:.2f}] | {r['GREEDY'][0]:.2f} | {r['MBR'][0]:.2f} |")
-    L += ["", "## AffectGPT-matched short-answer prompt on OV-MERD+ (descriptive, prereg 5)", "",
-          "| backbone | CONSTRUCT N=16 [95% CI] | N=8 | N=4 | Greedy | MBR | words/answer | vs official CONSTRUCT [paired 95% CI] |", "|---|---|---|---|---|---|---|---|"]
-    for name, p in spec.get("agrl", {}).items():
-        r, keys, PR, BW = describe(p)
-        ro, keys_o, PRo, _ = describe(spec["official"][name])
-        common = sorted(set(keys) & set(keys_o)); assert common == keys == keys_o, (len(keys), len(keys_o))
-        dd = [Fast.f(PR["CONSTRUCT"], w) - Fast.f(PRo["CONSTRUCT"], w) for w in BW]
-        r["vs_official"] = (r["CONSTRUCT"][0] - ro["CONSTRUCT"][0], *np.percentile(dd, [2.5, 97.5])); r["official"] = ro["CONSTRUCT"][0]
-        out["agrl"][name] = r
-        L.append(f"| {name} | {r['CONSTRUCT'][0]:.2f} [{r['CONSTRUCT'][1]:.2f}, {r['CONSTRUCT'][2]:.2f}] | {r['N8']:.2f} | {r['N4']:.2f} | {r['GREEDY'][0]:.2f} | "
-                 f"{r['MBR'][0]:.2f} | {r['words_answer']:.2f} | {r['vs_official'][0]:+.2f} [{r['vs_official'][1]:+.2f}, {r['vs_official'][2]:+.2f}] (official {ro['CONSTRUCT'][0]:.2f}) |")
-    print("\n".join(L[-14:]), flush=True)
-    open(a.out, "w").write("\n".join(L) + "\n"); json.dump(out, open(a.json, "w"), indent=1, default=float)
+    print("\n".join(L[-6:]), flush=True)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--sp"); ap.add_argument("--spec"); ap.add_argument("--out"); ap.add_argument("--json"); ap.add_argument("--boot", type=int, default=2000)
+    ap.add_argument("--parts", default="mc,cells,agrl")
     main(ap.parse_args())

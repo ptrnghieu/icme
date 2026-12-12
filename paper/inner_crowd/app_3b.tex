@@ -4,18 +4,16 @@
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{l cccc}
 \toprule
-& \multicolumn{4}{c}{Qwen2.5-Omni-3B} \\
-\cmidrule(lr){2-5}
 Decoder & MER2025-FG & MER2026-FG & OV-MERD+ & EmoS-MELD \\
 \midrule
-Greedy & 52.00 & 60.93 & 62.16 & 54.34 \\
+Greedy decoding & 52.00 & 60.93 & 62.16 & 54.34 \\
 \midrule
-MBR & \underline{63.36} & \underline{70.54} & \underline{66.57} & \underline{58.52} \\
-USC-text & 53.36 & 61.86 & 58.94 & 52.75 \\
-USC-self & 53.68 & 58.85 & 58.33 & 52.39 \\
+MBR \citep{freitag2022mbr} & \underline{63.36} & \underline{70.54} & \underline{66.57} & \underline{58.52} \\
+USC \citep{chen2023usc} & 53.68 & 58.85 & 58.33 & 52.39 \\
+USC$^\dagger$ \citep{chen2023usc} & 53.36 & 61.86 & 58.94 & 52.75 \\
 \midrule
-Top-$k$ & 57.51 & 66.80 & 63.57 & 56.73 \\
-Majority & 46.97 & 58.52 & 57.65 & 52.30 \\
+Top-$k$ voting & 57.51 & 66.80 & 63.57 & 56.73 \\
+Majority voting \citep{wang2023selfconsistency} & 46.97 & 58.52 & 57.65 & 52.30 \\
 \midrule
 \textsc{Construct} (ours) & \textbf{65.25} & \textbf{72.37} & \textbf{67.65} & \textbf{59.50} \\
 \bottomrule
@@ -27,17 +25,16 @@ Majority & 46.97 & 58.52 & 57.65 & 52.30 \\
 
 \begin{table}[h]
 \centering\small
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{4pt}
 \begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{l cccc}
+\begin{tabular}{l ccc}
 \toprule
-& \multicolumn{4}{c}{Qwen2.5-Omni-3B} \\
-\cmidrule(lr){2-5}
-Decoder (selected value) & MER2025-FG & MER2026-FG & OV-MERD+ & EmoS-MELD \\
+Dataset & \begin{tabular}[c]{@{}c@{}}Agent-MER\\\citep{lai2025agentmer}\end{tabular} & \begin{tabular}[c]{@{}c@{}}MultiMER\\\citep{bao2026multimer}\end{tabular} & \begin{tabular}[c]{@{}c@{}}\textsc{Construct}-$\beta$\\(ours)\end{tabular} \\
 \midrule
-$k$-of-$N$ \citep{lai2025agentmer} & 68.02 (2) & 73.01 (3) & 66.43 (2) & 56.77 (3) \\
-Threshold \citep{bao2026multimer} & \underline{68.56} (0.15) & \textbf{74.80} (0.3) & \underline{67.39} (0.35) & \underline{57.53} (0.35) \\
-\textsc{Construct}-$\beta$ (ours) & \textbf{69.19} (2.25) & \underline{73.64} (1.75) & \textbf{68.97} (1.75) & \textbf{59.54} (0.75) \\
+MER2025-FG & 68.02 (2) & \underline{68.56} (0.15) & \textbf{69.19} (2.25) \\
+MER2026-FG & 73.01 (3) & \textbf{74.80} (0.3) & \underline{73.64} (1.75) \\
+OV-MERD+ & 66.43 (2) & \underline{67.39} (0.35) & \textbf{68.97} (1.75) \\
+EmoS-MELD & 56.77 (3) & \underline{57.53} (0.35) & \textbf{59.54} (0.75) \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
