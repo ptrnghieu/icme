@@ -47,40 +47,53 @@ def load(ds, sp, bb):
     return keys, X, Xs, [gt[k] for k in keys], s
 
 
+def score_one(keys, X, Xs, GT, s, ds, ew, G, NM, boot, need_full_usc=False):
+    """Table A and Table B numbers of one set; returns (o, P, pt, BS). need_full_usc: drop a USC row whose file misses clips
+    (instead of falling back to Response 0) - used for runs still in progress."""
+    class _A: pass
+    a = _A(); a.boot = boot
+    n = len(keys); fast = Fast(ew, GT); one = np.ones(n)
+    US, UT = load_usc(s.get("usc_self"), ds), load_usc(s.get("usc_text"), ds)
+    P = {"CONSTRUCT": decode_all(Xs, keys, ew, G, "U0", {}), "GREEDY": {k: parse(X[k].get("greedy") or "") for k in keys}}
+    SN = {}
+    for k in keys:
+        d = p13_decode({"greedy": X[k].get("greedy") or "", "samples": X[k]["samples"][:16]}, ew)
+        for m in ("TOPK", "VOTE", "MBR"):
+            P.setdefault(m, {})[k] = d[m]
+        SN[k] = [[y for y in (mm_normalize(x, NM) for x in sm) if y] for sm in Xs[k]]
+    for name, U in (("USC-self", US), ("USC-text", UT)):
+        if U and (not need_full_usc or all(k in U for k in keys)):
+            P[name] = {k: Xs[k][U[k]["choice"]] if k in U else Xs[k][0] for k in keys}
+    # Table B grids, selected on the set itself
+    grid = {"KOFN": {kk: {k: kofn(Xs[k], kk) for k in keys} for kk in range(1, 17)},
+            "THR": {t: {k: multimer_rule(SN[k], t) for k in keys} for t in TAUS},
+            "CONSTRUCT-beta": {b: {k: construct_beta(Xs[k], [], ew, fast, b, n_cand=12, kmax=6) for k in keys} for b in BETAS}}
+    best = {}
+    for m, gd in grid.items():
+        sc = {p: ew.corpus(GT, [gd[p][k] for k in keys])[0] for p in gd}
+        pb = max(sc, key=sc.get); best[m] = pb; P[m + "*"] = gd[pb]
+    PR = {m: fast.pr([P[m][k] for k in keys]) for m in P}; pt = {m: Fast.f(PR[m], one) for m in P}
+    rng = np.random.default_rng(7); BW = [np.bincount(rng.integers(0, n, n), minlength=n).astype(float) for _ in range(a.boot)]
+    BS = {m: np.array([Fast.f(PR[m], w) for w in BW]) for m in P}
+    diff = lambda x, y: (pt[x] - pt[y], *np.percentile(BS[x] - BS[y], [2.5, 97.5]))  # noqa: E731
+    ref_w = float(np.mean([len(g) for g in GT])); ans_w = float(np.mean([len(t) for k in keys for t in Xs[k] if t]))
+    o = {"n": n, "ref_words": ref_w, "answer_words": ans_w, "ew": {m: pt[m] for m in P},
+         "words": {m: float(np.mean([len(P[m][k]) for k in keys])) for m in P}, "best": best,
+         "A": {m: diff("CONSTRUCT", m) for m in ROWS_A if m in P and m != "CONSTRUCT"},
+         "B": {m: diff("CONSTRUCT-beta*", m + "*") for m in ("KOFN", "THR")}}
+    o["beta1"] = ew.corpus(GT, [grid["CONSTRUCT-beta"][1.0][k] for k in keys])[0]
+    return o, P, pt, BS
+
+
 def main(a):
     ew = EW(f"{a.sp}/deep/affectgpt/AffectGPT-RL/emotion_wheel/wheel_mapping.npz"); G = Groups(ew)
     NM = load_norm_map(f"{a.sp}/multimer/track2/build_ensemble_v16.py")
     out, L = {}, [f"# Tables A and B, {a.backbone} (aggregate only; v16_tables.py)", ""]
     for ds in SETS:
-        keys, X, Xs, GT, s = load(ds, a.sp, a.backbone); n = len(keys); fast = Fast(ew, GT); one = np.ones(n)
-        US, UT = load_usc(s.get("usc_self"), ds), load_usc(s.get("usc_text"), ds)
-        P = {"CONSTRUCT": decode_all(Xs, keys, ew, G, "U0", {}), "GREEDY": {k: parse(X[k].get("greedy") or "") for k in keys}}
-        SN = {}
-        for k in keys:
-            d = p13_decode({"greedy": X[k].get("greedy") or "", "samples": X[k]["samples"][:16]}, ew)
-            for m in ("TOPK", "VOTE", "MBR"):
-                P.setdefault(m, {})[k] = d[m]
-            SN[k] = [[y for y in (mm_normalize(x, NM) for x in sm) if y] for sm in Xs[k]]
-        for name, U in (("USC-self", US), ("USC-text", UT)):
-            if U:
-                P[name] = {k: Xs[k][U[k]["choice"]] if k in U else Xs[k][0] for k in keys}
-        # Table B grids, selected on the set itself
-        grid = {"KOFN": {kk: {k: kofn(Xs[k], kk) for k in keys} for kk in range(1, 17)},
-                "THR": {t: {k: multimer_rule(SN[k], t) for k in keys} for t in TAUS},
-                "CONSTRUCT-beta": {b: {k: construct_beta(Xs[k], [], ew, fast, b, n_cand=12, kmax=6) for k in keys} for b in BETAS}}
-        best = {}
-        for m, gd in grid.items():
-            sc = {p: ew.corpus(GT, [gd[p][k] for k in keys])[0] for p in gd}
-            pb = max(sc, key=sc.get); best[m] = pb; P[m + "*"] = gd[pb]
-        PR = {m: fast.pr([P[m][k] for k in keys]) for m in P}; pt = {m: Fast.f(PR[m], one) for m in P}
-        rng = np.random.default_rng(7); BW = [np.bincount(rng.integers(0, n, n), minlength=n).astype(float) for _ in range(a.boot)]
-        BS = {m: np.array([Fast.f(PR[m], w) for w in BW]) for m in P}
-        diff = lambda x, y: (pt[x] - pt[y], *np.percentile(BS[x] - BS[y], [2.5, 97.5]))  # noqa: E731
-        ref_w = float(np.mean([len(g) for g in GT])); ans_w = float(np.mean([len(t) for k in keys for t in Xs[k] if t]))
-        o = {"n": n, "ref_words": ref_w, "answer_words": ans_w, "ew": {m: pt[m] for m in P},
-             "words": {m: float(np.mean([len(P[m][k]) for k in keys])) for m in P}, "best": best,
-             "A": {m: diff("CONSTRUCT", m) for m in ROWS_A if m in P and m != "CONSTRUCT"},
-             "B": {m: diff("CONSTRUCT-beta*", m + "*") for m in ("KOFN", "THR")}}
+        keys, X, Xs, GT, s = load(ds, a.sp, a.backbone)
+        o, P, pt, BS = score_one(keys, X, Xs, GT, s, ds, ew, G, NM, a.boot)
+        n, best = o['n'], o['best']
+        ref_w, ans_w = o['ref_words'], o['answer_words']
         out[ds] = o
         L += [f"## {ds} ({n} clips; {ref_w:.2f} words per reference; {ans_w:.2f} words per non-empty answer)", "",
               "| row | EW-F | words per prediction | CONSTRUCT minus row [95% CI] |", "|---|---|---|---|"]
@@ -90,7 +103,7 @@ def main(a):
                 L.append(f"| {m} | {pt[m]:.2f} | {o['words'][m]:.2f} | {c} |")
         L += ["", f"Table B (selected on {ds}): KOFN k* = {best['KOFN']} -> {pt['KOFN*']:.2f}; THR tau* = {best['THR']} -> {pt['THR*']:.2f}; "
               f"CONSTRUCT beta* = {best['CONSTRUCT-beta']} -> {pt['CONSTRUCT-beta*']:.2f} (beta 1.00 -> "
-              f"{ew.corpus(GT, [grid['CONSTRUCT-beta'][1.0][k] for k in keys])[0]:.2f})"]
+              f"{o['beta1']:.2f})"]
         for m in ("KOFN", "THR"):
             L.append("- CONSTRUCT-beta* minus {}* = {:+.2f} [{:+.2f}, {:+.2f}]".format(m, *o["B"][m]))
         L.append(""); print("\n".join(L[-14:]), flush=True)
