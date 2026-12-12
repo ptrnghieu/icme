@@ -16,7 +16,7 @@ EW-F is thus an F-score of corpus-level averages, not an average of per-clip F-s
 \begin{figure}[t]
 \centering
 \input{fig_wheel_tikz}
-\caption{\textbf{Emotion-wheel F-score (EW-F).} \ding{172} On each wheel, words with an official mapping are assigned to a level-1 group (illustrated for wheel~1 of the five wheels, with two outer words per group); words without a mapping on that wheel are ignored. Synonyms such as \textit{anxious} and \textit{worried} therefore contribute only one group. \ding{173} Precision and recall compare the group sets of the prediction $\hat Y$ and reference $Y$. \ding{174} For each wheel, precision and recall are first averaged over evaluable clips and then combined into an F-score; EW-F averages the five wheel-specific F-scores. The example is illustrative.}
+\caption{\textbf{Emotion-wheel F-score (EW-F).} \ding{172} Words are mapped to level-1 groups on each of five wheels (wheel~1 shown), so synonyms such as \textit{anxious} and \textit{worried} share a group. \ding{173} Precision and recall compare the group sets of the prediction $\hat Y$ and the reference $Y$. \ding{174} Both are averaged over clips, combined into an F-score per wheel, and averaged over wheels. The example is illustrative.}
 \label{fig:wheel}
 \end{figure}
 

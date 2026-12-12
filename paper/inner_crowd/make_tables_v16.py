@@ -97,18 +97,14 @@ def table_b_single(J_, label, caption, place="t"):
 def main(a):
     j7, j3 = json.load(open(a.j7)), json.load(open(a.j3))
     jmc = json.load(open(a.jmc)) if a.jmc else None
-    capA = ("EW-F of label-free decoders on the same 16 sampled answers of a frozen backbone, grouped into single-answer decoding, "
-            "selection, word voting, and \\textsc{Construct}. $^\\dagger$USC with a text-only LLM (the emotion extractor) as the selector "
-            "instead of the backbone. Average reference length: 6.2 (MER2025-FG), 5.1 (MER2026-FG), 3.8 (OV-MERD+), and 1.3 (EmoS-MELD) "
-            "words per clip. Best in \\textbf{bold}, second best \\underline{underlined}. A smaller backbone: Appendix~\\ref{app:3b}.")
-    capB = ("EW-F of label-informed decoders. Each method has one hyperparameter, selected on the evaluated set itself by maximum EW-F "
-            "in parentheses: the vote count $k$ of Agent-MER, the relative vote threshold $\\tau$ of MultiMER, and the $\\beta$ of the "
-            "$F_\\beta$ utility of \\textsc{Construct}. This is an upper bound for every method. Best in \\textbf{bold}, second best "
-            "\\underline{underlined}.")
+    capA = ("EW-F of label-free decoders on the same 16 sampled answers. $^\\dagger$USC with a text-only LLM as the selector. "
+            "Average words per reference: 6.2, 5.1, 3.8, and 1.3 (MER2025-FG to EmoS-MELD). Best in \\textbf{bold}, second best \\underline{underlined}.")
+    capB = ("EW-F of label-informed decoders, each with one hyperparameter selected on the evaluated set (in parentheses): "
+            "$k$ for Agent-MER, $\\tau$ for MultiMER, and $\\beta$ for \\textsc{Construct}. Best in \\textbf{bold}, second best \\underline{underlined}.")
     open("tab_main.tex", "w").write(table_a([("Qwen2.5-Omni-7B", j7), ("MiniCPM-o-2.6", jmc)], "tab:main", capA))
     open("tab_tuned.tex", "w").write(table_b_single(j7, "tab:tuned", capB))
-    open("app_3b.tex", "w").write(table_a([("Qwen2.5-Omni-3B", j3)], "tab:main3b", "Table~\\ref{tab:main} for Qwen2.5-Omni-3B.", star=False)
-                                  + "\n" + table_b_single(j3, "tab:tuned3b", "Table~\\ref{tab:tuned} for Qwen2.5-Omni-3B.", place="h"))
+    open("app_3b.tex", "w").write(table_a([("Qwen2.5-Omni-3B", j3)], "tab:main3b", "Table~\\ref{tab:main} with the smaller backbone.", star=False)
+                                  + "\n" + table_b_single(j3, "tab:tuned3b", "Table~\\ref{tab:tuned} with the smaller backbone.", place="h"))
 
 
 if __name__ == "__main__":

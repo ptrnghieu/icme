@@ -20,8 +20,7 @@ for i, (name, k, m, p, d, x, c, t) in enumerate(rows):
     if i == 0:
         L.append("\\midrule")
 L += ["\\bottomrule", "\\end{tabular}", "\\end{adjustbox}",
-      "\\caption{Latency in seconds per clip on OV-MERD+ (48 clips, two T4 GPUs, one clip per request), with the same prompt (that of AffectGPT-RL) for both "
-      "systems; median answer length 12 and 28 tokens. $N$: answers per clip. Prefill includes the modality encoders; the decision of "
-      "\\textsc{Construct} adds 4\\,ms on a CPU. AffectGPT-RL reads pre-computed face crops, whose extraction is not timed.}",
+      "\\caption{Latency in seconds per clip on OV-MERD+, with the prompt of AffectGPT-RL for both systems. $N$: sampled answers per clip. "
+      "Prefill includes the modality encoders.}",
       "\\label{tab:cost}", "\\end{table}"]
 open("tab_cost.tex", "w").write("\n".join(L) + "\n"); print("\n".join(L))
