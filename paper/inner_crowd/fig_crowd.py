@@ -13,7 +13,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-SETS = [("MER2025-FG", "MER2025-FG$^\\dagger$", 6.2), ("OV-MERD+", "OV-MERD+", 3.8), ("EmoS-MELD", "EmoS-MELD", 1.3),
+SETS = [("MER2025-FG", "MER2025-FG", 6.2), ("OV-MERD+", "OV-MERD+", 3.8), ("EmoS-MELD", "EmoS-MELD", 1.3),
         ("MER2026-FG", "MER2026-FG", 5.1)]  # E3mo removed 2026-12-09 (user)
 BLUE, VERM, SKY, GREY = "#0072B2", "#D55E00", "#56B4E9", "#BBBBBB"
 Q = [1, 2, 3, 4, 5]
