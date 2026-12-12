@@ -1,7 +1,6 @@
 """Figure (density section, one column, two panels): the hyperparameter each method selects on the evaluated set, against reference density.
 (a) beta of CONSTRUCT-F_beta, (b) tau of the MultiMER rule. Lines: MER2025-FG references thinned to at most k words (k = 1..6, mean
-over 20 draws; explore/ovmer/v17_density.py). Markers: the four sets (explore/ovmer/v16_tables.py, Table B). Qwen2.5-Omni-7B (main) and
-3B (light). Aggregate numbers only.
+over 20 draws; explore/ovmer/v17_density.py). Markers: the four sets (explore/ovmer/v16_tables.py, Table B). Qwen2.5-Omni-7B only. Aggregate numbers only.
 Usage: python fig_density.py --out fig_density
 """
 import argparse
@@ -27,12 +26,12 @@ def main(a):
                          "legend.fontsize": 7, "axes.linewidth": 0.8, "pdf.fonttype": 42})
     fig, axes = plt.subplots(1, 2, figsize=(3.03, 1.85))
     for ax, key, lab, title in ((axes[0], "beta", r"selected $\beta$", r"(a) CONSTRUCT-$\beta$"), (axes[1], "tau", r"selected $\tau$", "(b) MultiMER")):
-        for bb, lw, alpha, mk in (("3B", 0.9, 0.45, "o"), ("7B", 1.6, 1.0, "D")):
+        for bb, lw, alpha, mk in (("7B", 1.6, 1.0, "D"),):  # main backbone only (user, 2026-12-12)
             ax.plot(THIN_X, THIN[bb][key], color=BLUE, lw=lw, alpha=alpha, marker="o", ms=2.2 if bb == "3B" else 3,
-                    label=f"thinned, {bb}" if key == "beta" else None)
+                    label="MER2025-FG thinned" if key == "beta" else None)
             xs = [NAT_X[d] for d in NAT_X]; ys = [NAT[bb][key][d] for d in NAT_X]
             ax.scatter(xs, ys, marker=mk, s=22 if bb == "7B" else 16, color=VERM, edgecolor="black", lw=0.5, alpha=alpha, zorder=5,
-                       label=f"benchmarks, {bb}" if key == "beta" else None)
+                       label="four benchmarks" if key == "beta" else None)
         if key == "tau":
             for d in NAT_X:
                 y = NAT["7B"][key][d]
