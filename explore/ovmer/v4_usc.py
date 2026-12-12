@@ -68,11 +68,13 @@ def main(a):
     kw = dict(model=model, dtype="half", max_model_len=a.max_model_len, gpu_memory_utilization=a.gpu_util, enforce_eager=True, seed=0,
               tensor_parallel_size=a.tp, disable_custom_all_reduce=True)
     if a.mode == "self":
-        from v1_vllm_omni import build, build_minicpmo, MINICPMO_REV
+        from v1_vllm_omni import build, build_minicpmo, MINICPMO_REV, minicpmo_engine_kwargs
+        mm_lim = {"audio": 1, "video": 1}
         if a.family == "minicpmo":
             from transformers import AutoTokenizer
             proc = tok = AutoTokenizer.from_pretrained(model, trust_remote_code=True, revision=MINICPMO_REV)
-            kw.update(trust_remote_code=True, revision=MINICPMO_REV, tokenizer_revision=MINICPMO_REV)
+            ek = minicpmo_engine_kwargs("avt"); mm_lim = ek.pop("limit_mm_per_prompt")
+            kw.update(trust_remote_code=True, **ek)
         else:
             from transformers import AutoProcessor
             proc = AutoProcessor.from_pretrained(model); tok = proc.tokenizer
@@ -82,7 +84,7 @@ def main(a):
         for L in [a.max_model_len] + [x for x in FALLBACK_LEN if x < a.max_model_len]:
             kw["max_model_len"] = L
             try:
-                llm = LLM(limit_mm_per_prompt={"audio": 1, "video": 1}, max_num_seqs=a.max_num_seqs, **kw)
+                llm = LLM(limit_mm_per_prompt=mm_lim, max_num_seqs=a.max_num_seqs, **kw)
                 break
             except Exception as e:  # noqa: BLE001 -> engine start-up failure (KV cache does not fit)
                 print(f"engine start failed at max_model_len {L}: {type(e).__name__}: {str(e)[:200]}", flush=True)

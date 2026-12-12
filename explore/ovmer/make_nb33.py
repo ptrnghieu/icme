@@ -119,6 +119,8 @@ def retry_failed(tag, model, family, mod, out):
 
 code("""# QA gate (prereg 4 section 3): (a) input content of the first SMOKE clips; (b) smoke generation + extraction per condition.
 QA = f'{KOUT}/qa33_{NAME}.md'
+if os.path.exists(QA) and not open(QA).read().strip().endswith('PASS'):
+    os.rename(QA, QA.replace('.md', f'_fail_{int(time.time())}.md'))   # rerun the gate; smoke conditions already complete resume by clip
 if not os.path.exists(QA):
     S = f'{WORK}/items_smoke.jsonl'
     with open(S, 'w') as f:

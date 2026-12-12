@@ -40,6 +40,19 @@ MINICPMO_REV = "cf0b69a6118cd3b2c90bb37f3f4366e2fba802ab"  # openbmb/MiniCPM-o-2
 MINICPMO_MAX_FRAMES = 16  # vllm/model_executor/models/minicpmv.py _MAX_FRAMES_PER_VIDEO (v0.34.0)
 
 
+MINICPMO_BATCHED_TOKENS = 2048  # amendment A1 of prereg 4: the default 8192 makes vLLM profile 8 dummy 16-frame videos at once (OOM on T4)
+
+
+def minicpmo_engine_kwargs(modalities="avt", max_num_batched_tokens=None):
+    """Engine settings for MiniCPM-o-2.6 on two T4 GPUs (amendment A1 of prereg 4, 2026-12-12): pinned revision; the encoder profiling
+    budget equals max_num_batched_tokens, so it is lowered to 2048 (two dummy videos of 16 x 64 tokens instead of eight); the video
+    limit carries num_frames 16 so the dummy video matches the real cap. Longer prompts are prefilled in chunks."""
+    lim = {"audio": int(modalities != "vt")}
+    lim["video"] = {"count": 1, "num_frames": MINICPMO_MAX_FRAMES} if modalities != "at" else 0
+    return {"revision": MINICPMO_REV, "tokenizer_revision": MINICPMO_REV, "limit_mm_per_prompt": lim,
+            "max_num_batched_tokens": max_num_batched_tokens or MINICPMO_BATCHED_TOKENS}
+
+
 def keep_frames(n, cap=MINICPMO_MAX_FRAMES):
     """Indices of at most cap frames spread uniformly over n frames (all frames when n <= cap)."""
     if n <= cap:
@@ -140,9 +153,10 @@ def main(a):
     stop_ids = [tk.convert_tokens_to_ids(t) for t in END_TOKENS]
     assert all(isinstance(x, int) and x >= 0 for x in stop_ids), stop_ids
     llm = LLM(model=a.model, dtype="half", max_model_len=a.max_model_len, max_num_seqs=a.max_num_seqs,
-              gpu_memory_utilization=a.gpu_util, limit_mm_per_prompt={"audio": int(a.modalities != "vt"), "video": int(a.modalities != "at")}, enforce_eager=bool(a.eager),
+              gpu_memory_utilization=a.gpu_util, enforce_eager=bool(a.eager),
+              **({} if a.family == "minicpmo" else {"limit_mm_per_prompt": {"audio": int(a.modalities != "vt"), "video": int(a.modalities != "at")}}),
               seed=0, trust_remote_code=a.family == "minicpmo", tensor_parallel_size=a.tp, disable_custom_all_reduce=True,
-              **({"revision": MINICPMO_REV, "tokenizer_revision": MINICPMO_REV} if a.family == "minicpmo" else {}))
+              **(minicpmo_engine_kwargs(a.modalities, a.max_num_batched_tokens) if a.family == "minicpmo" else {}))
     sp_samp = SamplingParams(n=a.n, temperature=1.0, top_p=1.0, min_p=0.05, max_tokens=a.max_new, stop_token_ids=stop_ids, seed=1000)
     sp_greedy = SamplingParams(n=1, temperature=0.0, max_tokens=a.max_new, stop_token_ids=stop_ids)
     t0 = time.time()
@@ -218,5 +232,6 @@ if __name__ == "__main__":
     ap.add_argument("--cfg", default="S2", help="tag written to every line (t1_extract.py keeps it)")
     ap.add_argument("--tp", type=int, default=1, help="tensor parallel GPUs (Omni-7B on two T4)")
     ap.add_argument("--family", choices=["qwen_omni", "minicpmo"], default="qwen_omni")
+    ap.add_argument("--max_num_batched_tokens", type=int, default=0, help="MiniCPM-o only; 0 = MINICPMO_BATCHED_TOKENS")
     ap.add_argument("--modalities", choices=MODALITIES, default="avt", help="avt (default), at (audio + subtitle), vt (frames + subtitle)")
     main(ap.parse_args())
