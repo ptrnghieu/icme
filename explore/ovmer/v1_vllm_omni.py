@@ -12,6 +12,13 @@ Output lines: {key, ds, ok, engine, prompt, greedy, greedy_n_tok, greedy_ended, 
                sec_greedy, sec_samples (batch generate times divided by the clips in the batch), max_pixels}.
 If a batch fails (for example a prompt longer than --max_model_len), its clips are retried one by one, stepping down the frame
 resolution as t1_describe.py does after an OOM (PIXEL_LEVELS); the level used is recorded as max_pixels.
+Modalities (--modalities, added 2026-12-12 for the A+T / V+T cells of the published-systems table): avt (default, unchanged:
+frames + the video's audio track + subtitle, use_audio_in_video), at (audio track + subtitle, no frames; the official OV-MER audio prompt
+PROMPT_AUDIO of OV-MER/Qwen-Audio/main-audio.py), vt (frames + subtitle, no audio; the official video prompt). Written as 'modalities'.
+Family (--family, added 2026-12-12): qwen_omni (default, unchanged) or minicpmo (openbmb/MiniCPM-o-2_6, pinned revision MINICPMO_REV;
+the same qwen-omni-utils frames, at most 16 uniformly kept because vLLM's MiniCPM-V/O processor caps a video at 16 frames, the same 16 kHz
+audio track and the same prompts; the user turn is '(<video>./</video>)\n(<audio>./</audio>)\n' + prompt as in vLLM's MiniCPM examples,
+rendered with the model's own tokenizer chat template; trust_remote_code=True, which vLLM requires for this model).
 Usage: python v1_vllm_omni.py --items items.jsonl --out vllm_official.jsonl --prompt official|direct [--limit N (0 = all)] [--shard i/n]
         [--n 16] [--greedy 1] [--max_new 512] [--batch 4] [--model Qwen/Qwen2.5-Omni-3B] [--max_model_len 16384] [--gpu_util 0.90]
 """
@@ -24,37 +31,93 @@ from p17_describe import load_audio  # noqa: E402
 PROMPT_DIRECT = ("Subtitle content of the video: {sub} Please recognize all possible emotional states of the character. "
                  "Answer with a comma-separated list of English emotion words. Output only the list.")  # = t1_describe.PROMPT_DIRECT
 END_TOKENS = ["<|im_end|>", "<|endoftext|>"]
+# Official OV-MER audio prompt (zeroQiaoba/AffectGPT, OV-MER/Qwen-Audio/main-audio.py line 67, subtitle_flag == 'subtitle'; read 2026-12-12)
+PROMPT_AUDIO = ("Subtitle content of the audio: {sub}; As an expert in the field of emotions, please focus on the acoustic information and "
+                "subtitle content in the audio to discern clues related to the emotions of the individual. Please provide a detailed "
+                "description and ultimately predict the emotional state of the individual in the audio.")
+MODALITIES = ("avt", "at", "vt")
+MINICPMO_REV = "cf0b69a6118cd3b2c90bb37f3f4366e2fba802ab"  # openbmb/MiniCPM-o-2_6 main on 2026-12-12 (HF API)
+MINICPMO_MAX_FRAMES = 16  # vllm/model_executor/models/minicpmv.py _MAX_FRAMES_PER_VIDEO (v0.34.0)
+
+
+def keep_frames(n, cap=MINICPMO_MAX_FRAMES):
+    """Indices of at most cap frames spread uniformly over n frames (all frames when n <= cap)."""
+    if n <= cap:
+        return list(range(n))
+    return sorted({round(i * (n - 1) / (cap - 1)) for i in range(cap)})
+
+
+def build_minicpmo(it, prompt, tok, tmp, max_pixels=None, modalities="avt", text_turn=None):
+    """MiniCPM-o-2.6 input with the same frames, audio and prompt text as build(); text_turn replaces the prompt (USC-self)."""
+    from qwen_omni_utils import process_mm_info
+    assert modalities in MODALITIES, modalities
+    t = time.time()
+    if text_turn is not None:
+        turn = text_turn
+    elif prompt == "direct":
+        turn = PROMPT_DIRECT.format(sub=it.get("sub", ""))
+    else:
+        turn = (PROMPT_AUDIO if modalities == "at" else PROMPT_OFFICIAL).format(sub=it.get("sub", ""))
+    mm, shape, ph = {}, (0, 0, 0, 0), []
+    if modalities != "at":
+        video = {"type": "video", "video": it["video"]}
+        if max_pixels:
+            video["max_pixels"] = max_pixels
+        _, _, vids = process_mm_info([{"role": "user", "content": [video]}], use_audio_in_video=False)
+        frames = vids[0].permute(0, 2, 3, 1).clamp(0, 255).round().to("cpu").numpy().astype("uint8")
+        frames = frames[keep_frames(len(frames))]
+        mm["video"] = frames; shape = tuple(frames.shape); ph.append("(<video>./</video>)")
+    if modalities != "vt":
+        mm["audio"] = (load_audio(it["video"], tmp), 16000); ph.append("(<audio>./</audio>)")
+    msgs = [{"role": "user", "content": "\n".join(ph) + "\n" + turn}]
+    text = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
+    return {"prompt": text, "multi_modal_data": mm}, time.time() - t, shape
 
 
 PIXEL_LEVELS = [None, 256 * 28 * 28, 128 * 28 * 28]  # = t1_describe.PIXEL_LEVELS
 
 
-def build(it, prompt, proc, tmp, max_pixels=None, text_turn=None):
+def build(it, prompt, proc, tmp, max_pixels=None, text_turn=None, modalities="avt"):
     """(vLLM input dict, seconds, frame shape). Frames are the qwen-omni-utils output converted to uint8 (T, H, W, 3).
-    text_turn replaces the prompt text (used by v2_verify.py); the chat text is then built by the caller from inp['conv']."""
+    text_turn replaces the prompt text (used by v2_verify.py); the chat text is then built by the caller from inp['conv'].
+    modalities: avt (default, unchanged), at (audio + subtitle, PROMPT_AUDIO), vt (frames + subtitle, no audio)."""
     from qwen_omni_utils import process_mm_info
+    assert modalities in MODALITIES, modalities
     t = time.time()
-    video = {"type": "video", "video": it["video"]}
-    if max_pixels:
-        video["max_pixels"] = max_pixels
-    turn = text_turn if text_turn is not None else (PROMPT_DIRECT if prompt == "direct" else PROMPT_OFFICIAL).format(sub=it.get("sub", ""))
-    content = [video, {"type": "text", "text": turn}]
+    if text_turn is not None:
+        turn = text_turn
+    elif prompt == "direct":
+        turn = PROMPT_DIRECT.format(sub=it.get("sub", ""))
+    else:
+        turn = (PROMPT_AUDIO if modalities == "at" else PROMPT_OFFICIAL).format(sub=it.get("sub", ""))
+    if modalities == "at":
+        content = [{"type": "audio", "audio": it["video"]}, {"type": "text", "text": turn}]
+    else:
+        video = {"type": "video", "video": it["video"]}
+        if max_pixels:
+            video["max_pixels"] = max_pixels
+        content = [video, {"type": "text", "text": turn}]
     conv = [{"role": "system", "content": [{"type": "text", "text": SYSTEM}]}, {"role": "user", "content": content}]
     text = proc.apply_chat_template(conv, add_generation_prompt=True, tokenize=False)
-    _, _, vids = process_mm_info(conv, use_audio_in_video=False)
-    v = vids[0]
-    frames = v.permute(0, 2, 3, 1).clamp(0, 255).round().to("cpu").numpy().astype("uint8")
-    audio = load_audio(it["video"], tmp)
-    inp = {"prompt": text, "multi_modal_data": {"video": frames, "audio": (audio, 16000)},
-           "mm_processor_kwargs": {"use_audio_in_video": True}}
+    mm, shape = {}, (0, 0, 0, 0)
+    if modalities != "at":
+        _, _, vids = process_mm_info(conv, use_audio_in_video=False)
+        frames = vids[0].permute(0, 2, 3, 1).clamp(0, 255).round().to("cpu").numpy().astype("uint8")
+        mm["video"] = frames; shape = tuple(frames.shape)
+    if modalities != "vt":
+        mm["audio"] = (load_audio(it["video"], tmp), 16000)
+    inp = {"prompt": text, "multi_modal_data": mm}
+    if modalities == "avt":
+        inp["mm_processor_kwargs"] = {"use_audio_in_video": True}
     if text_turn is not None:
         inp["conv"] = conv
-    return inp, time.time() - t, tuple(frames.shape)
+    return inp, time.time() - t, shape
 
 
 def main(a):
     from vllm import LLM, SamplingParams
     from transformers import AutoProcessor
+    tmp = tempfile.mkdtemp()
     items = [json.loads(l) for l in open(a.items)]
     if a.shard:
         i, n = map(int, a.shard.split("/")); items = items[i::n]
@@ -63,19 +126,26 @@ def main(a):
     if os.path.exists(a.out):
         done = {json.loads(l)["key"] for l in open(a.out) if json.loads(l).get("ok")}
     todo = [it for it in items if it["key"] not in done]
-    print(f"vLLM smoke | prompt {a.prompt} | clips {len(items)} | to do {len(todo)}", flush=True)
+    print(f"vLLM smoke | prompt {a.prompt} | modalities {a.modalities} | clips {len(items)} | to do {len(todo)}", flush=True)
     if not todo:
         return
-    proc = AutoProcessor.from_pretrained(a.model)
-    tk = proc.tokenizer
+    if a.family == "minicpmo":
+        from transformers import AutoTokenizer
+        proc = tk = AutoTokenizer.from_pretrained(a.model, trust_remote_code=True, revision=MINICPMO_REV)
+        bld = lambda it, mp=None: build_minicpmo(it, a.prompt, tk, tmp, mp, modalities=a.modalities)  # noqa: E731
+    else:
+        proc = AutoProcessor.from_pretrained(a.model)
+        tk = proc.tokenizer
+        bld = lambda it, mp=None: build(it, a.prompt, proc, tmp, mp, modalities=a.modalities)  # noqa: E731
     stop_ids = [tk.convert_tokens_to_ids(t) for t in END_TOKENS]
     assert all(isinstance(x, int) and x >= 0 for x in stop_ids), stop_ids
     llm = LLM(model=a.model, dtype="half", max_model_len=a.max_model_len, max_num_seqs=a.max_num_seqs,
-              gpu_memory_utilization=a.gpu_util, limit_mm_per_prompt={"audio": 1, "video": 1}, enforce_eager=bool(a.eager),
-              seed=0, trust_remote_code=False, tensor_parallel_size=a.tp, disable_custom_all_reduce=True)
+              gpu_memory_utilization=a.gpu_util, limit_mm_per_prompt={"audio": int(a.modalities != "vt"), "video": int(a.modalities != "at")}, enforce_eager=bool(a.eager),
+              seed=0, trust_remote_code=a.family == "minicpmo", tensor_parallel_size=a.tp, disable_custom_all_reduce=True,
+              **({"revision": MINICPMO_REV, "tokenizer_revision": MINICPMO_REV} if a.family == "minicpmo" else {}))
     sp_samp = SamplingParams(n=a.n, temperature=1.0, top_p=1.0, min_p=0.05, max_tokens=a.max_new, stop_token_ids=stop_ids, seed=1000)
     sp_greedy = SamplingParams(n=1, temperature=0.0, max_tokens=a.max_new, stop_token_ids=stop_ids)
-    tmp = tempfile.mkdtemp(); t0 = time.time()
+    t0 = time.time()
 
     def unpack(outs):
         txt = [o.text for o in outs]; ntok = [len(o.token_ids) for o in outs]
@@ -89,8 +159,8 @@ def main(a):
             batch, inps, recs = todo[b:b + a.batch], [], []
             for it in batch:
                 try:
-                    inp, sm, shape = build(it, a.prompt, proc, tmp)
-                    inps.append(inp); recs.append(dict(key=it["key"], ds=it["ds"], ok=True, cfg=a.cfg, engine="vllm", prompt=a.prompt, model=a.model,
+                    inp, sm, shape = bld(it)
+                    inps.append(inp); recs.append(dict(key=it["key"], ds=it["ds"], ok=True, cfg=a.cfg, engine="vllm", prompt=a.prompt, model=a.model, family=a.family, modalities=a.modalities,
                                                        sec_media=round(sm, 2), frames=list(shape)))
                 except Exception as e:  # noqa: BLE001
                     fo.write(json.dumps(dict(key=it["key"], ds=it["ds"], ok=False, engine="vllm", err=f"{type(e).__name__}: {str(e)[:300]}")) + "\n")
@@ -122,7 +192,7 @@ def main(a):
                     it = next(x for x in batch if x["key"] == r["key"]); err = ""
                     for mp in PIXEL_LEVELS:
                         try:
-                            inp, sm, shape = build(it, a.prompt, proc, tmp, mp)
+                            inp, sm, shape = bld(it, mp)
                             g, s, t_greedy, t_samp = run([inp])
                             r.update(sec_media=round(sm, 2), frames=list(shape), max_pixels=mp)
                             write(r, g, s, 0, t_greedy, t_samp, 1); err = ""; break
@@ -147,4 +217,6 @@ if __name__ == "__main__":
     ap.add_argument("--eager", type=int, default=1); ap.add_argument("--hours", type=float, default=3)
     ap.add_argument("--cfg", default="S2", help="tag written to every line (t1_extract.py keeps it)")
     ap.add_argument("--tp", type=int, default=1, help="tensor parallel GPUs (Omni-7B on two T4)")
+    ap.add_argument("--family", choices=["qwen_omni", "minicpmo"], default="qwen_omni")
+    ap.add_argument("--modalities", choices=MODALITIES, default="avt", help="avt (default), at (audio + subtitle), vt (frames + subtitle)")
     main(ap.parse_args())
