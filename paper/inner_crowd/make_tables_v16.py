@@ -40,7 +40,7 @@ def table_a(J, label, caption, star=True):
     cols = col_vals(J, A_ROWS, lambda d, r: d["ew"].get(r[1]))
     fmt = {c: marks(cols[c]) for c in cols}
     n = len(J)
-    L = ["\\begin{table*}[t]" if star else "\\begin{table}[h]", "\\centering\\small", "\\setlength{\\tabcolsep}{4pt}",
+    L = ["\\begin{table*}[t]" if star else "\\begin{table}[H]", "\\centering\\small", "\\setlength{\\tabcolsep}{4pt}",
          "\\begin{adjustbox}{max width=\\linewidth}", "\\begin{tabular}{l " + " ".join(["cccc"] * n) + "}", "\\toprule",
          *(["& " + " & ".join(f"\\multicolumn{{4}}{{c}}{{{name}}}" for name, _ in J) + " \\\\",
             "".join(f"\\cmidrule(lr){{{2 + 4 * i}-{5 + 4 * i}}}" for i in range(n))] if n > 1 else []),
@@ -62,7 +62,7 @@ def table_a(J, label, caption, star=True):
 def table_b(J, label, caption, star=True):
     cols = col_vals(J, B_ROWS, lambda d, r: d["ew"].get(r[1] + "*"))
     n = len(J)
-    L = ["\\begin{table*}[t]" if star else "\\begin{table}[h]", "\\centering\\small", "\\setlength{\\tabcolsep}{3.5pt}",
+    L = ["\\begin{table*}[t]" if star else "\\begin{table}[H]", "\\centering\\small", "\\setlength{\\tabcolsep}{3.5pt}",
          "\\begin{adjustbox}{max width=\\linewidth}", "\\begin{tabular}{l " + " ".join(["cccc"] * n) + "}", "\\toprule",
          *(["& " + " & ".join(f"\\multicolumn{{4}}{{c}}{{{name}}}" for name, _ in J) + " \\\\",
             "".join(f"\\cmidrule(lr){{{2 + 4 * i}-{5 + 4 * i}}}" for i in range(n))] if n > 1 else []),
@@ -104,7 +104,7 @@ def main(a):
     open("tab_main.tex", "w").write(table_a([("Qwen2.5-Omni-7B", j7), ("MiniCPM-o-2.6", jmc)], "tab:main", capA))
     open("tab_tuned.tex", "w").write(table_b_single(j7, "tab:tuned", capB))
     open("app_3b.tex", "w").write(table_a([("Qwen2.5-Omni-3B", j3)], "tab:main3b", "Table~\\ref{tab:main} with the smaller backbone.", star=False)
-                                  + "\n" + table_b_single(j3, "tab:tuned3b", "Table~\\ref{tab:tuned} with the smaller backbone.", place="h"))
+                                  + "\n" + table_b_single(j3, "tab:tuned3b", "Table~\\ref{tab:tuned} with the smaller backbone.", place="H"))
 
 
 if __name__ == "__main__":

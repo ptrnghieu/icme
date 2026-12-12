@@ -47,7 +47,7 @@ MER2025-FG, OV-MERD+, and MER2026-FG are distributed under the MER challenge ter
 \paragraph{Overlap.}
 No clip name is shared between MER2025-FG, OV-MERD+, and MER2026-FG; the 200 clips that the original 1{,}200-clip MER2025-FG set shares with OV-MERD+ were removed by the distributors \citep[App.~J.3]{lian2026affectgptrl}. EmoS-MELD comes from MELD (an English TV series) and cannot overlap the MER sets. We did not check overlap at the level of source episodes or frames. The MELD clips are from its training split, which may have been part of the backbone's training data.
 
-\begin{table}[h]
+\begin{table}[H]
 \centering\small
 \setlength{\tabcolsep}{3pt}
 \begin{adjustbox}{max width=\linewidth}
@@ -107,7 +107,7 @@ Tables~\ref{tab:main3b} and~\ref{tab:tuned3b} repeat Tables~\ref{tab:main} and~\
 
 \section{Novel versus Non-Novel Clips}
 \label{app:rq2}
-\begin{table}[h]
+\begin{table}[H]
 \centering\small
 \setlength{\tabcolsep}{2.2pt}
 \begin{adjustbox}{max width=\linewidth}
@@ -131,12 +131,12 @@ Hybrid $-$ MBR & +1.79 & +1.24 & +0.31 & +0.91 & +1.89 & +1.83 & +1.07 & +0.98 \
 
 \section{Crowd Disagreement and Per-Clip Accuracy}
 \label{app:entropy}
-\begin{figure*}[t]
+\begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{fig_rq1_entropy.pdf}
+\includegraphics[width=\columnwidth]{fig_rq1_entropy.pdf}
 \caption{\textbf{Crowd disagreement indicates difficulty.} Per-clip score of \textsc{Construct} by quintile of the entropy of the crowd's group votes.}
 \label{fig:rq1_entropy}
-\end{figure*}
+\end{figure}
 
 \section{Selection of the Case-Study Clip}
 \label{app:fig1}

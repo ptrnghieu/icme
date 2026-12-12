@@ -56,15 +56,16 @@ def main(a):
     save(fig, a.out_rq1)
     # RQ1 (appendix): per-clip EW-F of CONSTRUCT by crowd-entropy quintile
     if a.out_ent:
-        fig, axs = row()
-        for i, (ax, (key, name, dens)) in enumerate(zip(axs, SETS)):
+        fig, axs = plt.subplots(2, 2, figsize=(3.1, 2.9), gridspec_kw={"wspace": 0.12, "hspace": 0.75})  # one column (appendix)
+        for i, (ax, (key, name, dens)) in enumerate(zip(axs.flat, SETS)):
             ax.plot(Q, [100 * x for x in d[key]["fc_by_entropy_q"]], color=BLUE, marker="o", ms=2.6, lw=1.3)
             ax.set_ylim(30, 85); ax.set_xticks(Q); ax.set_xticklabels(["low", "", "", "", "high"])
-            if i:
+            if i % 2:
                 ax.set_yticklabels([])
             title(ax, name, dens)
-        axs[0].set_ylabel("Per-clip EW-F")
-        fig.supxlabel("Crowd entropy (quintile)", fontsize=8, y=-0.10)
+        for ax in axs[:, 0]:
+            ax.set_ylabel("Per-clip EW-F")
+        fig.supxlabel("Crowd entropy (quintile)", fontsize=8, y=-0.02)
         save(fig, a.out_ent)
     # RQ2: novel clips (bars) and gain over MBR (line) by crowd-diversity quintile
     fig, axs = row(wspace=0.55)
