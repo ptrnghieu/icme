@@ -1,5 +1,5 @@
 """Figure (density section, one column, two panels): the hyperparameter each method selects on the evaluated set, against reference density.
-(a) beta of CONSTRUCT-F_beta, (b) tau of the Threshold rule. Lines: MER2025-FG references thinned to at most k words (k = 1..6, mean
+(a) beta of CONSTRUCT-F_beta, (b) tau of the MultiMER rule. Lines: MER2025-FG references thinned to at most k words (k = 1..6, mean
 over 20 draws; explore/ovmer/v17_density.py). Markers: the four sets (explore/ovmer/v16_tables.py, Table B). Qwen2.5-Omni-7B (main) and
 3B (light). Aggregate numbers only.
 Usage: python fig_density.py --out fig_density
@@ -26,7 +26,7 @@ def main(a):
                          "mathtext.fontset": "stix", "font.size": 8, "axes.labelsize": 8.5, "xtick.labelsize": 7.5, "ytick.labelsize": 7.5,
                          "legend.fontsize": 7, "axes.linewidth": 0.8, "pdf.fonttype": 42})
     fig, axes = plt.subplots(1, 2, figsize=(3.03, 1.85))
-    for ax, key, lab, title in ((axes[0], "beta", r"selected $\beta$", r"(a) CONSTRUCT-$\beta$"), (axes[1], "tau", r"selected $\tau$", "(b) Threshold")):
+    for ax, key, lab, title in ((axes[0], "beta", r"selected $\beta$", r"(a) CONSTRUCT-$\beta$"), (axes[1], "tau", r"selected $\tau$", "(b) MultiMER")):
         for bb, lw, alpha, mk in (("3B", 0.9, 0.45, "o"), ("7B", 1.6, 1.0, "D")):
             ax.plot(THIN_X, THIN[bb][key], color=BLUE, lw=lw, alpha=alpha, marker="o", ms=2.2 if bb == "3B" else 3,
                     label=f"thinned, {bb}" if key == "beta" else None)

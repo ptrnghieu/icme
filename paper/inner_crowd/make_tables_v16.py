@@ -9,9 +9,10 @@ import argparse, json
 
 SETS = ("MER2025-FG", "MER2026-FG", "OV-MERD+", "EmoS-MELD")
 HEAD = ("MER2025-FG", "MER2026-FG", "OV-MERD+", "EmoS-MELD")
-A_ROWS = [("Greedy", "GREEDY"), None, ("MBR", "MBR"), ("USC-text", "USC-text"), ("USC-self", "USC-self"), None, ("Top-$k$", "TOPK"),
-          ("Majority", "VOTE"), None, ("\\textsc{Construct} (ours)", "CONSTRUCT")]
-B_ROWS = [("$k$-of-$N$ \\citep{lai2025agentmer}", "KOFN", "KOFN"), ("Threshold \\citep{bao2026multimer}", "THR", "THR"),
+A_ROWS = [("Greedy decoding", "GREEDY"), None, ("MBR \\citep{freitag2022mbr}", "MBR"), ("USC \\citep{chen2023usc}", "USC-self"),
+          ("USC$^\\dagger$ \\citep{chen2023usc}", "USC-text"), None, ("Top-$k$ voting", "TOPK"),
+          ("Majority voting \\citep{wang2023selfconsistency}", "VOTE"), None, ("\\textsc{Construct} (ours)", "CONSTRUCT")]
+B_ROWS = [("Agent-MER \\citep{lai2025agentmer}", "KOFN", "KOFN"), ("MultiMER \\citep{bao2026multimer}", "THR", "THR"),
           ("\\textsc{Construct}-$\\beta$ (ours)", "CONSTRUCT-beta", "CONSTRUCT-beta")]
 
 
@@ -41,8 +42,8 @@ def table_a(J, label, caption, star=True):
     n = len(J)
     L = ["\\begin{table*}[t]" if star else "\\begin{table}[h]", "\\centering\\small", "\\setlength{\\tabcolsep}{4pt}",
          "\\begin{adjustbox}{max width=\\linewidth}", "\\begin{tabular}{l " + " ".join(["cccc"] * n) + "}", "\\toprule",
-         "& " + " & ".join(f"\\multicolumn{{4}}{{c}}{{{name}}}" for name, _ in J) + " \\\\",
-         "".join(f"\\cmidrule(lr){{{2 + 4 * i}-{5 + 4 * i}}}" for i in range(n)),
+         *(["& " + " & ".join(f"\\multicolumn{{4}}{{c}}{{{name}}}" for name, _ in J) + " \\\\",
+            "".join(f"\\cmidrule(lr){{{2 + 4 * i}-{5 + 4 * i}}}" for i in range(n))] if n > 1 else []),
          "Decoder & " + " & ".join(" & ".join(HEAD) for _ in J) + " \\\\", "\\midrule"]
     for i, r in enumerate(A_ROWS):
         if r is None:
@@ -63,8 +64,8 @@ def table_b(J, label, caption, star=True):
     n = len(J)
     L = ["\\begin{table*}[t]" if star else "\\begin{table}[h]", "\\centering\\small", "\\setlength{\\tabcolsep}{3.5pt}",
          "\\begin{adjustbox}{max width=\\linewidth}", "\\begin{tabular}{l " + " ".join(["cccc"] * n) + "}", "\\toprule",
-         "& " + " & ".join(f"\\multicolumn{{4}}{{c}}{{{name}}}" for name, _ in J) + " \\\\",
-         "".join(f"\\cmidrule(lr){{{2 + 4 * i}-{5 + 4 * i}}}" for i in range(n)),
+         *(["& " + " & ".join(f"\\multicolumn{{4}}{{c}}{{{name}}}" for name, _ in J) + " \\\\",
+            "".join(f"\\cmidrule(lr){{{2 + 4 * i}-{5 + 4 * i}}}" for i in range(n))] if n > 1 else []),
          "Decoder (selected value) & " + " & ".join(" & ".join(HEAD) for _ in J) + " \\\\", "\\midrule"]
     fmt = {c: (marks(cols[c]) if all(v is not None for v in cols[c]) else ["--"] * len(cols[c])) for c in cols}
     for i, r in enumerate(B_ROWS):
@@ -81,20 +82,33 @@ def table_b(J, label, caption, star=True):
     return "\n".join(L) + "\n"
 
 
+def table_b_single(J_, label, caption, place="t"):
+    """One backbone: datasets as rows, methods as columns (fits one column); value selected in parentheses."""
+    heads = ["\\begin{tabular}[c]{@{}c@{}}" + r[0].replace(" \\citep", "\\\\\\citep").replace(" (ours)", "\\\\(ours)") + "\\end{tabular}" for r in B_ROWS]
+    L = [f"\\begin{{table}}[{place}]", "\\centering\\small", "\\setlength{\\tabcolsep}{4pt}", "\\begin{adjustbox}{max width=\\linewidth}",
+         "\\begin{tabular}{l ccc}", "\\toprule", "Dataset & " + " & ".join(heads) + " \\\\", "\\midrule"]
+    for ds in SETS:
+        vals = [J_[ds]["ew"].get(r[1] + "*") for r in B_ROWS]; f = marks(vals)
+        L.append(ds + " & " + " & ".join(f"{f[i]} ({float(J_[ds]['best'][r[2]]):g})" for i, r in enumerate(B_ROWS)) + " \\\\")
+    L += ["\\bottomrule", "\\end{tabular}", "\\end{adjustbox}", f"\\caption{{{caption}}}", f"\\label{{{label}}}", "\\end{table}"]
+    return "\n".join(L) + "\n"
+
+
 def main(a):
     j7, j3 = json.load(open(a.j7)), json.load(open(a.j3))
     jmc = json.load(open(a.jmc)) if a.jmc else None
     capA = ("EW-F of label-free decoders on the same 16 sampled answers of a frozen backbone, grouped into single-answer decoding, "
-            "selection, frequency rules, and \\textsc{Construct}. Average reference length: 6.2 (MER2025-FG), 5.1 (MER2026-FG), 3.8 (OV-MERD+), "
-            "and 1.3 (EmoS-MELD) words per clip. Best in \\textbf{bold}, second best \\underline{underlined}. Qwen2.5-Omni-3B: "
-            "Appendix~\\ref{app:3b}.")
-    capB = ("EW-F of label-informed decoders: each method's single hyperparameter ($k$, $\\tau$, or $\\beta$; value in parentheses) is "
-            "selected on the evaluated set itself by maximum EW-F, an upper bound for every method. Best in \\textbf{bold}, second best "
+            "selection, word voting, and \\textsc{Construct}. $^\\dagger$USC with a text-only LLM (the emotion extractor) as the selector "
+            "instead of the backbone. Average reference length: 6.2 (MER2025-FG), 5.1 (MER2026-FG), 3.8 (OV-MERD+), and 1.3 (EmoS-MELD) "
+            "words per clip. Best in \\textbf{bold}, second best \\underline{underlined}. A smaller backbone: Appendix~\\ref{app:3b}.")
+    capB = ("EW-F of label-informed decoders. Each method has one hyperparameter, selected on the evaluated set itself by maximum EW-F "
+            "in parentheses: the vote count $k$ of Agent-MER, the relative vote threshold $\\tau$ of MultiMER, and the $\\beta$ of the "
+            "$F_\\beta$ utility of \\textsc{Construct}. This is an upper bound for every method. Best in \\textbf{bold}, second best "
             "\\underline{underlined}.")
     open("tab_main.tex", "w").write(table_a([("Qwen2.5-Omni-7B", j7), ("MiniCPM-o-2.6", jmc)], "tab:main", capA))
-    open("tab_tuned.tex", "w").write(table_b([("Qwen2.5-Omni-7B", j7), ("MiniCPM-o-2.6", jmc)], "tab:tuned", capB))
+    open("tab_tuned.tex", "w").write(table_b_single(j7, "tab:tuned", capB))
     open("app_3b.tex", "w").write(table_a([("Qwen2.5-Omni-3B", j3)], "tab:main3b", "Table~\\ref{tab:main} for Qwen2.5-Omni-3B.", star=False)
-                                  + "\n" + table_b([("Qwen2.5-Omni-3B", j3)], "tab:tuned3b", "Table~\\ref{tab:tuned} for Qwen2.5-Omni-3B.", star=False))
+                                  + "\n" + table_b_single(j3, "tab:tuned3b", "Table~\\ref{tab:tuned} for Qwen2.5-Omni-3B.", place="h"))
 
 
 if __name__ == "__main__":
