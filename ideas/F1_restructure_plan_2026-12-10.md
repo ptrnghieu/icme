@@ -99,3 +99,20 @@ User chốt (2026-12-10): bỏ khái niệm tập dev; tách so sánh decoder th
 | Gemma 3n E4B (Google) | không thấy | có (image + audio) | Gated manual, user phải xin quyền; rủi ro fp16 |
 | Ola-Omni-7B / HumanOmni-7B / VideoLLaMA2-AV | có (1 / 8 / vài bài) | không | Chạy bằng code riêng, khoảng 200+ GPU-giờ; HumanOmni huấn luyện trên dữ liệu người (cần kiểm dữ liệu cảm xúc, nguy cơ rò rỉ) |
 | MiniCPM-o-4.5 (cùng hãng với 2.6) | không (mới, 02/2026) | có (cùng kiến trúc MiniCPMO) | Không phải họ khác so với 2.6 |
+
+## 9. Brainstorm: đo chi phí sao cho CONSTRUCT rẻ nhất một cách bảo vệ được (2026-12-12; chưa triển khai)
+Nguyên tắc: không chọn cách đo làm đối thủ chậm đi giả tạo (reviewer sẽ thấy); thắng bằng cách (i) đo đúng đại lượng của phương pháp, (ii) so trong cùng điều kiện, (iii) tính đủ chi phí của đối thủ, (iv) có điểm vận hành rẻ. Số đã đo (2 T4, B = 1): Omni-7B greedy 13,96 s; CONSTRUCT N = 4/8/16: 17,90/19,79/22,23 s (prefill 3,46, decode 15,93, trích 2,31, quyết định 0,007); AffectGPT-RL 2,29 s (không tính trích ảnh mặt OpenFace).
+
+### 9a. Điều chỉnh cách trình bày (không cần GPU)
+1. **Chi phí riêng của phương pháp = so với greedy cùng backbone:** N = 4/8/16 thêm 28% / 42% / 59% độ trễ cho +4,6 / +6,3 / +6,6 EW-F (OV-MERD+, 7B). Đây là con số chính trong text.
+2. **Điểm vận hành hòa vốn:** N nhỏ nhất mà CONSTRUCT ≥ AffectGPT-RL là N = 8 (68,19 ở 19,8 s); nêu thay cho N = 16.
+3. **Hai đại lượng:** độ trễ (B = 1) và throughput (GPU-giây/clip khi gửi lô, 7B 26,5 so với greedy 11,7). Ghi rõ engine của mỗi hệ (vLLM cho mình; code chính thức HF cho AffectGPT-RL).
+4. **Chi phí huấn luyện:** cột "training" (AffectGPT-RL: SFT trên 31k clip MER-Caption+ rồi GRPO tối đa 60 epoch trên A100; mình: không). Không quy đổi thành GPU-giờ vì bài gốc không báo thời gian huấn luyện.
+5. Không claim CONSTRUCT rẻ hơn AffectGPT-RL lúc suy luận (sai: chậm khoảng 10 lần). Claim đúng: rẻ nhất trong các decoder nhiều mẫu ở cùng mức EW-F, và là cách duy nhất đạt mức SOTA mà không huấn luyện.
+
+### 9b. Đo bổ sung (GPU, notebook đo thời gian mới, sau smoke MiniCPM-o)
+1. **Khối A của bảng chi phí:** độ trễ USC-text (thêm một lượt LLM đọc 16 mô tả) và USC-self (thêm một lượt backbone có video + 16 mô tả, prefill dài); MBR = 16 mẫu + greedy gửi cùng lúc (một lô) so với tuần tự. Kỳ vọng [đánh giá]: CONSTRUCT ≤ mọi decoder nhiều mẫu, vì không cần greedy và không cần lượt chọn.
+2. **Tính đủ chi phí của AffectGPT-RL:** thời gian trích ảnh mặt (OpenFace) mỗi clip, vì code chính thức cần ảnh mặt đã cắt; hiện bị loại khỏi 2,29 s. Cần kiểm OpenFace cài được trên Kaggle (CPU) trước.
+3. **Điểm vận hành rẻ (notebook 32, E0–E5):** CUDA graphs (không đổi output, chỉ đo lại thời gian); giảm độ phân giải frame; AWQ 1 GPU; mỗi cái đổi output phải kiểm EW-F trên đủ tập trước khi báo.
+4. **Đuôi độ dài:** độ trễ decode của 16 mẫu song song do mẫu dài nhất quyết định; đo phân phối độ dài lớn nhất trong 16 mẫu (CPU, từ output đã có) để xem giới hạn max_tokens có cắt được đuôi không. Rủi ro: prompt chính thức để kết luận cảm xúc ở cuối mô tả, cắt đuôi có thể mất kết luận → chỉ làm nếu tỉ lệ mẫu bị cắt nhỏ và EW-F không đổi.
+5. **(Tùy chọn, mở rộng phạm vi)** CONSTRUCT trên 16 mẫu của chính AffectGPT-RL (câu trả lời khoảng 12 token): chi phí cộng thêm nhỏ, cho thấy phương pháp bổ sung cho mô hình đã huấn luyện. Không thuộc câu chuyện training-free; chỉ làm nếu user muốn.
