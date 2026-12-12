@@ -1,0 +1,32 @@
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l rr rr}
+\toprule
+& \multicolumn{2}{c}{Qwen2.5-Omni-7B} & \multicolumn{2}{c}{MiniCPM-o-2.6} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Decoder & Latency & EW-F & Latency & EW-F \\
+\midrule
+\multicolumn{5}{l}{\emph{Label-free (Table~\ref{tab:main})}} \\
+Greedy & 14.0 & 61.89 & 9.5 & -- \\
+MBR & 23.2 & 68.21 & 18.3 & -- \\
+USC-text & 24.4 & 59.59 & 19.7 & -- \\
+USC-self & 29.4 & 59.74 & 20.0 & -- \\
+Top-$k$ / Majority & 22.1 & 64.62 / 57.20 & 17.6 & -- \\
+\textsc{Construct}, $N{=}8$ & 19.7 & 68.19 & 16.0 & -- \\
+\textsc{Construct}, $N{=}16$ & 22.1 & 68.52 & 17.6 & -- \\
+\midrule
+\multicolumn{5}{l}{\emph{One hyperparameter selected with labels (Table~\ref{tab:tuned})}} \\
+$k$-of-$N$$^\S$ & 22.1 & 68.20 & 17.6 & -- \\
+Threshold$^\S$ & 22.1 & 68.70 & 17.6 & -- \\
+\textsc{Construct}-$\beta$$^\S$ & 22.1 & 70.26 & 17.6 & -- \\
+\midrule
+\multicolumn{5}{l}{\emph{Trained system (Table~\ref{tab:published})}} \\
+AffectGPT-RL$^\dagger$ & \multicolumn{4}{c}{2.3 s,\ 68.05 EW-F (SFT + GRPO)} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{Inference cost on OV-MERD+: latency per clip in seconds on two T4 GPUs (48 clips, one clip per request, caches reset before each call; Appendix~\ref{app:cost}) and EW-F. Latency adds media reading, generation, label extraction, and the decision rule; all engines use both GPUs, so GPU-seconds are about twice the latency. MBR adds the greedy answer to the same call; USC adds one selection call and extracts only the chosen description. EW-F of \textsc{Construct} at $N=8$: mean over 20 subsets of the 16 answers. $^\S$Inference as \textsc{Construct}, plus the labels of the whole evaluated set and a one-off grid search (0.3, 0.4, and 14.3\,s on a CPU). $^\dagger$Released checkpoint and code on the same GPUs; excludes the OpenFace face extraction that its release pre-computes; trained with SFT on 31k clips and GRPO.}
+\label{tab:cost}
+\end{table}

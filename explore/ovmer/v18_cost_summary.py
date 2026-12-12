@@ -5,7 +5,7 @@ Latency per clip (B = 1, wall seconds; GPU-seconds = wall x GPUs of each engine)
                     media + generation of N answers + extraction of N descriptions + the rule's CPU time
   MBR               media + joint call (greedy and N answers in one generate call) + extraction of N descriptions and one more
                     (the greedy description, measured alone) + MBR CPU time
-  USC-text          media + N answers + USC call of the extractor LLM + extraction of the chosen description
+  USC-text          media + N answers + USC call of the extractor LLM + extraction of the chosen description only
   USC-self          media + N answers + USC call of the backbone with the clip + extraction of the chosen description
 Parts that run on different engines are added (sequential pipeline); GPU-seconds exclude CPU work (media decoding, decision rules). CUDA-graph runs (eager 0) are reported as a ratio to eager runs
 on the same clips. Usage:
@@ -71,10 +71,11 @@ def main(a):
                 add(row, base + [(ep["dec_" + rule], 0)])
         if "joint" in gp:
             add("MBR", [m, (gp["joint"], tp), (ep[f"ext_{N}"], ext_tp), (ep["ext_greedy"], ext_tp), (ep.get("dec_MBR", 0.0), 0)])
+        gen_only = [m, (gp[str(N)], tp)]  # USC extracts only the chosen description (timed as one description)
         if "usc_text" in ep:
-            add("USC-text", base + [(ep["usc_text"], ext_tp), (ep["ext_greedy"], ext_tp)])
+            add("USC-text", gen_only + [(ep["usc_text"], ext_tp), (ep["ext_greedy"], ext_tp)])
         if "usc_self" in gp:
-            add("USC-self", base + [(gp["usc_self"], tp), (ep["ext_greedy"], ext_tp)])
+            add("USC-self", gen_only + [(gp["usc_self"], tp), (ep["ext_greedy"], ext_tp)])
         out[name] = {"parts": {"gen": gp, "ext": ep, "counts": cnt}, "latency": lat, "gpu_s": gpu}
         L += [f"## {name} (backbone tensor parallel {tp}; extractor {ext_tp}; N = {N})", "",
               f"Parts (mean s/clip): media {gp.get('media', float('nan')):.2f}; prefill {gp.get('prefill', float('nan')):.2f}; greedy "
