@@ -81,3 +81,13 @@ Table B: k* 3 -> 45.45; tau* 0.3 -> 45.58; beta* 1.0 -> 48.54
 | Omni-7B V+T | 67.86 [65.27, 70.24] | 61.21 | 67.15 |
 | MiniCPM-o A+T | 61.30 [58.56, 63.81] | 49.43 | 60.42 |
 | MiniCPM-o V+T | 59.75 [57.07, 62.10] | 51.47 | 57.95 |
+
+## D16 (USC-self), scored 2026-12-13 after the complete USC-self run on EmoS-MELD (amendment A2)
+| set | CONSTRUCT | USC-self | difference [95% CI] |
+|---|---|---|---|
+| MER2025-FG | 62.68 | 50.34 | +12.34 [+10.80, +13.81] |
+| MER2026-FG | 69.81 | 54.57 | +15.24 [+13.55, +16.98] |
+| OV-MERD+ | 62.13 | 50.14 | +11.99 [+9.74, +14.29] |
+| EmoS-MELD | 48.54 | 39.18 | +9.35 [+8.10, +10.52] |
+
+- D16 (self): CONSTRUCT - USC-self, pooled over 4 sets = +12.23 [+11.32, +13.10] -> HOLDS. USC-self picks Response 1 on 1,870 of 1,932 EmoS-MELD clips.
