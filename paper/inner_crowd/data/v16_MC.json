@@ -73,13 +73,14 @@
    "CONSTRUCT": 48.54,
    "KOFN*": 45.45,
    "THR*": 45.58,
-   "CONSTRUCT-beta*": 48.54
+   "CONSTRUCT-beta*": 48.54,
+   "USC-self": 39.18
   },
   "best": {
    "KOFN": 3,
    "THR": 0.3,
    "CONSTRUCT-beta": 1.0
   },
-  "source": "v20_score.py log, 2026-12-12 (USC-self EmoS-MELD pending)"
+  "source": "v20_score.py log 2026-12-12; USC-self EmoS-MELD from the complete run (2026-12-13)"
  }
 }
