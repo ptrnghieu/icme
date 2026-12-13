@@ -13,3 +13,14 @@ Ghi trước khi có output của notebook 36. Thăm dò, không phải kết qu
 - **Ngưỡng cho bước 2 (cố định trước):** model nào có **tỉ lệ clip mới ≥ 10%** trên 48 clip thì được đăng ký trước và chạy đủ 532 clip
   (quyết định: CONSTRUCT − câu trả lời đơn của cùng model > 0, CI bootstrap theo clip). Dưới 10% thì dừng, ghi một câu vào Limitations.
 - **Tái lập AffectGPT** (một câu trả lời, 532 clip): chỉ để kiểm cấu hình chạy đúng, đối chiếu 62,52 đã công bố; không chọn epoch theo điểm.
+
+## Kết quả lượt 1 (notebook 36, commit d9fbeba) và amendment A1
+- **AffectGPT-RL:** 2,1% clip mới (Omni-7B cùng 48 clip: 18,8%), 33,3% clip có 16 câu trả lời giống hệt nhau ở cấp nhóm, 2,12 nhóm wheel-1
+  khác nhau (Omni-7B 3,25) → **dưới ngưỡng 10%: dừng**, không chạy bước 2. GRPO làm đám đông gần như sụp về một câu trả lời.
+- **AffectGPT lượt 1 KHÔNG HỢP LỆ:** checkpoint `emercoarse…` epoch 60 chỉ khớp 410/412 tensor với config Stage-1 (thừa `video_llama_proj`,
+  nên một phép chiếu của model giữ trọng số khởi tạo); tái lập một câu trả lời 53,74 [51,04; 56,58] so với 62,52 công bố. Không dùng các số
+  thăm dò của lượt này.
+- **Amendment A1 (trước lượt 2):** AffectGPT dùng checkpoint `mercaptionplus_outputhybird_bestsetup_bestfusion_face_lz` (MER-Caption+, ảnh mặt;
+  cùng họ config với Stage-1 của AffectGPT-RL). Repo chỉ phát hành epoch 35 cho config này, nên không có bước chọn epoch. Kiểm cục bộ: 20/20
+  tensor ngoài LLM khớp model Stage-1. Script giờ đòi khớp đủ mọi tensor (`len(hit) == len(sd)`). Ngưỡng 10% và quy tắc bước 2 không đổi;
+  bước 2 chỉ mở nếu tái lập một câu trả lời nằm gần 62,52 (CI chứa 62,52).

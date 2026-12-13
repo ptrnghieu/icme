@@ -61,7 +61,7 @@ def main(a):
     hit = [k for k in sd if k in own or ("model." + k) in own]
     n_lora = sum("lora_" in k for k in hit)
     print(f"checkpoint tensors {len(sd)} | matched in model {len(hit)} | LoRA tensors matched {n_lora}", flush=True)
-    assert cpu or len(hit) > 0.9 * len(sd), "checkpoint not applied"
+    assert cpu or len(hit) == len(sd), f"checkpoint not applied: {len(sd) - len(hit)} tensors not in the model"  # amendment A1 of probe 6
     del sd
     inner = model.model if hasattr(model, "model") else model  # RL wrapper (Stage 2) vs plain AffectGPT (Stage 1)
     for n, m in inner.named_children():  # everything except the dispatched LLM goes to GPU 0
