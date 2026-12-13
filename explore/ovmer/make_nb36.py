@@ -6,8 +6,8 @@ def md(s): cells.append({"cell_type": "markdown", "metadata": {}, "source": s})
 def code(s): cells.append({"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": s})
 
 md("""# Notebook 36: đám đông của AffectGPT và AffectGPT-RL (thăm dò, không đọc nhãn). Kaggle **GPU T4 ×2**, **Internet ON**, secret **HF_TOKEN**
-**Input cần gắn (Add Input):** dataset `ptrnghieu/affectgpt-rl` (checkpoint AffectGPT-RL epoch 60, như notebook 31).
-Checkpoint AffectGPT (epoch 60, mặc định của code suy luận chính thức) tải tự động từ Hugging Face `MERChallenge/AffectGPT`.
+**Lượt 2 (amendment A1):** chỉ chạy lại AffectGPT với checkpoint MER-Caption+ (face) epoch 35 trên Hugging Face `MERChallenge/AffectGPT`
+(khớp đủ 412/412 tensor với config Stage-1). Không cần gắn Input. AffectGPT-RL đã xong ở lượt 1.
 
 Cả hai model chạy bằng code suy luận chính thức của bản phát hành AffectGPT-RL (như notebook 31: float16, LLM chia 2 GPU), cùng prompt
 `ovlabel` và cùng cách lấy mẫu chính thức (top-p 0,9, temperature 1); mỗi câu trả lời là một lần gọi chính thức.
@@ -20,7 +20,10 @@ Dự kiến khoảng 2–3 giờ. Output có câu trả lời và nhãn dẫn xu
 
 code("""N, CLIPS, BUDGET_H = 16, 48, 10.3
 MX = 'Qwen/Qwen2.5-7B-Instruct'
-AGPT_REPO, AGPT_FILE = 'MERChallenge/AffectGPT', 'emercoarse_highlevelfilter4_outputhybird_bestsetup_bestfusion_lz_20250110100/checkpoint_000060_loss_0.480.pth'
+AGPT_REPO = 'MERChallenge/AffectGPT'
+# amendment A1 (probe 6): the MER-Caption+ face checkpoint whose tensors all match the Stage-1 config (only epoch 35 is released for it);
+# the emercoarse epoch-60 checkpoint left 2 projection tensors unloaded (410/412) and reproduced 53.74 instead of 62.52
+AGPT_FILE = 'mercaptionplus_outputhybird_bestsetup_bestfusion_face_lz/mercaptionplus_outputhybird_bestsetup_bestfusion_face_lz_20250408184/checkpoint_000035_loss_0.716.pth'
 CFG1 = 'train_configs/mercaptionplus_outputhybird_bestsetup_bestfusion_face_r1stage1.yaml'   # arch affectgpt (AffectGPT)
 CFG2 = 'train_configs/mercaptionplus_outputhybird_bestsetup_bestfusion_face_r1stage2_mer25ov1000_continue60_g4_formatbeta00_ovlabel_numrestrict3.yaml'
 KOUT, WORK = '/kaggle/working', '/tmp/v21'
@@ -33,11 +36,9 @@ import kaggle_t1 as K
 os.environ['HF_HOME'] = f'{WORK}/hf'
 print(K.setup(WORK)); K.secrets()
 left = lambda: BUDGET_H - (time.time() - T0) / 3600
-CK2 = sorted(glob.glob('/kaggle/input/**/checkpoint_000060*.pth', recursive=True))
-assert CK2, 'attach the Kaggle dataset ptrnghieu/affectgpt-rl (Add Input)'
 from huggingface_hub import hf_hub_download
 CK1 = hf_hub_download(AGPT_REPO, AGPT_FILE)
-MODELS = [('AGPT', CK1, CFG1), ('AGRL', CK2[0], CFG2)]
+MODELS = [('AGPT35', CK1, CFG1)]   # AffectGPT-RL was probed in the first run (2.1% novel clips, below the 10% threshold)
 print({m: os.path.basename(c) for m, c, _ in MODELS})
 K.sh('nvidia-smi --query-gpu=name,memory.total,memory.used --format=csv')""")
 
@@ -64,7 +65,7 @@ for f in (N48, NALL):
     keep = [n for n in open(f).read().split() if n in ready]
     print(os.path.basename(f), 'ready', len(keep)); open(f, 'w').write('\\n'.join(keep) + '\\n')
 open(NQA, 'w').write('\\n'.join(open(N48).read().split()[:2]) + '\\n')
-for pat_ in ('v21_*.jsonl', 'labels_v21_*.jsonl', 'qa36.md'):
+for pat_ in ('v21_*AGPT35*.jsonl', 'labels_v21_*AGPT35*.jsonl'):
     K.restore(KOUT, pat_)""")
 
 code("""# venvs as notebook 31: the authors' versions (Python 3.10) for the models; vLLM 0.34 for the extraction
@@ -105,7 +106,7 @@ def extract(texts, labels, log):
     return run(VPY, [f'{OV}/t1_extract.py', '--descs', texts, '--out', labels, '--engine', 'vllm', '--tp', '2', '--mode', 'official'], log, VENV, 120)""")
 
 code("""# 1) QA gate: 2 clips x 2 answers per model; checkpoint must be applied; answers printed for Claude (notebook stays private)
-QA = f'{KOUT}/qa36.md'
+QA = f'{KOUT}/qa36b.md'
 if not os.path.exists(QA) or not open(QA).read().strip().endswith('PASS'):
     lines, oks = [f'commit {COMMIT}'], []
     for tag, ck, cfg in MODELS:
@@ -135,11 +136,11 @@ if runs:
     K.sh(f'{sys.executable} {OV}/v21_probe_stats.py --mapping {MAPPING} --n {N} ' + ' '.join(runs) + f' --out {KOUT}/v21_probe.md')""")
 
 code("""# 3) AffectGPT single-answer reproduction on all clips (Claude scores EW-F against the published 62.52)
-tx, lb = f'{KOUT}/v21_texts_all_AGPT.jsonl', f'{KOUT}/labels_v21_all_AGPT.jsonl'
+tx, lb = f'{KOUT}/v21_texts_all_AGPT35.jsonl', f'{KOUT}/labels_v21_all_AGPT35.jsonl'
 if QA_OK and nlines(tx) < nlines(NALL) and left() > 0.6:
-    sample('all_AGPT', CK1, CFG1, NALL, 1, tx, 'log36_all_AGPT.txt', max(0.3, left() - 0.5))
+    sample('all_AGPT35', CK1, CFG1, NALL, 1, tx, 'log36_all_AGPT35.txt', max(0.3, left() - 0.5))
 if QA_OK and os.path.exists(tx) and nlines(lb) < nlines(tx) and left() > 0.2:
-    extract(tx, lb, 'log36_extall_AGPT.txt')
+    extract(tx, lb, 'log36_extall_AGPT35.txt')
 print('AffectGPT all clips | answered', nlines(tx), '/', nlines(NALL), '| labelled', nlines(lb))
 open(f'{KOUT}/v21_commit.md', 'w').write(f'commit {COMMIT}\\n' + '\\n'.join(f'{t} {os.path.basename(c)}' for t, c, _ in MODELS) + '\\n')
 done = QA_OK and all(nlines(f'{KOUT}/labels_v21_48_{t}.jsonl') == nlines(N48) for t, _, _ in MODELS) and nlines(lb) == nlines(NALL)
