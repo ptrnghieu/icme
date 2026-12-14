@@ -38,3 +38,7 @@ User chọn chạy bước 2 cho AffectGPT dù điều kiện tái lập của A
   câu đơn và CONSTRUCT − MBR với CI bootstrap cặp theo clip (2.000 lần, seed 7); số từ mỗi dự đoán.
 - Cách viết trong bài: so sánh trong cùng pipeline của mình, ghi rõ câu trả lời đơn tái lập được 59,86 (thấp hơn 62,52 công bố) và lý do có thể
   (float16, chia 2 GPU, lấy mẫu ngẫu nhiên); không so CONSTRUCT với 62,52.
+
+## Kết quả A2 (2026-12-14; `explore/ovmer/v22_report_agpt_construct_2026-12-14.md`), mô tả
+Câu đơn 59,86; MBR 65,60; CONSTRUCT 66,03 [63,59; 68,33]. CONSTRUCT − câu đơn +6,17 [+4,33; +8,03]; CONSTRUCT − MBR +0,43 [−0,13; +0,92].
+16 lần chạy một câu trả lời: trung bình 60,63, SD 0,74, cao nhất 61,88 (< 62,52) → nhiễu lấy mẫu cộng chọn lần tốt nhất không giải thích hết khoảng lệch.
