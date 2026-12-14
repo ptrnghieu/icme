@@ -30,10 +30,14 @@ For each clip, we sample a frozen MLLM $N$ times with the official OV-MER descri
 
 A decoder maps the inner crowd to one prediction $\hat Y$. Treating each sampled set as a plug-in reference, we score a candidate set $Y$ by its empirical expected per-clip utility
 \begin{equation}
-\R(Y)=\frac{1}{|J|}\sum_{j\in J}\frac{1}{|W_{L_j}|}\sum_{w\in W_{L_j}}F_w(Y,L_j),
+\R(Y)=\frac{1}{|J|}\sum_{j\in J}\frac{1}{|W_{L_j}|}\sum_{w\in W_{L_j}}F^{\beta}_w(Y,L_j),
 \label{eq:rhat}
 \end{equation}
-where $F_w(Y,L)$ is the F-score between the group sets $G_w(Y)$ and $G_w(L)$, $W_L$ contains the wheels on which $L$ has at least one mapped group, and $J$ indexes the samples with $W_{L_j}\neq\emptyset$. Agreement is thus counted at the level of emotion groups, as in the metric.
+where
+\[
+F^{\beta}_w(Y,L)=\frac{(1+\beta^2)\,|G_w(Y)\cap G_w(L)|}{\beta^2|G_w(L)|+|G_w(Y)|}
+\]
+is the F-score between the group sets of the candidate and of the sampled answer; $\beta>1$ weighs recall against the sampled answers more than precision, and $\beta=1$ gives the balanced F-score. $W_L$ contains the wheels on which $L$ has at least one mapped group, and $J$ indexes the samples with $W_{L_j}\neq\emptyset$. Agreement is thus counted at the level of emotion groups, as in the metric.
 
 \emph{Selection} returns one of the sampled sets, $\mathcal{D}_{\mathrm{sel}}=\{L_j\cap V\}_{j=1}^{N}$, where $V$ is the mapped vocabulary: MBR picks the one with the highest $\R$ \citep{freitag2022mbr}, and USC asks an LLM to pick one \citep{chen2023usc}. \emph{Construction} may return any subset of the crowd vocabulary $C=V\cap\bigcup_j L_j$, i.e.\ $\mathcal{D}_{\mathrm{con}}=2^{C}\supseteq\mathcal{D}_{\mathrm{sel}}$. Hence
 \[
