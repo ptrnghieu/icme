@@ -1,0 +1,48 @@
+\section{Construction on Fine-Tuned and RL-Trained Models}
+\label{app:trained}
+\textsc{Construct} only needs repeated answers, so it also applies to trained OV-MER models. We test the two public checkpoints of the AffectGPT family: AffectGPT \citep{lian2025affectgpt}, trained with supervised fine-tuning (SFT), and AffectGPT-RL \citep{lian2026affectgptrl}, which adds reinforcement learning (RL) on top of SFT. Both run with the official inference code, prompt, and sampling (top-$p$ 0.9, temperature 1), so a single official answer is one sample and \textsc{Construct} changes only the number of samples (16 instead of 1).
+
+\paragraph{Crowd diversity.}
+Table~\ref{tab:trained_probe} measures, without reference labels, how much the 16 answers disagree. The SFT crowd is at least as diverse as that of our frozen backbone: construction yields a new group signature on a third of the clips. The RL crowd has nearly collapsed: on a third of the clips all 16 answers share one group signature, and construction yields a new set on only one clip in 48. Since the gains of construction concentrate on clips where answers disagree (\S\ref{sec:analysis}), RL leaves construction little to work with, and we therefore do not run it on AffectGPT-RL.
+
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l l c c c}
+\toprule
+Model & Training & Groups & Identical & Novel \\
+\midrule
+Main backbone & none & 3.25 & 0.0\% & 18.8\% \\
+AffectGPT & SFT & 3.88 & 0.0\% & 33.3\% \\
+AffectGPT-RL & SFT + RL & 2.12 & 33.3\% & \phantom{0}2.1\% \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{RL narrows the inner crowd.} Sixteen answers per clip on 48 OV-MERD+ clips; no reference labels are used. Groups: distinct wheel-1 groups among the answers; Identical: clips whose 16 answers share one group signature; Novel: clips where the constructed set matches no answer.}
+\label{tab:trained_probe}
+\end{table}
+
+\paragraph{Construction on the SFT model.}
+On all 532 OV-MERD+ clips (Table~\ref{tab:trained_ewf}), \textsc{Construct} raises AffectGPT from 59.86 to 66.03 EW-F (+6.17, 95\% CI [4.33, 8.03]) while predicting fewer words (2.51 vs.\ 2.99), a gain comparable to that on our frozen backbone. As on the frozen backbone, the margin over MBR is small (+0.43, [$-$0.13, 0.92]).
+
+\paragraph{Reproduced scores.}
+All scores marked $^\star$ are our runs of the public checkpoints in our environment, not published numbers. For AffectGPT-RL, our single-answer run reproduces the published score (67.96 vs.\ 68.05). For AffectGPT, the public checkpoint matching the official configuration (MER-Caption+ with face input, epoch 35) scores 59.86, below the published 62.52. Treating each answer position as one independent official run, the 16 single-answer runs score 60.63 on average (SD 0.74, best 61.88), so sampling variation alone does not close the gap; the AffectGPT paper does not state which epoch is reported. We therefore compare \textsc{Construct} with the single answer of the same checkpoint in the same pipeline, not with the published score.
+
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l l r r}
+\toprule
+Model & Decoder & EW-F & Words \\
+\midrule
+AffectGPT & published & 62.52 & -- \\
+(SFT) & single answer$^\star$ & 59.86 & 2.99 \\
+ & MBR$^\star$ & 65.60 & 3.16 \\
+ & \textsc{Construct}$^\star$ & \textbf{66.03} & 2.51 \\
+\midrule
+AffectGPT-RL & published & 68.05 & -- \\
+(SFT + RL) & single answer$^\star$ & 67.96 & 2.70 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Construction on a fine-tuned model} (OV-MERD+, audio, video, and text). $^\star$Reproduced from the public checkpoint with the official inference code in our environment; MBR and \textsc{Construct} use 16 sampled answers per clip. Published scores are from \citet[Table~3]{lian2026affectgptrl}. Words: mean words per prediction.}
+\label{tab:trained_ewf}
+\end{table}
