@@ -24,3 +24,7 @@ Ghi trước khi có output của notebook 36. Thăm dò, không phải kết qu
   cùng họ config với Stage-1 của AffectGPT-RL). Repo chỉ phát hành epoch 35 cho config này, nên không có bước chọn epoch. Kiểm cục bộ: 20/20
   tensor ngoài LLM khớp model Stage-1. Script giờ đòi khớp đủ mọi tensor (`len(hit) == len(sd)`). Ngưỡng 10% và quy tắc bước 2 không đổi;
   bước 2 chỉ mở nếu tái lập một câu trả lời nằm gần 62,52 (CI chứa 62,52).
+
+## Kết quả lượt 2 (amendment A1; `explore/ovmer/v21_report_probe_run2_2026-12-14.md`)
+AffectGPT MER-Caption+ face epoch 35, khớp 412/412: 33,3% clip mới (đạt ngưỡng 10%), nhưng tái lập một câu trả lời 59,86 [57,22; 62,46]
+không chứa 62,52 (thiếu 0,06) → theo điều kiện A1, **không mở bước 2**. Không nới điều kiện sau khi thấy kết quả.
