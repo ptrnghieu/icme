@@ -28,3 +28,13 @@ Ghi trước khi có output của notebook 36. Thăm dò, không phải kết qu
 ## Kết quả lượt 2 (amendment A1; `explore/ovmer/v21_report_probe_run2_2026-12-14.md`)
 AffectGPT MER-Caption+ face epoch 35, khớp 412/412: 33,3% clip mới (đạt ngưỡng 10%), nhưng tái lập một câu trả lời 59,86 [57,22; 62,46]
 không chứa 62,52 (thiếu 0,06) → theo điều kiện A1, **không mở bước 2**. Không nới điều kiện sau khi thấy kết quả.
+
+## Amendment A2 (2026-12-14, user chọn; ghi trước output của notebook 37) — mô tả, sau khi đã thấy dữ liệu
+User chọn chạy bước 2 cho AffectGPT dù điều kiện tái lập của A1 không đạt (59,86 [57,22; 62,46] so với 62,52). Vì quyết định này được đưa ra
+**sau khi** thấy kết quả lượt 2, phần này chỉ là **mô tả**, đặt ở phụ lục, không có cổng quyết định và không dùng làm claim chính.
+- Notebook 37: AffectGPT MER-Caption+ face epoch 35, 16 câu trả lời trên đủ 532 clip OV-MERD+, cùng code, prompt và cách lấy mẫu như lượt 2;
+  seed = 1000 × chỉ số clip + chỉ số câu (câu số 0 cùng cấu hình với lượt tái lập).
+- Báo cáo (chấm một lần): EW-F của câu trả lời đơn (câu số 0), MBR trên 16 câu, CONSTRUCT (N = 16, K = 12, M = 6, β = 1); hiệu CONSTRUCT −
+  câu đơn và CONSTRUCT − MBR với CI bootstrap cặp theo clip (2.000 lần, seed 7); số từ mỗi dự đoán.
+- Cách viết trong bài: so sánh trong cùng pipeline của mình, ghi rõ câu trả lời đơn tái lập được 59,86 (thấp hơn 62,52 công bố) và lý do có thể
+  (float16, chia 2 GPU, lấy mẫu ngẫu nhiên); không so CONSTRUCT với 62,52.
