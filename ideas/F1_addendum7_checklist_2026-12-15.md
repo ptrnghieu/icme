@@ -24,3 +24,6 @@ Ghi và commit **trước** khi chấm bất kỳ phân tích mới nào trên n
 - **Q2 (mục 03):** như Q1 với generative fusion. Không đạt thì bài phải nói rõ fusion bằng LLM ngang hoặc tốt hơn.
 - **Q3 (mục 20):** đổi phương pháp chỉ khi B − A > 0 có cận dưới CI > 0 trên gộp 4 tập **và** không kém A quá 0,5 điểm trên tập nào. C, D chỉ để chẩn đoán.
 - Mọi thứ khác: mô tả.
+
+## Amendment 7-1 (15/12, sau lượt chạy đầu của mục 15; sửa lỗi cài đặt, không đổi thiết kế)
+Lượt đầu của làm thưa theo nhóm bỏ luôn các từ tham chiếu không có nhóm wheel-1. Vì vậy ngay cả khi giữ đủ mọi nhóm (k ≥ số nhóm), tham chiếu vẫn mất khoảng 2,6 từ (MER2025-FG: 3,61 so với 6,23 từ), trái với định nghĩa "chỉ bỏ nhóm wheel-1". Sửa: các từ không có nhóm wheel-1 luôn được giữ (chúng vẫn được tính ở wheel 2–5); ở k ≥ số nhóm, tham chiếu giữ nguyên. Chỉ chạy lại phần làm thưa (mục 15); lượt đầu được giữ trong log, không dùng.

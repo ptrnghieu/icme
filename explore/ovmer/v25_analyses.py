@@ -357,7 +357,8 @@ def part_rq3(a, data):
                             g1 = sorted(EW_.groups([x], "wheel1")); by[g1[0] if g1 else None].append(x)
                         grp = sorted(x for x in by if x is not None)
                         keep = set(rng.permutation(grp)[:k]) if len(grp) > k else set(grp)
-                        GTk.append([x for gg in keep for x in by[gg]])
+                        # words with no wheel-1 group stay (amendment 7-1: they still count on wheels 2-5; at k >= #groups the reference is unchanged)
+                        GTk.append([x for gg in keep for x in by[gg]] + by.get(None, []))
                 f = Fast(EW_, GTk); one = np.ones(len(GTk))
                 eb = {b: Fast.f(f.pr(p["B"][b]), one) for b in BETAS}; et = {t: Fast.f(f.pr(p["T"][t]), one) for t in TAUS}
                 bb = max(eb, key=eb.get); tt = max(et, key=et.get)
