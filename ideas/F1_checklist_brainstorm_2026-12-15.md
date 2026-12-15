@@ -1,5 +1,7 @@
 # Brainstorm cho checklist CONSTRUCT (user, 14/12/2026)
 
+**Cập nhật 15/12 (user): làm hết 30 mục, đúng thiết kế trong checklist, không sửa thí nghiệm. Các đề xuất thay thế ở mục 2–4 dưới đây (ví dụ thay mục 06 bằng chia đôi 16 mẫu, chia tầng) KHÔNG áp dụng; chỉ giữ phần sự thật đã kiểm. Giải thích từng mục: `ideas/F1_checklist_explained_2026-12-15.md`.**
+
 Đầu vào: `CONSTRUCT_Checklist_Guidelines_14-12-2026.docx` (30 mục, 3 RQ, phương pháp mở rộng, hình và viết).
 Mốc: ARR 04/01/2027 (AoE), còn khoảng 20 ngày. Kiểm novelty khoảng 20/12.
 
