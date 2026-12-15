@@ -33,9 +33,11 @@ left = lambda: BUDGET_H - (time.time() - T0) / 3600
 DESC = {'A': 'desc_V7_A.jsonl', 'B': 'desc_V7_B.jsonl', 'C': 'desc_V7_C.jsonl', 'D': 'desc_N7_D.jsonl'}
 for f in DESC.values(): K.restore(KOUT, f)
 K.restore(KOUT, 'x38_*.jsonl'); K.restore(KOUT, 'x38_*.json'); K.restore(KOUT, 'qa38.md')
+NEED = {'A': 1000, 'B': 532, 'C': 1931, 'D': 998}   # EmoS-MELD: the complete file is in the LAST session output of notebook 25 C (about 1,934 lines)
 for s, f in DESC.items():
     assert os.path.exists(f'{KOUT}/{f}'), f'missing {f}: attach the outputs of notebooks 25 and 29'
-    print(s, f, sum(1 for _ in open(f'{KOUT}/{f}')), 'clips')
+    n = sum(1 for _ in open(f'{KOUT}/{f}')); print(s, f, n, 'lines')
+    assert n >= NEED[s], f'{f} has {n} lines, expected >= {NEED[s]}: attach the output of the last session of that notebook'
 from huggingface_hub import snapshot_download
 snapshot_download(MX)""")
 
@@ -82,6 +84,8 @@ if not (os.path.exists(QA) and open(QA).read().strip().endswith('PASS')):
             good = len(recs) == SMOKE and all(n == 16 for n in n_lab)
             for r in recs[:2]: print(f'[{name}]', (r['samples_k'][0] if name == 'k16' else r['samples'])[:4])
         lines.append(f'{name}: rc {rc}, records {len(recs)} -> {"ok" if good else "FAIL"}'); ok &= good
+        if not good:
+            print(f'--- {name} failed; last lines of log_smoke38.txt:'); print(open(f'{KOUT}/log_smoke38.txt').read()[-3000:])
     lines.append('PASS' if ok else 'FAIL'); open(QA, 'w').write('\\n'.join(lines) + '\\n')
 print(open(QA).read()); QA_OK = open(QA).read().strip().endswith('PASS')
 K.snapshot(KOUT, 'x38_out.tar')""")
