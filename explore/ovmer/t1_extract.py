@@ -34,9 +34,15 @@ def load_descs(paths, limit):
     return [recs[k] for k in keys]
 
 
-def prompts_of(r, tok):
+PROMPTS = {"rl": PROMPT_RL,  # official AffectGPT-RL extractor: "at most four labels"
+           "old": PROMPT_RL.replace("Please remember that you can only ouput at most four labels for each input. ", ""),  # no limit
+           "max8": PROMPT_RL.replace("at most four labels", "at most eight labels")}
+assert PROMPTS["old"] != PROMPT_RL and PROMPTS["max8"] != PROMPT_RL
+
+
+def prompts_of(r, tok, prompt="rl"):
     texts = ([r["greedy"]] if r.get("greedy") is not None else []) + r["samples"]
-    return [tok.apply_chat_template([{"role": "user", "content": PROMPT_RL.format(reason=cut(t, "turn"))}], tokenize=False,
+    return [tok.apply_chat_template([{"role": "user", "content": PROMPTS[prompt].format(reason=cut(t, "turn"))}], tokenize=False,
                                     add_generation_prompt=True) for t in texts]
 
 
@@ -81,13 +87,15 @@ def main(a):
     from transformers import AutoTokenizer
     tok = AutoTokenizer.from_pretrained(MID)
     recs = load_descs(a.descs, a.limit_clips)
+    if a.only_greedy:  # checklist item 09: one fixed (greedy) description, extracted --k times
+        recs = [dict(r, samples=[r["greedy"]], greedy=None) for r in recs if r.get("greedy")]
     done = {json.loads(l)["key"] for l in open(a.out)} if os.path.exists(a.out) else set()
     todo = [r for r in recs if r["key"] not in done]
     print(f"descriptions {len(recs)} | already extracted {len(done)} | to do {len(todo)} | engine {a.engine} mode {a.mode}", flush=True)
     if not todo:
         return
     gen = (run_vllm if a.engine == "vllm" else run_hf)(None, a)
-    tag = dict(model=MID, engine=a.engine, dtype="float16", mode=a.mode, k=a.k, seed=a.seed, cut="turn", prompt="rl")
+    tag = dict(model=MID, engine=a.engine, dtype="float16", mode=a.mode, k=a.k, seed=a.seed, cut="turn", prompt=a.prompt, only_greedy=a.only_greedy)
     t0 = time.time(); n_prompts = 0
     with open(a.out, "a") as fo:
         for b in range(0, len(todo), a.batch_clips):
@@ -95,7 +103,7 @@ def main(a):
                 print("time budget reached; rerun to resume", flush=True); break
             chunk = todo[b: b + a.batch_clips]; P, owner = [], []
             for r in chunk:
-                ps = prompts_of(r, tok); P += ps; owner += [(r["key"], j) for j in range(len(ps))]
+                ps = prompts_of(r, tok, a.prompt); P += ps; owner += [(r["key"], j) for j in range(len(ps))]
             outs = gen(P); n_prompts += len(P); lab = {}
             for (k, j), o in zip(owner, outs):
                 lab.setdefault(k, []).append([", ".join(to_list(post_official(t))) for t in o])
@@ -117,6 +125,7 @@ if __name__ == "__main__":
     ap.add_argument("--descs"); ap.add_argument("--out"); ap.add_argument("--engine", choices=["vllm", "hf"], default="vllm")
     ap.add_argument("--mode", choices=["official", "greedy", "k"], default="official"); ap.add_argument("--k", type=int, default=4)
     ap.add_argument("--seed", type=int, default=0); ap.add_argument("--tp", type=int, default=2)
+    ap.add_argument("--prompt", choices=["rl", "old", "max8"], default="rl"); ap.add_argument("--only_greedy", action="store_true")
     ap.add_argument("--gpu_mem", type=float, default=0.85); ap.add_argument("--max_model_len", type=int, default=4096)
     ap.add_argument("--eager", type=int, default=1, help="skip CUDA-graph capture (faster start, fewer failure points on T4)")
     ap.add_argument("--hf_batch", type=int, default=24); ap.add_argument("--batch_clips", type=int, default=50)
