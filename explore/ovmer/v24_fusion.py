@@ -42,7 +42,7 @@ def main(a):
     todo = [r for r in recs if r["key"] not in done]
     print(f"clips {len(recs)} | done {len(done)} | to do {len(todo)}", flush=True)
     llm = LLM(model=MID, dtype="float16", tensor_parallel_size=a.tp, seed=0, gpu_memory_utilization=a.gpu_mem,
-              max_model_len=a.max_model_len, enable_prefix_caching=True)
+              max_model_len=a.max_model_len, enable_prefix_caching=True, disable_custom_all_reduce=True)  # as t1_extract (T4, TP 2)
     sp = SamplingParams(temperature=0.0, max_tokens=128)
     chat = lambda r: tok.apply_chat_template([{"role": "user", "content": fuse_prompt(r["samples"])}], tokenize=False,  # noqa: E731
                                              add_generation_prompt=True)
