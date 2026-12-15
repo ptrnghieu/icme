@@ -289,3 +289,116 @@ A: CONSTRUCT (per-clip objective, crowd as is). B: corpus EW-F objective with th
 - D-C: +0.49 [+0.24, +0.74]
 - Q3 (switch method only if B - A pooled lower bound > 0 and no set below -0.5; worst set +0.08): HOLDS
 
+
+# Addendum 7, items 10 and 11 (MC; v25_analyses.py rq2; aggregate only)
+
+Regret in R-hat units (0-1), mean over clips; construction space = subsets (<= 6 distinct signatures) of the top-12 sample words, the greedy words and every in-vocabulary word of the answers, so that it contains every selection candidate (answers and greedy answer).
+
+## MER2025-FG (1000 clips)
+- N=4: selection regret 0.0303 (> 0 on 52.7% of clips), optimisation regret 0.0008 (> 0 on 5.7%); selection candidates kept 98.7%
+- N=8: selection regret 0.0223 (> 0 on 54.7% of clips), optimisation regret 0.0016 (> 0 on 12.2%); selection candidates kept 98.6%
+- N=16: selection regret 0.0142 (> 0 on 49.4% of clips), optimisation regret 0.0022 (> 0 on 19.1%); selection candidates kept 98.7%
+- by diversity quintile (N=16), selection / optimisation regret: 0.0005/0.0006, 0.0032/0.0005, 0.0087/0.0012, 0.0169/0.0032, 0.0420/0.0053
+- human-reference oracle, corpus EW-F: oracle selection 78.59, oracle construction 87.66; MBR 60.75, CONSTRUCT 62.68; CONSTRUCT realises 21.2% of the oracle gap (per-clip oracle means 75.8 / 86.0; not strict corpus bounds)
+- oracle construction beats oracle selection on 75.3% of clips; CONSTRUCT < MBR on 19.1%; CONSTRUCT <= MBR although construction headroom exists on 52.4%
+
+## MER2026-FG (997 clips)
+- N=4: selection regret 0.0257 (> 0 on 46.6% of clips), optimisation regret 0.0005 (> 0 on 4.8%); selection candidates kept 98.9%
+- N=8: selection regret 0.0186 (> 0 on 41.9% of clips), optimisation regret 0.0011 (> 0 on 8.6%); selection candidates kept 99.0%
+- N=16: selection regret 0.0123 (> 0 on 37.2% of clips), optimisation regret 0.0016 (> 0 on 11.9%); selection candidates kept 98.9%
+- by diversity quintile (N=16), selection / optimisation regret: 0.0000/0.0000, 0.0014/0.0002, 0.0047/0.0010, 0.0162/0.0018, 0.0388/0.0051
+- human-reference oracle, corpus EW-F: oracle selection 85.22, oracle construction 91.22; MBR 67.46, CONSTRUCT 69.81; CONSTRUCT realises 39.1% of the oracle gap (per-clip oracle means 82.6 / 89.8; not strict corpus bounds)
+- oracle construction beats oracle selection on 57.8% of clips; CONSTRUCT < MBR on 15.8%; CONSTRUCT <= MBR although construction headroom exists on 44.0%
+
+## OV-MERD+ (532 clips)
+- N=4: selection regret 0.0257 (> 0 on 48.3% of clips), optimisation regret -0.0014 (> 0 on 3.9%); selection candidates kept 98.5%
+- N=8: selection regret 0.0179 (> 0 on 47.4% of clips), optimisation regret 0.0013 (> 0 on 9.4%); selection candidates kept 98.8%
+- N=16: selection regret 0.0125 (> 0 on 44.2% of clips), optimisation regret 0.0016 (> 0 on 16.5%); selection candidates kept 98.7%
+- by diversity quintile (N=16), selection / optimisation regret: 0.0003/0.0003, 0.0024/0.0005, 0.0073/0.0009, 0.0137/0.0011, 0.0388/0.0052
+- human-reference oracle, corpus EW-F: oracle selection 80.73, oracle construction 88.13; MBR 60.40, CONSTRUCT 62.13; CONSTRUCT realises 23.4% of the oracle gap (per-clip oracle means 77.8 / 86.5; not strict corpus bounds)
+- oracle construction beats oracle selection on 61.3% of clips; CONSTRUCT < MBR on 16.4%; CONSTRUCT <= MBR although construction headroom exists on 47.2%
+
+## EmoS-MELD (1932 clips)
+- N=4: selection regret 0.0309 (> 0 on 63.5% of clips), optimisation regret 0.0009 (> 0 on 8.4%); selection candidates kept 98.7%
+- N=8: selection regret 0.0220 (> 0 on 64.8% of clips), optimisation regret 0.0018 (> 0 on 18.1%); selection candidates kept 98.5%
+- N=16: selection regret 0.0155 (> 0 on 61.1% of clips), optimisation regret 0.0023 (> 0 on 26.6%); selection candidates kept 98.6%
+- by diversity quintile (N=16), selection / optimisation regret: 0.0020/0.0004, 0.0054/0.0011, 0.0115/0.0019, 0.0197/0.0030, 0.0391/0.0048
+- human-reference oracle, corpus EW-F: oracle selection 76.35, oracle construction 87.94; MBR 47.64, CONSTRUCT 48.54; CONSTRUCT realises 7.7% of the oracle gap (per-clip oracle means 70.9 / 84.0; not strict corpus bounds)
+- oracle construction beats oracle selection on 69.8% of clips; CONSTRUCT < MBR on 21.8%; CONSTRUCT <= MBR although construction headroom exists on 55.2%
+
+
+# Addendum 7, items 14, 15, 17, 18 (MC; v25_analyses.py rq3; aggregate only)
+
+## MER2025-FG
+- cardinality (words; wheel-1..5 groups): reference: 6.23 words, groups 2.21/2.21/2.04/2.44/2.04; answers: 2.95 words, groups 1.24/1.25/1.35/1.61/1.30; construct: 2.79 words, groups 1.59/1.61/1.78/2.13/1.74; mbr: 3.15 words, groups 1.45/1.43/1.61/1.89/1.57
+- wheel-1 group-count histogram of references (0..6+): 2%, 23%, 39%, 25%, 8%, 2%, 0%
+- wheel-1 group-count histogram of CONSTRUCT (0..6+): 0%, 54%, 34%, 10%, 1%, 0%, 0%
+- beta sweep (EW-F / P / R / words): 0.5: 58.20/73.9/48.0/2.01; 0.75: 60.47/72.0/52.2/2.42; 1.0: 62.67/70.3/56.7/2.79; 1.25: 64.10/68.5/60.3/3.15; 1.5: 65.21/67.1/63.6/3.44; 1.75: 65.66/65.4/66.1/3.69; 2.0: 66.20/64.3/68.4/3.89; 2.25: 66.33/63.1/70.1/4.08; 2.5: 66.14/61.7/71.5/4.25; 2.75: 66.14/60.7/72.8/4.39; 3.0: 65.96/59.8/73.7/4.52
+- density signal: Spearman(crowd stat, reference wheel-1 groups) groups_per_answer +0.290, union_groups +0.193, entropy +0.213, words_per_answer -0.038
+
+## MER2026-FG
+- cardinality (words; wheel-1..5 groups): reference: 5.07 words, groups 1.73/1.83/1.62/1.99/1.55; answers: 2.84 words, groups 1.18/1.22/1.31/1.64/1.28; construct: 2.62 words, groups 1.44/1.46/1.65/2.08/1.62; mbr: 3.03 words, groups 1.33/1.33/1.53/1.88/1.50
+- wheel-1 group-count histogram of references (0..6+): 2%, 45%, 35%, 15%, 3%, 0%, 0%
+- wheel-1 group-count histogram of CONSTRUCT (0..6+): 1%, 61%, 33%, 5%, 0%, 0%, 0%
+- beta sweep (EW-F / P / R / words): 0.5: 67.21/76.0/60.3/2.01; 0.75: 69.05/74.7/64.3/2.30; 1.0: 69.82/72.5/67.5/2.62; 1.25: 70.46/70.8/70.3/2.91; 1.5: 70.51/68.4/73.0/3.17; 1.75: 70.68/66.7/75.5/3.42; 2.0: 70.04/64.6/76.8/3.61; 2.25: 69.15/62.2/78.2/3.82; 2.5: 68.66/60.6/79.4/3.98; 2.75: 68.04/59.2/80.2/4.11; 3.0: 67.77/58.3/81.3/4.25
+- density signal: Spearman(crowd stat, reference wheel-1 groups) groups_per_answer +0.442, union_groups +0.291, entropy +0.240, words_per_answer +0.008
+
+## OV-MERD+
+- cardinality (words; wheel-1..5 groups): reference: 3.84 words, groups 1.63/1.66/1.59/1.83/1.59; answers: 2.88 words, groups 1.33/1.33/1.38/1.61/1.33; construct: 2.64 words, groups 1.63/1.62/1.72/2.07/1.66; mbr: 3.05 words, groups 1.52/1.49/1.61/1.83/1.54
+- wheel-1 group-count histogram of references (0..6+): 3%, 49%, 33%, 12%, 3%, 0%, 0%
+- wheel-1 group-count histogram of CONSTRUCT (0..6+): 0%, 51%, 35%, 11%, 2%, 0%, 0%
+- beta sweep (EW-F / P / R / words): 0.5: 58.01/63.3/53.5/1.95; 0.75: 60.51/62.6/58.6/2.33; 1.0: 62.13/61.8/62.5/2.64; 1.25: 62.89/60.3/65.8/2.95; 1.5: 63.15/58.8/68.3/3.25; 1.75: 63.13/57.1/70.7/3.52; 2.0: 62.90/55.4/72.9/3.73; 2.25: 62.84/54.5/74.3/3.90; 2.5: 62.83/53.6/76.0/4.07; 2.75: 62.39/52.5/76.9/4.21; 3.0: 62.39/52.0/78.1/4.34
+- density signal: Spearman(crowd stat, reference wheel-1 groups) groups_per_answer +0.186, union_groups +0.189, entropy +0.203, words_per_answer +0.028
+
+## EmoS-MELD
+- cardinality (words; wheel-1..5 groups): reference: 1.31 words, groups 1.04/1.05/0.94/1.08/0.80; answers: 3.11 words, groups 1.42/1.55/1.56/1.67/1.51; construct: 3.09 words, groups 1.82/2.14/2.09/2.25/2.05; mbr: 3.36 words, groups 1.63/1.88/1.87/1.99/1.84
+- wheel-1 group-count histogram of references (0..6+): 7%, 81%, 11%, 0%, 0%, 0%, 0%
+- wheel-1 group-count histogram of CONSTRUCT (0..6+): 0%, 43%, 38%, 15%, 4%, 0%, 0%
+- beta sweep (EW-F / P / R / words): 0.5: 47.00/42.7/52.3/2.14; 0.75: 48.29/41.2/58.5/2.63; 1.0: 48.54/39.5/63.1/3.09; 1.25: 48.50/38.1/67.2/3.50; 1.5: 47.93/36.5/70.1/3.86; 1.75: 47.22/35.2/72.2/4.15; 2.0: 46.55/34.0/74.0/4.39; 2.25: 45.76/33.0/75.2/4.61; 2.5: 45.18/32.2/76.2/4.76; 2.75: 44.59/31.5/76.9/4.89; 3.0: 44.20/31.0/77.6/5.01
+- density signal: Spearman(crowd stat, reference wheel-1 groups) groups_per_answer +0.103, union_groups +0.035, entropy +0.068, words_per_answer +0.006
+
+## Transfer matrix (item 17): value selected on the row set, EW-F on the column set minus label-free CONSTRUCT
+
+beta: | selected on | MER2025-FG | MER2026-FG | OV-MERD+ | EmoS-MELD |
+|---|---|---|---|---|
+| MER2025-FG (2.25) | +3.65 | -0.66 | +0.70 | -2.78 |
+| MER2026-FG (1.75) | +2.98 | +0.87 | +1.00 | -1.32 |
+| OV-MERD+ (1.5) | +2.53 | +0.70 | +1.02 | -0.61 |
+| EmoS-MELD (1.0) | -0.01 | +0.01 | +0.00 | +0.00 |
+
+tau: | selected on | MER2025-FG | MER2026-FG | OV-MERD+ | EmoS-MELD |
+|---|---|---|---|---|
+| MER2025-FG (0.1) | +2.21 | -0.94 | -0.67 | -3.97 |
+| MER2026-FG (0.25) | +1.31 | +0.99 | -0.49 | -3.00 |
+| OV-MERD+ (0.15) | +2.07 | +0.18 | -0.33 | -3.72 |
+| EmoS-MELD (0.3) | +0.71 | +0.91 | -0.86 | -2.96 |
+
+k: | selected on | MER2025-FG | MER2026-FG | OV-MERD+ | EmoS-MELD |
+|---|---|---|---|---|
+| MER2025-FG (2) | +1.92 | -2.55 | -0.05 | -3.79 |
+| MER2026-FG (2) | +1.92 | -2.55 | -0.05 | -3.79 |
+| OV-MERD+ (2) | +1.92 | -2.55 | -0.05 | -3.79 |
+| EmoS-MELD (3) | -1.83 | -3.00 | -2.05 | -3.09 |
+
+## Density signal across sets (item 18): leave-one-set-out linear prediction of reference wheel-1 groups per clip
+
+- MER2025-FG: predicted mean 1.32 vs true 2.21; per-clip R^2 -0.703
+- MER2026-FG: predicted mean 1.52 vs true 1.73; per-clip R^2 -0.000
+- OV-MERD+: predicted mean 1.59 vs true 1.63; per-clip R^2 -0.013
+- EmoS-MELD: predicted mean 2.05 vs true 1.04; per-clip R^2 -5.727
+- set-level means (reference groups; crowd groups per answer, union groups, entropy, words per answer): MER2025-FG: 2.21 | 1.24, 3.50, 0.93, 2.95; MER2026-FG: 1.73 | 1.18, 3.06, 0.79, 2.84; OV-MERD+: 1.63 | 1.33, 3.46, 0.89, 2.88; EmoS-MELD: 1.04 | 1.41, 4.03, 1.05, 3.10
+
+## Controlled thinning of MER2025-FG references (item 15), 20 seeds: mean words / wheel-1 groups per reference, selected beta, selected tau, gain of best beta over beta = 1
+
+- group-level, at most 1: 4.34 words / 0.98 groups; beta 1.60; tau 0.26; gain +0.92
+- group-level, at most 2: 5.54 words / 1.73 groups; beta 2.09; tau 0.13; gain +2.50
+- group-level, at most 3: 6.06 words / 2.08 groups; beta 2.25; tau 0.10; gain +3.38
+- group-level, at most 4: 6.20 words / 2.19 groups; beta 2.25; tau 0.09; gain +3.62
+- group-level, at most 5: 6.23 words / 2.21 groups; beta 2.25; tau 0.10; gain +3.66
+- group-level, at most 6: 6.23 words / 2.21 groups; beta 2.25; tau 0.10; gain +3.66
+- word-level, at most 1: 1.00 words / 0.58 groups; beta 1.10; tau 0.43; gain +0.11
+- word-level, at most 2: 2.00 words / 1.05 groups; beta 1.36; tau 0.26; gain +0.25
+- word-level, at most 3: 2.99 words / 1.42 groups; beta 1.66; tau 0.25; gain +0.84
+- word-level, at most 4: 3.94 words / 1.72 groups; beta 1.99; tau 0.21; gain +1.72
+- word-level, at most 5: 4.78 words / 1.94 groups; beta 2.10; tau 0.13; gain +2.50
+- word-level, at most 6: 5.41 words / 2.07 groups; beta 2.16; tau 0.12; gain +2.99
