@@ -169,7 +169,7 @@ def main(a):
               **({} if a.family == "minicpmo" else {"limit_mm_per_prompt": {"audio": int(a.modalities != "vt"), "video": int(a.modalities != "at")}}),
               seed=0, trust_remote_code=a.family == "minicpmo", tensor_parallel_size=a.tp, disable_custom_all_reduce=True,
               **(minicpmo_engine_kwargs(a.modalities, a.max_num_batched_tokens) if a.family == "minicpmo" else {}))
-    sp_samp = SamplingParams(n=a.n, temperature=1.0, top_p=1.0, min_p=0.05, max_tokens=a.max_new, stop_token_ids=stop_ids, seed=1000)
+    sp_samp = SamplingParams(n=a.n, temperature=1.0, top_p=1.0, min_p=0.05, max_tokens=a.max_new, stop_token_ids=stop_ids, seed=a.seed)
     sp_greedy = SamplingParams(n=1, temperature=0.0, max_tokens=a.max_new, stop_token_ids=stop_ids)
     t0 = time.time()
 
@@ -235,6 +235,7 @@ def main(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
+    ap.add_argument("--seed", type=int, default=1000)  # per-request sampling seed (1000 = all earlier runs; addendum 7 item 06 uses 2000, 3000)
     ap.add_argument("--items"); ap.add_argument("--out"); ap.add_argument("--prompt", choices=PROMPTS, default="official")
     ap.add_argument("--limit", type=int, default=0); ap.add_argument("--shard", default=""); ap.add_argument("--n", type=int, default=16)
     ap.add_argument("--greedy", type=int, default=1); ap.add_argument("--max_new", type=int, default=512); ap.add_argument("--batch", type=int, default=4)
