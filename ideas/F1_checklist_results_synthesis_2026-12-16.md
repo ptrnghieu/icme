@@ -113,7 +113,14 @@ Trên 3B, MultiMER-pub gộp −0,42 [−0,91; +0,07]; trên MiniCPM-o +0,49 [�
 
 ### Mục 06: độ tin cậy và chi phí
 
-- **(a) Nhiều lượt lấy mẫu độc lập:** chưa có. Notebook 40 mới chạy smoke (PASS). Cần user chạy RUN_FULL cho B, A, D, C, khoảng 45 GPU-giờ.
+- **(a) Nhiều lượt lấy mẫu độc lập** (`explore/ovmer/v28_report_seeds_AB_2026-12-16.md`; seed 1000 / 2000 / 3000; mới có MER2025-FG và OV-MERD+, còn MER2026-FG và EmoS-MELD):
+
+| Omni-7B, mean ± SD qua 3 lượt | Greedy | MBR | CONSTRUCT | CONSTRUCT − MBR từng lượt [95% CI] |
+|---|---|---|---|---|
+| MER2025-FG | 54,64 ± 0,05 | 62,71 ± 0,31 | 64,78 ± 0,50 | +1,64 [+0,98; +2,27]; +1,94 [+1,31; +2,57]; +2,62 [+1,99; +3,30] |
+| OV-MERD+ | 61,75 ± 0,17 | 68,10 ± 0,13 | 68,94 ± 0,47 | +0,30 [−0,36; +1,08]; +1,48 [+0,52; +2,49]; +0,74 [+0,07; +1,38] |
+
+  Lượt 1 tái lập đúng số trong bài. Trên OV-MERD+, lượt gốc là lượt có CONSTRUCT − MBR thấp nhất (+0,30); hai lượt mới có CI loại 0. Độ lệch chuẩn của CONSTRUCT qua các lượt (khoảng 0,5) nhỏ so với hiệu với Greedy (7–10) nhưng cùng cỡ với hiệu với MBR (0,3–2,6), nên hiệu với MBR phải báo kèm biến thiên giữa các lượt. Greedy trùng 97,7–99,5% giữa các lượt (fp16 không hoàn toàn tất định giữa các phiên).
 - **(b) Cùng prompt với AffectGPT-RL** (OV-MERD+, prereg 5):
 
 | | CONSTRUCT N=16 | N=8 | N=4 | Greedy | MBR | So với prompt chính thức | Độ trễ N=8/16 |
@@ -382,6 +389,6 @@ Bảng 2 × 2:
 
 ## Còn thiếu
 
-- Mục 06a: ba lượt seed độc lập (notebook 40, khoảng 45 GPU-giờ, user chạy).
+- Mục 06a: MER2026-FG và EmoS-MELD (notebook 40, NAME D và C).
 - Mục 13, dòng dõi checkpoint: chỉ làm được nếu user tải checkpoint Stage-1 r1stage1 (Baidu). Không bắt buộc.
 - Mục 21–30: hình, bảng, viết lại. Bắt đầu sau khi user chốt A hay B làm phương pháp chính.
