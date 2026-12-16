@@ -231,7 +231,8 @@ def part_trained(a, data):
     sp = a.sp; a4 = json.load(open(f"{sp}/a4/spec7b_full.json"))
     files = {"AffectGPT (SFT), 48": f"{sp}/up_0d014ccb/results/labels_v21_48_AGPT35.jsonl",
              "AffectGPT-RL (SFT+RL), 48": f"{sp}/up_22058d81/results/labels_v21_48_AGRL.jsonl",
-             "AffectGPT (SFT), 532": f"{sp}/up_nb37/labels_v22_all16_AGPT35.jsonl"}
+             "AffectGPT (SFT), 532": f"{sp}/up_nb37/labels_v22_all16_AGPT35.jsonl",
+             "AffectGPT-RL (SFT+RL), 532": f"{sp}/up_230aae67/results-2/labels_v26_all16_AGRL.jsonl"}  # notebook 39
     out, L = {}, ["# Addendum 7, items 12 and 13 (v25_analyses.py trained; aggregate only)", "",
                   "AffectGPT: public HF checkpoint MER-Caption+ face epoch 35. AffectGPT-RL: released Stage-2 epoch 60. They are NOT parent and child: "
                   "AffectGPT-RL starts from the Stage-1 checkpoint mercaptionplus_..._face_r1stage1 (Baidu only). Prompt ovlabel, top-p 0.9, temperature 1, "
