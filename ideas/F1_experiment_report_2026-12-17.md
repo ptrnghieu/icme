@@ -327,19 +327,57 @@ Thêm:
 - AffectGPT-RL chạy **đúng tiền xử lý của MERTools**: ffmpeg tách audio 16 kHz, OpenFace 2.2 cắt mặt.
 - Kiểm tra độ trung thực: 47/47 clip có đúng số frame mặt như dữ liệu phát hành; độ lệch pixel trung vị 0,05.
 
-**Kết quả.**
+**Điều kiện so sánh: giống và khác nhau.**
 
-| Giây/clip | AffectGPT-RL | CONSTRUCT N = 8 | CONSTRUCT N = 16 | Greedy |
-|---|---|---|---|---|
-| Tiền xử lý trên CPU (ffmpeg + OpenFace) | 0,14 + **5,48** | — | — | — |
-| Đọc media, encoder, prefill | 0,53 | 4,12 | 4,12 | 4,12 |
-| **Độ trễ đầu-cuối** | **7,75** | **7,87** | **8,93** | 6,34 |
-| GPU-giây | **4,07** | 14,60 | 16,71 | 11,55 |
+| | AffectGPT-RL | CONSTRUCT (Omni-7B) |
+|---|---|---|
+| Máy | cùng phiên Kaggle: 2 × T4, 4 vCPU Intel Xeon 2,0 GHz | như bên trái |
+| Clip | cùng 48 clip OV-MERD+ (seed 0); bỏ 1 clip warm-up | như bên trái |
+| Đầu vào | chỉ file mp4 và phụ đề | như bên trái |
+| Cách gọi | mỗi lần một clip; không dùng lại cache giữa các clip | như bên trái (prefix cache xóa trước mỗi lần gọi) |
+| Prompt | prompt trả lời ngắn chính thức của AffectGPT-RL | **cùng prompt** (prereg 5) |
+| Tiền xử lý | ffmpeg 16 kHz + OpenFace 2.2 (đúng lệnh MERTools) | đọc frame và audio trực tiếp từ mp4 |
+| Engine | code phát hành (transformers, fp16, chia 2 GPU) | vLLM 0.34, tensor parallel 2 |
+| CUDA graphs | không | không (eager) |
+| Trích nhãn | extractor chính thức, 1 mô tả | extractor chính thức, N mô tả |
+
+**Kết quả: tách theo khâu (giây/clip, trung bình 47–48 clip).**
+
+| Khâu | Chạy trên | AffectGPT-RL | Greedy | CONSTRUCT N = 8 | CONSTRUCT N = 16 |
+|---|---|---|---|---|---|
+| Tách audio (ffmpeg) | CPU | 0,14 | — | — | — |
+| Cắt mặt (OpenFace + đóng gói `.npy`) | CPU | **5,48** | — | — | — |
+| Đọc media | CPU | 0,09 | 0,56 | 0,56 | 0,56 |
+| Encoder + Q-Former | GPU | 0,26 | — | — | — |
+| Prefill (đọc toàn bộ đầu vào) | GPU | 0,18 | 3,56 | 3,56 | 3,56 |
+| Sinh câu trả lời (sau prefill) | GPU | 1,08 (1 câu, khoảng 12 token) | 1,76 (1 câu) | 2,91 (8 câu) | 3,68 (16 câu) |
+| Trích nhãn | GPU | 0,52 | 0,46 | 0,84 | 1,13 |
+| Ráp tập (CONSTRUCT) | CPU | — | — | 0,004 | 0,004 |
+| **Độ trễ đầu-cuối** | | **7,75** | **6,34** | **7,87** | **8,93** |
+| trong đó trên CPU | | 5,71 | 0,56 | 0,56 | 0,56 |
+| trong đó trên GPU | | 2,04 | 5,78 | 7,31 | 8,37 |
+| **GPU-giây** (2 GPU × thời gian GPU) | | **4,07** | 11,55 | 14,60 | 16,71 |
+| So với AffectGPT-RL: độ trễ / GPU-giây | | 1,00 / 1,00 | 0,82 / 2,84 | **1,02 / 3,59** | 1,15 / 4,11 |
+| *EW-F trên OV-MERD+ ở cùng prompt (tham khảo)* | | *67,96 (tái lập)* | *62,46* | *66,03* | *66,58* |
+
+Ghi chú:
+- Phân phối thời gian OpenFace: trung vị 4,10 giây, cao nhất 16,84 giây; tăng theo độ dài clip.
+- Kiểm tra độ trung thực: 47/47 clip có đúng số frame mặt như dữ liệu phát hành; độ lệch pixel trung vị 0,05; không clip nào phải dùng lại file phát hành.
+- CONSTRUCT ra 230 token cho 8 câu và 458 token cho 16 câu mỗi clip; gần 100% câu tự kết thúc.
+- Dòng "sinh câu trả lời" của CONSTRUCT là thời gian một lần gọi sinh trừ đi prefill. Dòng trích nhãn suy ra từ tổng độ trễ trừ đọc media và lần gọi sinh.
+- Bảng chi phí trong bài không cần dòng EW-F. Dòng này ở đây chỉ để thấy hai hệ được so ở cùng điều kiện.
 
 **Đọc kết quả.**
-- Với một video mới, CONSTRUCT N = 8 **nhanh ngang** AffectGPT-RL. Phần lớn thời gian của AffectGPT-RL nằm ở OpenFace trên CPU (trung vị 4,1 giây, tối đa 16,8 giây, tăng theo độ dài clip).
-- Về tài nguyên GPU, CONSTRUCT tốn khoảng **3,6 lần**.
-- Mỗi hệ chạy bằng engine phát hành của nó (transformers so với vLLM).
+- **Độ trễ:** với một video mới, CONSTRUCT N = 8 **nhanh ngang** AffectGPT-RL (7,87 so với 7,75 giây, chênh 2%). N = 16 chậm hơn 15%.
+- **Mỗi hệ tốn thời gian ở chỗ khác nhau:**
+  - Khoảng 74% thời gian của AffectGPT-RL nằm ở **CPU** (OpenFace).
+  - Khoảng 93% thời gian của CONSTRUCT nằm ở **GPU**, chủ yếu là prefill đọc frame thô (khoảng 1.600 token đầu vào, so với vài token đa phương thức của Q-Former) và sinh nhiều câu trả lời.
+- **Tài nguyên GPU:** CONSTRUCT tốn khoảng **3,6 lần** (N = 8) và **4,1 lần** (N = 16).
+- **Phần do CONSTRUCT gây ra so với Greedy trên cùng backbone:** +1,53 giây (×1,24) ở N = 8, +2,59 giây (×1,41) ở N = 16. Phần còn lại là chi phí của backbone.
+- **Những điểm còn khác giữa hai hệ:**
+  - Mỗi hệ chạy bằng engine phát hành của nó (transformers so với vLLM); khâu sinh của AffectGPT-RL có thể nhanh hơn nếu có engine tối ưu.
+  - OpenFace có thể nhanh hơn trên CPU mạnh hơn, hoặc chạy song song với GPU khi xử lý hàng loạt.
+  - Vì vậy kết luận đúng là "ngang nhau khi xử lý từng video trên máy này", không phải "CONSTRUCT rẻ hơn".
 
 **Ý nghĩa:** **đổi kết luận về chi phí.** Bỏ cách nói "CONSTRUCT chậm gấp 3,3 lần"; bảng chi phí báo cả độ trễ đầu-cuối lẫn GPU-giây.
 
