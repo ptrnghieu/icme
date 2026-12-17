@@ -540,7 +540,7 @@ C đánh trọng số theo số nhóm trung bình 5 bánh (làm tròn). Q3 ĐẠ
 | AUROC nhóm 0,84–0,91 (chỉ bánh 1) | AUROC nhóm duy nhất trên 5 bánh, 0,75–0,81 | 07 |
 | CONSTRUCT tốt nhất trong các decoder không nhãn | Cao nhất trong các decoder không nhãn; khi chỉnh tham số trên chính tập chấm, cao nhất 3/4 tập, thua luật ngưỡng trên MER2026-FG | 05, Bảng B |
 | CONSTRUCT − MBR không có ý nghĩa trên OV-MERD+ | Trung bình 3 lượt +0,84 (2/3 lượt CI loại 0) | 06a |
-| Độ dày tham chiếu giải thích sự đảo cấu hình | Độ dày là một nguyên nhân có kiểm soát, khoảng 1/4 dịch chuyển; phần còn lại do thành phần tham chiếu | 15 |
+| Độ dày tham chiếu giải thích sự đảo cấu hình | Độ dày là nguyên nhân chính (làm thưa giải thích khoảng 60% trên 7B, gần toàn bộ trên 3B và MiniCPM-o); thành phần tham chiếu là phụ | 15 |
 | (chưa có) | Đám đông không quan sát được độ dày giữa các benchmark | 18 |
 | (chưa có) | Lệch mục tiêu per-clip / corpus là nguồn mất điểm sửa được không cần nhãn (+1,03) | 19–20 |
 | (chưa có) | Khoảng trống ráp: ở tập dày là số lượng nhãn, ở tập thưa là xác định nhãn | 11 (phân rã) |
