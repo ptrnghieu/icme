@@ -1,6 +1,7 @@
 """Addendum 7 (ideas/F1_addendum7_checklist_2026-12-15.md), checklist items 01, 02, 04, 05: new label-free baselines on the cached
 answers, three backbones, four sets. Aggregate numbers only.
-  GROUP-TOPK / GROUP-MAJ (01): group-level voting, one representative word per wheel-1 group.
+  GROUP-TOPK / GROUP-MAJ (01): group-level voting over the five wheels; an emotion is a cluster of words with the same five-wheel
+                               signature (synonyms for the metric), represented by its most-named word.
   MARGINAL-EF (02): greedy CONSTRUCT search with the expected F computed under independent groups (exact Poisson-binomial DP).
   WORD-CONSTRUCT (04): greedy CONSTRUCT search with a lexical F utility (no wheel mapping).
   AGENT-MER-PUB / MULTIMER-PUB (05 i): published settings (Agent-MER k = 4 of N = 10 -> k = 7 of 16; MultiMER tau = 0.29).
@@ -82,8 +83,9 @@ def group_vote(S, ew, gw, mode):
             if ew.in_vocab(x):
                 cnt[x] += 1
     reps = {}
-    for x in sorted(cnt, key=lambda z: (-cnt[z], z)):  # most named word first -> representative of its wheel-1 group
-        key = min(gw(x)[0]) if gw(x)[0] else "_" + x
+    sig = lambda x: tuple(tuple(sorted(v)) for v in gw(x))  # noqa: E731  (five-wheel signature)
+    for x in sorted(cnt, key=lambda z: (-cnt[z], z)):  # most named word first -> representative of its five-wheel cluster
+        key = sig(x) if any(gw(x)) else ("_" + x,)
         reps.setdefault(key, x)
 
     def score(x):
@@ -94,7 +96,7 @@ def group_vote(S, ew, gw, mode):
     if mode == "maj":
         out = [x for x in R if score(x) >= 0.5]
     else:
-        k = int(np.median([len(set().union(*[gw(x)[0] for x in s])) or 1 for s in ne]))
+        k = int(np.median([len({sig(x) for x in s if ew.in_vocab(x) and any(gw(x))}) or 1 for s in ne]))  # emotions per answer
         out = R[:max(k, 1)]
     return out or R[:1]
 

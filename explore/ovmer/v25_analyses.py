@@ -1,14 +1,14 @@
 """Addendum 7 (ideas/F1_addendum7_checklist_2026-12-15.md): CPU analyses of the checklist on the cached answers. Aggregate only.
 Parts (--part):
-  rq1    items 07, 08: word vs group discrimination / calibration (all candidate words and unique wheel-1 groups, 10 bins with counts);
-         lexical and wheel-1 group coverage by N (20 random subsets); risk-coverage of crowd entropy (AURC vs random and oracle order).
+  rq1    items 07, 08: word vs group discrimination / calibration (units pooled over the five wheels: all candidate words and unique groups, 10 bins with counts);
+         lexical and group coverage by N (groups: mean over the five wheels) (20 random subsets); risk-coverage of crowd entropy (AURC vs random and oracle order).
   rq2    items 10, 11: empirical regret in R-hat units (exact search over subsets of at most 6 words of the pool = top-12 sample words
          + greedy words, enumerated by distinct 5-wheel signature) by N in {4, 8, 16} and by crowd-diversity quintile; human-reference
          oracle selection vs oracle construction (per-clip F against the reference, corpus EW-F of the per-clip oracle choices).
   trained items 12, 13: AffectGPT (SFT) and AffectGPT-RL answers on the 48 probe clips (and SFT on 532): single answer (mean of 16
          positions), MBR, CONSTRUCT, paired CI; diversity, identical signatures, coverage, novel sets, oracle headroom, realised gain.
-  rq3    items 14, 15, 17, 18: word / group cardinality of references and predictions; controlled group-level thinning of MER2025-FG
-         references (20 seeds) next to word-level thinning; full beta / tau / k sweeps and the transfer matrix; density signal in the
+  rq3    items 14, 15, 17, 18: word / group cardinality of references and predictions; controlled thinning of MER2025-FG references by
+         five-wheel emotion clusters (20 seeds) next to word-level thinning; full beta / tau / k sweeps and the transfer matrix; density signal in the
          crowd (Spearman within and across sets; leave-one-set-out linear prediction of reference group count).
   ext    items 19, 20: 2 x 2 (A per-clip + crowd, B corpus objective + crowd, C per-clip + density-adjusted crowd, D both).
 Usage: python -I v25_analyses.py --sp SCRATCHPAD --part rq1|rq2|trained|rq3|ext --backbone 7B|3B|MC --out report.md --json out.json
@@ -56,9 +56,30 @@ def diversity(S):
 
 
 def entropy1(S):
-    cnt = Counter(g for s in S for g in EW_.groups(s, "wheel1"))
-    v = np.array(list(cnt.values()), float)
-    return float(-(v / v.sum() * np.log(v / v.sum())).sum()) if len(v) else 0.0
+    """Crowd entropy: entropy of the group distribution of the answers on each wheel, averaged over the five wheels."""
+    hs = []
+    for w in WHEELS:
+        cnt = Counter(g for s in S for g in EW_.groups(s, w))
+        v = np.array(list(cnt.values()), float)
+        hs.append(float(-(v / v.sum() * np.log(v / v.sum())).sum()) if len(v) else 0.0)
+    return float(np.mean(hs))
+
+
+def ng5(Y):
+    """Number of groups of a label set, averaged over the five wheels."""
+    return float(np.mean([len(EW_.groups(Y, w)) for w in WHEELS]))
+
+
+def cov5(U, g):
+    """Share of the reference groups covered by the words U, averaged over the wheels on which the reference has a group (None if none)."""
+    v = [len(EW_.groups(list(U), w) & EW_.groups(g, w)) / len(EW_.groups(g, w)) for w in WHEELS if EW_.groups(g, w)]
+    return float(np.mean(v)) if v else None
+
+
+def sig_word(x):
+    """5-wheel signature of one word (its group on every wheel); words with the same signature are synonyms for the metric."""
+    t = tuple(frozenset(EW_.groups([x], w)) for w in WHEELS)
+    return t if any(t) else None
 
 
 def pool_of(S, greedy):
@@ -124,15 +145,21 @@ def part_rq1(a, data):
     for ds, (keys, X, Xs, GT) in data.items():
         y, sg, sw, yu, su = [], [], [], [], []
         for q, g in zip(keys, GT):
-            S = [s for s in Xs[q] if s]; g1 = EW_.groups(g, "wheel1")
-            if not S or not g1:
+            S = [s for s in Xs[q] if s]
+            if not S:
                 continue
-            s1 = [EW_.groups(s, "wheel1") for s in S]
-            for x in sorted({x for s in S for x in s if EW_.in_vocab(x)}):
-                gx = EW_.groups([x], "wheel1")
-                y.append(int(bool(gx & g1))); sw.append(np.mean([x in s for s in S])); sg.append(np.mean([bool(gx & h) for h in s1]))
-            for gg in sorted(set().union(*s1)):  # unique wheel-1 groups: each group counted once per clip
-                yu.append(int(gg in g1)); su.append(np.mean([gg in h for h in s1]))
+            for w in WHEELS:  # units are pooled over the five wheels; a wheel is skipped when the reference has no group on it
+                g1 = EW_.groups(g, w)
+                if not g1:
+                    continue
+                s1 = [EW_.groups(s, w) for s in S]
+                for x in sorted({x for s in S for x in s if EW_.in_vocab(x)}):
+                    gx = EW_.groups([x], w)
+                    if not gx:
+                        continue
+                    y.append(int(bool(gx & g1))); sw.append(np.mean([x in s for s in S])); sg.append(np.mean([bool(gx & h) for h in s1]))
+                for gg in sorted(set().union(*s1)):  # unique groups: each group counted once per clip and wheel
+                    yu.append(int(gg in g1)); su.append(np.mean([gg in h for h in s1]))
         y, sg, sw, yu, su = map(np.array, (y, sg, sw, yu, su))
 
         def rel(yy, ss):
@@ -149,11 +176,11 @@ def part_rq1(a, data):
                 cw, cg = [], []
                 for q, g in zip(keys, GT):
                     idx = rng.choice(16, N, replace=False); U = set(x for i in idx for x in Xs[q][i])
-                    gw_ = set(x.lower().strip() for x in g); g1 = EW_.groups(g, "wheel1")
+                    gw_ = set(x.lower().strip() for x in g); c5 = cov5(U, g)
                     if gw_:
                         cw.append(len(U & gw_) / len(gw_))
-                    if g1:
-                        cg.append(len(EW_.groups(list(U), "wheel1") & g1) / len(g1))
+                    if c5 is not None:
+                        cg.append(c5)
                 lw.append(np.mean(cw)); lg.append(np.mean(cg))
             cov[N] = (float(np.mean(lw)), float(np.mean(lg)))
         # risk-coverage of entropy
@@ -170,9 +197,9 @@ def part_rq1(a, data):
         out[ds] = res
         L += [f"## {ds}", f"- all candidate words (n {len(y)}): AUROC group {res['auroc_group']:.3f} / word {res['auroc_word']:.3f}; AUPRC "
               f"{res['auprc_group']:.3f} / {res['auprc_word']:.3f}; ECE {e_all:.3f}",
-              f"- unique wheel-1 groups (n {len(yu)}): AUROC {res['auroc_unique']:.3f}; ECE {e_u:.3f}",
+              f"- unique groups, five wheels pooled (n {len(yu)}): AUROC {res['auroc_unique']:.3f}; ECE {e_u:.3f}",
               "- reliability, unique groups (bin: n, mean freq, share correct): " + "; ".join(f"{b:.1f}: {c}, {m:.2f}, {o:.2f}" for b, c, m, o in r_u if c),
-              "- coverage by N (words / wheel-1 groups): " + ", ".join(f"N={k}: {100 * v[0]:.1f}% / {100 * v[1]:.1f}%" for k, v in cov.items()),
+              "- coverage by N (words / groups, mean over five wheels): " + ", ".join(f"N={k}: {100 * v[0]:.1f}% / {100 * v[1]:.1f}%" for k, v in cov.items()),
               f"- risk-coverage (risk = 1 - per-clip F of CONSTRUCT): AURC entropy order {a_ent:.3f}, random {a_rand:.3f}, oracle {a_or:.3f}; "
               f"Spearman(entropy, risk) {res['spearman_entropy_risk']:+.3f}", ""]
         print("\n".join(L[-7:]), flush=True)
@@ -258,9 +285,8 @@ def part_trained(a, data):
             sigs = [[sig5(s) for s in Xs[q] if s] for q in keys]
             ident = float(np.mean([len(set(s)) == 1 and len(s) == 16 for s in sigs]))
             nov = float(np.mean([all(sig5(c) != t for t in s) for c, s in zip(C, sigs)]))
-            ngrp = float(np.mean([len(EW_.groups([x for s in Xs[q] for x in s], "wheel1")) for q in keys]))
-            cov = float(np.mean([len(EW_.groups([x for s in Xs[q] for x in s], "wheel1") & EW_.groups(g, "wheel1")) / len(EW_.groups(g, "wheel1"))
-                                 for q, g in zip(keys, GT) if EW_.groups(g, "wheel1")]))
+            ngrp = float(np.mean([ng5([x for s in Xs[q] for x in s]) for q in keys]))
+            cov = float(np.mean([c for c in (cov5([x for s in Xs[q] for x in s], g) for q, g in zip(keys, GT)) if c is not None]))
             ew_osel = Fast.f(fast.pr([r["o_sel"] for r in R]), one); ew_ocon = Fast.f(fast.pr([r["o_con"] for r in R]), one)
             res = dict(n=n, single_mean=float(np.mean(single)), single_sd=float(np.std(single, ddof=1)), mbr=Fast.f(fast.pr(M), one),
                        construct=Fast.f(fast.pr(C), one), c_minus_m=dCM, c_minus_single0=dC0, identical=ident, novel=nov, groups=ngrp, coverage=cov,
@@ -268,7 +294,7 @@ def part_trained(a, data):
             out[name] = res
             L.append(f"- {name} ({n} clips): single answer {res['single_mean']:.2f} (SD {res['single_sd']:.2f}); MBR {res['mbr']:.2f}; CONSTRUCT "
                      f"{res['construct']:.2f}; CONSTRUCT - MBR {dCM[0]:+.2f} [{dCM[1]:+.2f}, {dCM[2]:+.2f}]; CONSTRUCT - answer 0 {dC0[0]:+.2f} "
-                     f"[{dC0[1]:+.2f}, {dC0[2]:+.2f}] | wheel-1 groups in crowd {ngrp:.2f}; identical signatures {100 * ident:.1f}%; coverage "
+                     f"[{dC0[1]:+.2f}, {dC0[2]:+.2f}] | groups in crowd (mean over five wheels) {ngrp:.2f}; identical signatures {100 * ident:.1f}%; coverage "
                      f"{100 * cov:.1f}%; novel {100 * nov:.1f}%; oracle selection / construction {ew_osel:.2f} / {ew_ocon:.2f} (headroom "
                      f"{ew_ocon - ew_osel:+.2f}); selection regret (R-hat) {res['sel_regret']:.4f}")
             print(L[-1], flush=True)
@@ -291,7 +317,8 @@ def part_rq3(a, data):
         def card(Ys):
             w = [len(y) for y in Ys]; g = [[len(EW_.groups(y, wh)) for wh in WHEELS] for y in Ys]
             return dict(words=float(np.mean(w)), groups_by_wheel=[float(x) for x in np.mean(g, 0)],
-                        hist_wheel1={str(k): float(np.mean([min(x[0], 6) == k for x in g])) for k in range(7)})
+                        groups_mean5=float(np.mean(g)),
+                        hist_5={str(k): float(np.mean([min(v, 6) == k for x in g for v in x])) for k in range(7)})
         ans = [s for q in keys for s in Xs[q] if s]
         cd = dict(reference=card(GT), answers=card(ans), construct=card(C), mbr=card(M))
         sw = lambda Ys: {b: v for b, v in zip(("ew", "p", "r"), EW_.corpus(GT, Ys))}  # noqa: E731
@@ -299,20 +326,20 @@ def part_rq3(a, data):
                      tau={str(t): dict(**sw(T[t]), words=float(np.mean([len(y) for y in T[t]]))) for t in TAUS},
                      k={str(k): dict(**sw(Kk[k]), words=float(np.mean([len(y) for y in Kk[k]]))) for k in range(1, 17)})
         # density signal (item 18), per clip
-        refg = [len(EW_.groups(g, "wheel1")) for g in GT]
-        feats = dict(groups_per_answer=[float(np.mean([len(EW_.groups(s, "wheel1")) for s in Xs[q] if s] or [0])) for q in keys],
-                     union_groups=[len(EW_.groups([x for s in Xs[q] for x in s], "wheel1")) for q in keys],
+        refg = [ng5(g) for g in GT]
+        feats = dict(groups_per_answer=[float(np.mean([ng5(s) for s in Xs[q] if s] or [0])) for q in keys],
+                     union_groups=[ng5([x for s in Xs[q] for x in s]) for q in keys],
                      entropy=[entropy1(Xs[q]) for q in keys], words_per_answer=[float(np.mean([len(s) for s in Xs[q] if s] or [0])) for q in keys])
         crowd[ds] = (refg, feats)
         sp_ = {f: spearman(v, refg) for f, v in feats.items()}
         out["sets"][ds] = dict(cardinality=cd, sweep=sweep, spearman_refgroups=sp_, set_mean_refgroups=float(np.mean(refg)),
                                set_mean_feats={f: float(np.mean(v)) for f, v in feats.items()})
-        L += [f"## {ds}", "- cardinality (words; wheel-1..5 groups): " + "; ".join(
-            f"{n}: {v['words']:.2f} words, groups " + "/".join(f"{x:.2f}" for x in v["groups_by_wheel"]) for n, v in cd.items()),
-              "- wheel-1 group-count histogram of references (0..6+): " + ", ".join(f"{100 * v:.0f}%" for v in cd["reference"]["hist_wheel1"].values()),
-              "- wheel-1 group-count histogram of CONSTRUCT (0..6+): " + ", ".join(f"{100 * v:.0f}%" for v in cd["construct"]["hist_wheel1"].values()),
+        L += [f"## {ds}", "- cardinality (words; groups on wheels 1..5 | mean): " + "; ".join(
+            f"{n}: {v['words']:.2f} words, groups " + "/".join(f"{x:.2f}" for x in v["groups_by_wheel"]) + f" | {v['groups_mean5']:.2f}" for n, v in cd.items()),
+              "- group-count histogram of references, clip x wheel pooled (0..6+): " + ", ".join(f"{100 * v:.0f}%" for v in cd["reference"]["hist_5"].values()),
+              "- group-count histogram of CONSTRUCT, clip x wheel pooled (0..6+): " + ", ".join(f"{100 * v:.0f}%" for v in cd["construct"]["hist_5"].values()),
               "- beta sweep (EW-F / P / R / words): " + "; ".join(f"{b}: {v['ew']:.2f}/{v['p']:.1f}/{v['r']:.1f}/{v['words']:.2f}" for b, v in sweep["beta"].items()),
-              "- density signal: Spearman(crowd stat, reference wheel-1 groups) " + ", ".join(f"{f} {v:+.3f}" for f, v in sp_.items()), ""]
+              "- density signal: Spearman(crowd stat, reference groups, mean over five wheels) " + ", ".join(f"{f} {v:+.3f}" for f, v in sp_.items()), ""]
         print("\n".join(L[-6:]), flush=True)
     # transfer matrix (item 17): parameter selected on row set, EW-F on column set minus label-free CONSTRUCT
     sel = {}
@@ -328,7 +355,7 @@ def part_rq3(a, data):
     for m in TM:
         L += [f"{m}: | selected on | " + " | ".join(data) + " |", "|---|" + "---|" * len(data)]
         L += [f"| {r} ({sel[r][m]}) | " + " | ".join(f"{TM[m][r][c]:+.2f}" for c in data) + " |" for r in data] + [""]
-    # density signal across sets (item 18): leave-one-set-out linear prediction of the per-clip reference wheel-1 group count
+    # density signal across sets (item 18): leave-one-set-out linear prediction of the per-clip reference group count (mean over five wheels)
     names = list(feats)
     Xall = {ds: np.column_stack([crowd[ds][1][f] for f in names] + [np.ones(len(crowd[ds][0]))]) for ds in data}
     yall = {ds: np.array(crowd[ds][0], float) for ds in data}
@@ -338,7 +365,7 @@ def part_rq3(a, data):
         w = np.linalg.lstsq(Xtr, ytr, rcond=None)[0]; pr = Xall[ds] @ w
         lo[ds] = dict(pred_mean=float(pr.mean()), true_mean=float(yall[ds].mean()), r2=float(1 - ((yall[ds] - pr) ** 2).sum() / ((yall[ds] - yall[ds].mean()) ** 2).sum()))
     out["loso"] = lo
-    L += ["## Density signal across sets (item 18): leave-one-set-out linear prediction of reference wheel-1 groups per clip", ""]
+    L += ["## Density signal across sets (item 18): leave-one-set-out linear prediction of reference groups per clip (mean over five wheels)", ""]
     L += [f"- {ds}: predicted mean {v['pred_mean']:.2f} vs true {v['true_mean']:.2f}; per-clip R^2 {v['r2']:+.3f}" for ds, v in lo.items()]
     L += ["- set-level means (reference groups; crowd groups per answer, union groups, entropy, words per answer): "
           + "; ".join(f"{ds}: {out['sets'][ds]['set_mean_refgroups']:.2f} | " + ", ".join(f"{v:.2f}" for v in out['sets'][ds]['set_mean_feats'].values()) for ds in data), ""]
@@ -355,19 +382,19 @@ def part_rq3(a, data):
                     else:
                         by = defaultdict(list)
                         for x in g:
-                            g1 = sorted(EW_.groups([x], "wheel1")); by[g1[0] if g1 else None].append(x)
-                        grp = sorted(x for x in by if x is not None)
-                        keep = set(rng.permutation(grp)[:k]) if len(grp) > k else set(grp)
-                        # words with no wheel-1 group stay (amendment 7-1: they still count on wheels 2-5; at k >= #groups the reference is unchanged)
+                            by[sig_word(x)].append(x)
+                        grp = sorted((x for x in by if x is not None), key=lambda t: tuple(tuple(sorted(v)) for v in t))
+                        keep = [grp[i] for i in rng.permutation(len(grp))[:k]] if len(grp) > k else grp
+                        # emotions = clusters of words with the same 5-wheel signature; unmapped words carry no group and stay
                         GTk.append([x for gg in keep for x in by[gg]] + by.get(None, []))
                 f = Fast(EW_, GTk); one = np.ones(len(GTk))
                 eb = {b: Fast.f(f.pr(p["B"][b]), one) for b in BETAS}; et = {t: Fast.f(f.pr(p["T"][t]), one) for t in TAUS}
                 bb = max(eb, key=eb.get); tt = max(et, key=et.get)
-                rows.append(dict(words=float(np.mean([len(x) for x in GTk])), groups=float(np.mean([len(EW_.groups(x, "wheel1")) for x in GTk])),
+                rows.append(dict(words=float(np.mean([len(x) for x in GTk])), groups=float(np.mean([ng5(x) for x in GTk])),
                                  beta=bb, tau=tt, gain_beta=eb[bb] - eb[1.0]))
             TH[f"{mode}_{k}"] = {m: float(np.mean([r[m] for r in rows])) for m in rows[0]}
     out["thinning"] = TH
-    L += ["## Controlled thinning of MER2025-FG references (item 15), 20 seeds: mean words / wheel-1 groups per reference, selected beta, "
+    L += ["## Controlled thinning of MER2025-FG references (item 15), 20 seeds: mean words / groups (mean over five wheels) per reference; emotions removed as clusters of words with the same five-wheel signature; selected beta, "
           "selected tau, gain of best beta over beta = 1", ""]
     L += [f"- {m}-level, at most {k}: {v['words']:.2f} words / {v['groups']:.2f} groups; beta {v['beta']:.2f}; tau {v['tau']:.2f}; gain {v['gain_beta']:+.2f}"
           for m in ("group", "word") for k in range(1, 7) for v in [TH[f"{m}_{k}"]]]
@@ -380,14 +407,15 @@ def part_ext(a, data):
     out, L = {"sets": {}}, [f"# Addendum 7, items 19 and 20 ({a.backbone}; v25_analyses.py ext; aggregate only)", "",
                             "A: CONSTRUCT (per-clip objective, crowd as is). B: corpus EW-F objective with the crowd as reference distribution, "
                             "coordinate ascent over each clip's candidate sets (CONSTRUCT-beta for every beta, MBR, the sampled answers), label-free and "
-                            "transductive. C: CONSTRUCT with samples weighted so that their wheel-1 group-count distribution matches the target references "
+                            "transductive. C: CONSTRUCT with samples weighted so that their group-count distribution (mean over the five wheels, rounded) matches the target references "
                             "(oracle, diagnostic). D: B with the weights of C.", ""]
     BSD = {}
     for ds, (keys, X, Xs, GT) in data.items():
         n = len(keys); fast = Fast(EW_, GT); one = np.ones(n)
-        m_ref = Counter(min(len(EW_.groups(g, "wheel1")), 6) for g in GT); m_ans = Counter(min(len(EW_.groups(s, "wheel1")), 6) for q in keys for s in Xs[q] if s)
+        cnt5 = lambda Y: min(int(round(ng5(Y))), 6)  # noqa: E731  (group count averaged over the five wheels, rounded)
+        m_ref = Counter(cnt5(g) for g in GT); m_ans = Counter(cnt5(s) for q in keys for s in Xs[q] if s)
         tot_r, tot_a = sum(m_ref.values()), sum(m_ans.values())
-        wfun = lambda s: (m_ref.get(min(len(EW_.groups(s, "wheel1")), 6), 0) / tot_r) / (m_ans[min(len(EW_.groups(s, "wheel1")), 6)] / tot_a) if s else 0.0  # noqa: E731
+        wfun = lambda s: (m_ref.get(cnt5(s), 0) / tot_r) / (m_ans[cnt5(s)] / tot_a) if s else 0.0  # noqa: E731
         A = [construct_cell(Xs[q], [], G_, EW_) for q in keys]
         Cw = []
         for q in keys:
