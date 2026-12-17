@@ -15,7 +15,9 @@ def main(a):
          f"{meta['dtype']}; {len(C)} clips after {meta['warmup']} warm-up)", "",
          "| stage | mean (s/clip) | median | p90 |", "|---|---|---|---|"]
     rows = {}
-    for k, lab in (("t_load", "load face/audio/frame (CPU)"), ("t_encode", "encoders + Q-Formers"), ("t_prefill", "prefill (1 new token)"),
+    raw = all("t_face" in r for r in C) and bool(C)
+    pre = (("t_audio", "audio from the mp4: ffmpeg 16 kHz mono (CPU)"), ("t_face", "faces from the mp4: OpenFace FeatureExtraction + npy (CPU)")) if raw else ()
+    for k, lab in pre + (("t_load", "load face/audio/frame (CPU)"), ("t_encode", "encoders + Q-Formers"), ("t_prefill", "prefill (1 new token)"),
                    ("t_generate", "generate (official call)")):
         v = np.array([r[k] for r in C]); rows[k] = float(v.mean())
         L.append(f"| {lab} | {v.mean():.2f} | {np.median(v):.2f} | {np.percentile(v, 90):.2f} |")
@@ -23,11 +25,15 @@ def main(a):
     L.append(f"| decode (generate - prefill) | {dec.mean():.2f} | {np.median(dec):.2f} | {np.percentile(dec, 90):.2f} |")
     if ext:
         L.append(f"| extraction, 1 description (Qwen2.5-7B, vLLM, 2 T4) | {np.mean(ext):.2f} | {np.median(ext):.2f} | {np.percentile(ext, 90):.2f} |")
-    lat = rows["t_load"] + rows["t_encode"] + rows["t_generate"] + (float(np.mean(ext)) if ext else 0.0)
+    lat = rows["t_load"] + rows["t_encode"] + rows["t_generate"] + (float(np.mean(ext)) if ext else 0.0) + (rows["t_audio"] + rows["t_face"] if raw else 0.0)
     L += ["", f"- output tokens per clip: mean {tok.mean():.0f}, median {np.median(tok):.0f}, max {tok.max()}",
-          f"- end-to-end latency per clip (load + encode + generate + extraction): {lat:.2f} s; GPU-seconds (x2, load on CPU excluded): "
+          f"- end-to-end latency per clip ({'ffmpeg + OpenFace + ' if raw else ''}load + encode + generate + extraction): {lat:.2f} s; GPU-seconds (x2, load on CPU excluded): "
           f"{2 * (rows['t_encode'] + rows['t_generate'] + (float(np.mean(ext)) if ext else 0.0)):.2f}",
-          "- not included: OpenFace face extraction, which the release pre-computes for every clip."]
+          ("- raw-video mode: the clip is preprocessed from its mp4 as the MER tools do (ffmpeg, OpenFace), timings included above; "
+           f"face fallback {sum(r['face_fallback'] for r in C)}, audio fallback {sum(r['audio_fallback'] for r in C)} of {len(C)} clips; "
+           f"face frames fresh / released (median) {np.median([r['n_face'] for r in C]):.0f} / {np.median([r['n_face_released'] for r in C]):.0f}; "
+           f"mean absolute pixel difference on common frames (median) {np.median([r['face_mad'] for r in C if r['face_mad'] is not None] or [float('nan')]):.2f}"
+           if raw else "- not included: OpenFace face extraction, which the release pre-computes for every clip.")]
     open(a.out, "w").write("\n".join(L) + "\n"); print("\n".join(L))
 
 

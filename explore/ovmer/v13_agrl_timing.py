@@ -9,11 +9,48 @@ Follows inference_hybird.py of zeroQiaoba/AffectGPT (AffectGPT-RL) for one check
 Per clip (after one warm-up clip): t_load (face npy, wav and the one video frame the official loop decodes; CPU), t_encode (audio,
 face and multimodal Q-Formers), t_prefill (answer_sample with max_new_tokens=1: prompt embedding + prefill + first token),
 t_generate (the official answer_sample call), output tokens. torch.cuda.synchronize() around every timed block.
+Raw-video mode (--openface BIN --raw_tmp DIR, 2026-12-17): before t_load, each clip is preprocessed from its mp4 exactly as the
+MER tools do (toolkit/utils/functions.py func_split_audio_from_video_16k: ffmpeg -ar 16000 -ac 1; feature_extraction/visual/
+extract_openface.py, 'videoOne': OpenFace FeatureExtraction -f <video> -out_dir <dir>, aligned faces packed into <name>.npy with
+cv2.imread, temporary folder deleted), timed as t_audio and t_face, and the model reads these fresh files instead of the released
+pre-extracted ones. Label-free checks per clip: face frames fresh / released, mean absolute pixel difference on common frames.
 Writes timings to --out (no text) and the responses to --texts ({key, samples: [response]}, for extraction timing / scoring).
 Usage: python v13_agrl_timing.py --repo AffectGPT-RL --ckpt ckpt.pth --names names.txt --models_dir models --out t.jsonl
        --texts texts.jsonl [--warmup 1] [--qa 3] [--hours 8]
 """
-import argparse, contextlib, io, json, os, sys, time
+import argparse, contextlib, glob, io, json, os, shutil, subprocess, sys, time
+
+
+def preprocess(video, name, tmp, of_bin):
+    """MER-tools preprocessing of one raw clip; returns (wav or None, face_npy or None, t_audio, t_face, n_faces)."""
+    import cv2
+    import numpy as np
+    wav = os.path.join(tmp, "audio", name + ".wav"); os.makedirs(os.path.dirname(wav), exist_ok=True)
+    t = time.time()
+    subprocess.run(["ffmpeg", "-loglevel", "quiet", "-y", "-i", video, "-ar", "16000", "-ac", "1", wav])
+    t_audio = time.time() - t
+    if not os.path.exists(wav) or os.path.getsize(wav) < 1000:  # no audio track: the caller falls back to the released wav
+        wav = None
+    t = time.time()
+    od = os.path.join(tmp, "openface_tmp", name)
+    subprocess.run([of_bin, "-f", video, "-out_dir", od], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    frames = []
+    for d in glob.glob(od + "/*_aligned"):
+        frames += [cv2.imread(os.path.join(d, f)) for f in sorted(os.listdir(d))]
+    npy = os.path.join(tmp, "openface_face", name, name + ".npy"); os.makedirs(os.path.dirname(npy), exist_ok=True)
+    np.save(npy, frames)
+    shutil.rmtree(od, ignore_errors=True)
+    t_face = time.time() - t
+    return wav, (npy if frames else None), t_audio, t_face, len(frames)
+
+
+def face_check(fresh, released):
+    """Frame counts and mean absolute pixel difference on the common frames (label-free check of the preprocessing)."""
+    import numpy as np
+    a = np.load(fresh) if fresh else np.zeros((0,)); b = np.load(released) if os.path.exists(released) else np.zeros((0,))
+    n = min(len(a), len(b))
+    mad = float(np.abs(a[:n].astype(np.int16) - b[:n].astype(np.int16)).mean()) if n and a[0].shape == b[0].shape else None
+    return int(len(b)), (round(mad, 2) if mad is not None else None)
 
 
 def main(a):
@@ -83,7 +120,7 @@ def main(a):
     names = [l.strip() for l in open(a.names) if l.strip()]
     done = {json.loads(l)["name"] for l in open(a.out) if json.loads(l).get("kind") == "clip"} if os.path.exists(a.out) else set()
     fo, ft = open(a.out, "a"), open(a.texts, "a")
-    fo.write(json.dumps(dict(kind="meta", ckpt=os.path.basename(a.ckpt), torch=torch.__version__, transformers=transformers.__version__,
+    fo.write(json.dumps(dict(kind="meta", raw_video=bool(a.openface), ckpt=os.path.basename(a.ckpt), torch=torch.__version__, transformers=transformers.__version__,
                              gpus=[] if cpu else [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())], dtype="float16",
                              clips=len(names), warmup=a.warmup)) + "\n")
     sync = (lambda: None) if cpu else torch.cuda.synchronize
@@ -96,8 +133,15 @@ def main(a):
             print("time budget reached", flush=True); break
         torch.manual_seed(i)
         s = {"name": name}
+        extra, face_p, audio_p = {}, ds._get_face_path(s), ds._get_audio_path(s)
+        if a.openface:  # raw-video mode: preprocess the mp4 now, timed; fall back to the released face file only if no face was found
+            wav, npy, t_aud, t_face, n_face = preprocess(ds._get_video_path(s), name, a.raw_tmp, a.openface)
+            n_rel, mad = face_check(npy, face_p)
+            extra = dict(t_audio=round(t_aud, 4), t_face=round(t_face, 4), n_face=n_face, n_face_released=n_rel, face_mad=mad,
+                         face_fallback=npy is None, audio_fallback=wav is None)
+            audio_p, face_p = (wav or audio_p), (npy or face_p)
         sync(); t = time.time()
-        sample = ds.read_frame_face_audio_text(ds._get_video_path(s), ds._get_face_path(s), ds._get_audio_path(s), ds._get_image_path(s))
+        sample = ds.read_frame_face_audio_text(ds._get_video_path(s), face_p, audio_p, ds._get_image_path(s))
         t_load = time.time() - t
         sync(); t = time.time()
         with torch.no_grad():
@@ -121,10 +165,10 @@ def main(a):
         n_tok = len(tok(resp, add_special_tokens=False).input_ids)
         warm = n_run < a.warmup; n_run += 1
         fo.write(json.dumps(dict(kind="warmup" if warm else "clip", name=name, t_load=round(t_load, 4), t_encode=round(t_enc, 4),
-                                 t_prefill=round(t_pre, 4), t_generate=round(t_gen, 4), out_tok=n_tok)) + "\n"); fo.flush()
+                                 t_prefill=round(t_pre, 4), t_generate=round(t_gen, 4), out_tok=n_tok, **extra)) + "\n"); fo.flush()
         ft.write(json.dumps(dict(key=f"OV-MERD+:{name}", ds="OV-MERD+", ok=True, greedy=None, samples=[resp]), ensure_ascii=False) + "\n"); ft.flush()
         if n_run <= a.qa:  # QA: read the first answers (notebook output stays private)
-            print(f"[QA {n_run}] {name} | load {t_load:.2f}s enc {t_enc:.2f}s prefill {t_pre:.2f}s gen {t_gen:.2f}s tok {n_tok} | {resp[:300]!r}", flush=True)
+            print(f"[QA {n_run}] {name} | {extra} | load {t_load:.2f}s enc {t_enc:.2f}s prefill {t_pre:.2f}s gen {t_gen:.2f}s tok {n_tok} | {resp[:300]!r}", flush=True)
         elif n_run % 25 == 0:
             print(f"{n_run} clips, {time.time() - t_start:.0f}s", flush=True)
     fo.write(json.dumps(dict(kind="done", sec=round(time.time() - t_start, 1))) + "\n"); fo.close(); ft.close()
@@ -135,5 +179,6 @@ if __name__ == "__main__":
     ap.add_argument("--repo"); ap.add_argument("--ckpt"); ap.add_argument("--names"); ap.add_argument("--out"); ap.add_argument("--texts")
     ap.add_argument("--warmup", type=int, default=1); ap.add_argument("--qa", type=int, default=3); ap.add_argument("--hours", type=float, default=8)
     ap.add_argument("--mem0", default="7GiB"); ap.add_argument("--mem1", default="14GiB")
+    ap.add_argument("--openface", default="", help="OpenFace FeatureExtraction binary: raw-video mode"); ap.add_argument("--raw_tmp", default="/tmp/agrl_raw")
     ap.add_argument("--device", default="cuda"); ap.add_argument("--max_new", type=int, default=1200, help="1200 = official; smaller only for tests")
     main(ap.parse_args())
