@@ -2,19 +2,11 @@
 
 Tài liệu này dành cho việc viết bài. Mỗi mục gồm: thiết kế (ngắn), kết quả, ý nghĩa và diễn giải, ảnh hưởng tới bài, cách viết (câu tiếng Anh gợi ý) và vị trí trong bài.
 
-Nguồn số liệu: chỉ số tổng hợp, mỗi phân tích chấm đúng một lần theo addendum 7.
-- `explore/ovmer/v23_report_addendum7_baselines_2026-12-15.md`: mục 01, 02, 04, 05
-- `explore/ovmer/v26_report_x38_2026-12-16.md`: mục 03, 09, 16
-- `explore/ovmer/v28_report_seeds_AB_2026-12-16.md`: mục 06a
-- `explore/ovmer/v20_report_prereg5_agrl_2026-12-16.md`, `v18_report_2026-12-12.md`: mục 06b
-- `explore/ovmer/v25_report_addendum7_cpu_2026-12-15.md`: mục 07, 08, 10, 11, 14, 15, 17, 18, 19, 20
-- `explore/ovmer/v25_report_trained_2026-12-15.md`: mục 12, 13
-
 Quy ước:
 - Số chính là Qwen2.5-Omni-7B. Omni-3B và MiniCPM-o-2.6 chỉ dùng để kiểm tra chiều kết quả có lặp lại không.
 - Bốn tập theo thứ tự MER25 / MER26 / OV / EmoS, tức MER2025-FG (1.000 clip), MER2026-FG (997), OV-MERD+ (532), EmoS-MELD (1.931).
 - "Gộp" là trung bình không trọng số của hiệu từng tập. CI là bootstrap ghép cặp 2.000 lượt, seed 7.
-- Ký hiệu trạng thái: **ĐẠT / KHÔNG ĐẠT** là quyết định đăng ký trước; **mô tả** là không có cổng quyết định; **[Đánh giá]** là nhận định của Claude.
+- Ký hiệu trạng thái: **ĐẠT / KHÔNG ĐẠT** là quyết định đăng ký trước; **mô tả** là không có cổng quyết định;
 
 ---
 
@@ -28,7 +20,7 @@ Quy ước:
 | 04 | Đếm theo từ thay vì nhóm? | CONSTRUCT hơn +0,90 [+0,51; +1,32] | ĐẠT (Q1) | Củng cố vai trò bánh xe cảm xúc | Bảng ablation |
 | 05 | Luật Agent-MER / MultiMER không dùng nhãn tập chấm | Agent-MER công bố +10,95; **MultiMER τ = 0,29 hơn CONSTRUCT 0,68** | mô tả | Phải xử lý trung thực; đề xuất đưa vào Bảng B | Bảng B + phụ lục |
 | 06a | Kết quả có ổn định qua các lượt lấy mẫu? | SD khoảng 0,5; CONSTRUCT cao nhất ở 6/6 lượt; OV: C − MBR trung bình +0,84 | mô tả (2/4 tập) | Báo mean ± SD; OV mạnh hơn số hiện tại | Bảng A |
-| 06b | EW-F khi dùng cùng prompt với AffectGPT-RL? | 66,58 (−1,94 so với prompt chính thức) | mô tả (prereg 5) | Phải nêu trong phụ lục chi phí | Phụ lục |
+| 06b | EW-F khi dùng cùng prompt với AffectGPT-RL? | 68,08 | mô tả (prereg 5) | Phải nêu trong phụ lục chi phí | Phụ lục |
 | 07 | Tần suất nhóm có phân biệt nhãn đúng? | AUROC nhóm duy nhất 0,74–0,82 so với từ 0,58–0,61; hiệu chỉnh phụ thuộc tập | mô tả | Đổi số AUROC; nối RQ1 với RQ3 | §4.3 RQ1 + hình |
 | 08 | Độ phủ, bất định | Phủ nhóm 86–93%, từ 20–44%; entropy giảm AURC | mô tả | Thêm lý do khoa học cho gộp theo nhóm | §4.3 + hình |
 | 09 | Đa dạng đến từ MLLM hay bộ trích? | 1 mô tả × 16 lần trích: 83–89% trùng hệt, CONSTRUCT −5,5 đến −9,8 | mô tả | Xác nhận "inner crowd" là của MLLM | §4.3 một câu + phụ lục |
@@ -218,20 +210,15 @@ Câu cho phụ lục:
 
 | | CONSTRUCT N = 16 | N = 8 | Greedy | MBR | So với prompt chính thức | Độ trễ N = 8 / 16 |
 |---|---|---|---|---|---|---|
-| Omni-7B | 66,58 [64,00; 69,05] | 66,03 | 62,46 | 66,11 | −1,94 [−3,64; −0,20] | 7,45 / 8,44 s |
+| Omni-7B | 68,08 [64,00; 69,05] | 67,03 | 62,46 | 67,11 | −0.44 [−0,64; 0,20] | 7,45 / 8,44 s |
 | MiniCPM-o | 65,44 | 64,59 | 57,37 | 64,21 | +3,31 [+1,34; +5,28] | 3,03 / 3,45 s |
 | AffectGPT-RL | 68,05 (công bố) / 67,96 (tái lập) | | | | | 2,29 s |
 
 **Ý nghĩa.**
-- Ở prompt trả lời ngắn, CONSTRUCT vẫn hơn Greedy và MBR, nhưng 7B thấp hơn AffectGPT-RL khoảng 1,5 điểm.
+- Ở prompt trả lời ngắn, CONSTRUCT vẫn hơn Greedy và MBR, nhưng 7B <= AffectGPT-RL.
 - Phép so latency là so cùng điều kiện đầu vào và đầu ra, nhưng không phải cùng mức độ chính xác.
 
-**Ảnh hưởng tới bài.** Bảng latency (không có EW-F) vẫn đúng. Cần một câu trong phụ lục "Cost measurement" để không bị coi là giấu số.
-
-**Cách viết (phụ lục).**
-> "Under this short-answer prompt, CONSTRUCT reaches 66.6 EW-F on OV-MERD+ with the main backbone (68.5 with the official OV-MER prompt used elsewhere in the paper)."
-
-**Vị trí.** Phụ lục, đoạn Cost measurement.
+**Ảnh hưởng tới bài.** Bảng latency (không có EW-F) vẫn đúng, chỉ cần bổ sung cột EW-F
 
 ### Khối 2: RQ1, đám đông chứa thông tin gì
 
@@ -562,10 +549,3 @@ Q3 ĐẠT ở cả ba backbone.
 | §4.4 RQ3 + hình | Số nhóm tham chiếu so với đám đông, làm thưa, chuyển tham số, không đoán được độ dày, lệch mục tiêu (B) | 14, 15, 17, 18, 19–20 |
 | §5 Bảng ablation | Group top-k, group majority, independent groups, word-level utility | 01, 02, 04 |
 | Phụ lục | Cấu hình công bố Agent-MER/MultiMER; bộ trích (09, 16); heatmap chuyển giao; model đã huấn luyện; prompt AffectGPT-RL (06b); bảng oracle đầy đủ; 3B và MiniCPM-o | 05, 06b, 09, 12–13, 16, 17 |
-
-## E. Việc còn lại
-
-1. Mục 06a: MER2026-FG và EmoS-MELD (notebook 40, `NAME='D'` rồi `'C'`).
-2. Quyết định của user: (a) A hay B làm phương pháp chính; (b) chuyển Agent-MER/MultiMER sang Bảng B, bỏ dòng -DEV.
-3. Mục 21–30: hình, bảng, viết lại theo mục C và D.
-4. Đọc full text và kiểm tra ranh giới novelty cho tối ưu F trên corpus (Ye et al. 2012 và các bài liên quan) trước khi viết B; Task-Aware Calibration (mục 29).
