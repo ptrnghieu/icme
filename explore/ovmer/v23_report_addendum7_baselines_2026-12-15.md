@@ -1,4 +1,4 @@
-<!-- v23_baselines.py (addendum 7, items 01/02/04/05), scored once; aggregate only -->
+<!-- five-wheel statistics (2026-12-17): every count of groups, unit of discrimination/calibration, coverage, crowd entropy, density and thinning uses the five wheels (mean over wheels or pooled clip x wheel); aggregate only -->
 # Addendum 7, items 01/02/04/05 (7B; v23_baselines.py; aggregate only)
 
 Agent-MER published k = 4 of N = 10 -> k = 7 of 16; MultiMER published tau = 0.29; selected on MER2025-FG: k = 2, tau = 0.1.
@@ -9,8 +9,8 @@ Agent-MER published k = 4 of N = 10 -> k = 7 of 16; MultiMER published tau = 0.2
 |---|---|---|---|
 | CONSTRUCT | 64.67 | 2.36 |  |
 | MBR | 63.03 | 2.69 | +1.64 [+0.98, +2.27] |
-| GROUP-TOPK | 45.52 | 1.32 | +19.15 [+17.62, +20.67] |
-| GROUP-MAJ | 56.67 | 2.78 | +8.00 [+6.91, +9.11] |
+| GROUP-TOPK | 51.67 | 1.91 | +13.00 [+11.80, +14.29] |
+| GROUP-MAJ | 60.48 | 3.98 | +4.19 [+3.14, +5.31] |
 | MARGINAL-EF | 64.70 | 2.36 | -0.03 [-0.42, +0.39] |
 | WORD-CONSTRUCT | 62.67 | 3.32 | +2.00 [+1.28, +2.73] |
 | AGENT-MER-PUB | 48.89 | 1.40 | +15.78 [+14.42, +17.15] |
@@ -25,8 +25,8 @@ Agent-MER published k = 4 of N = 10 -> k = 7 of 16; MultiMER published tau = 0.2
 |---|---|---|---|
 | CONSTRUCT | 72.13 | 2.08 |  |
 | MBR | 70.98 | 2.55 | +1.15 [+0.59, +1.71] |
-| GROUP-TOPK | 56.83 | 1.24 | +15.30 [+13.68, +17.11] |
-| GROUP-MAJ | 64.75 | 2.54 | +7.38 [+6.18, +8.67] |
+| GROUP-TOPK | 62.48 | 1.75 | +9.65 [+8.35, +10.99] |
+| GROUP-MAJ | 66.34 | 3.41 | +5.79 [+4.54, +6.99] |
 | MARGINAL-EF | 72.35 | 2.03 | -0.22 [-0.68, +0.25] |
 | WORD-CONSTRUCT | 72.06 | 3.02 | +0.08 [-0.84, +0.98] |
 | AGENT-MER-PUB | 60.33 | 1.56 | +11.80 [+10.22, +13.40] |
@@ -41,8 +41,8 @@ Agent-MER published k = 4 of N = 10 -> k = 7 of 16; MultiMER published tau = 0.2
 |---|---|---|---|
 | CONSTRUCT | 68.52 | 2.25 |  |
 | MBR | 68.21 | 2.54 | +0.30 [-0.36, +1.08] |
-| GROUP-TOPK | 56.12 | 1.41 | +12.40 [+10.33, +14.44] |
-| GROUP-MAJ | 63.54 | 2.64 | +4.98 [+3.67, +6.50] |
+| GROUP-TOPK | 60.98 | 1.90 | +7.53 [+5.94, +9.14] |
+| GROUP-MAJ | 64.98 | 4.25 | +3.53 [+2.24, +4.84] |
 | MARGINAL-EF | 68.58 | 2.21 | -0.07 [-0.51, +0.39] |
 | WORD-CONSTRUCT | 68.01 | 2.99 | +0.50 [-0.45, +1.52] |
 | AGENT-MER-PUB | 59.01 | 1.51 | +9.50 [+7.56, +11.62] |
@@ -57,8 +57,8 @@ Agent-MER published k = 4 of N = 10 -> k = 7 of 16; MultiMER published tau = 0.2
 |---|---|---|---|
 | CONSTRUCT | 59.99 | 2.54 |  |
 | MBR | 59.07 | 2.73 | +0.91 [+0.48, +1.36] |
-| GROUP-TOPK | 50.84 | 1.56 | +9.14 [+7.95, +10.38] |
-| GROUP-MAJ | 55.12 | 2.85 | +4.87 [+4.04, +5.71] |
+| GROUP-TOPK | 54.92 | 2.09 | +5.06 [+4.09, +6.04] |
+| GROUP-MAJ | 55.03 | 5.14 | +4.96 [+4.21, +5.76] |
 | MARGINAL-EF | 59.87 | 2.54 | +0.12 [-0.14, +0.36] |
 | WORD-CONSTRUCT | 58.96 | 3.29 | +1.02 [+0.47, +1.59] |
 | AGENT-MER-PUB | 53.27 | 1.47 | +6.72 [+5.65, +7.81] |
@@ -72,8 +72,8 @@ Agent-MER published k = 4 of N = 10 -> k = 7 of 16; MultiMER published tau = 0.2
 | row | CONSTRUCT minus row [95% CI] | Q1 (lower bound > 0) |
 |---|---|---|
 | MBR | +1.00 [+0.71, +1.31] | descriptive |
-| GROUP-TOPK | +14.00 [+13.20, +14.82] | HOLDS |
-| GROUP-MAJ | +6.31 [+5.74, +6.92] | HOLDS |
+| GROUP-TOPK | +8.81 [+8.18, +9.50] | HOLDS |
+| GROUP-MAJ | +4.62 [+4.06, +5.18] | HOLDS |
 | MARGINAL-EF | -0.05 [-0.25, +0.16] | NOT MET |
 | WORD-CONSTRUCT | +0.90 [+0.51, +1.32] | HOLDS |
 | AGENT-MER-PUB | +10.95 [+10.19, +11.72] | descriptive |
@@ -91,8 +91,8 @@ Agent-MER published k = 4 of N = 10 -> k = 7 of 16; MultiMER published tau = 0.2
 |---|---|---|---|
 | CONSTRUCT | 65.25 | 2.49 |  |
 | MBR | 63.36 | 2.71 | +1.89 [+1.25, +2.54] |
-| GROUP-TOPK | 43.21 | 1.31 | +22.05 [+20.49, +23.62] |
-| GROUP-MAJ | 55.11 | 2.81 | +10.15 [+8.90, +11.44] |
+| GROUP-TOPK | 51.00 | 1.95 | +14.25 [+13.04, +15.47] |
+| GROUP-MAJ | 58.70 | 4.17 | +6.55 [+5.35, +7.86] |
 | MARGINAL-EF | 65.51 | 2.50 | -0.26 [-0.69, +0.17] |
 | WORD-CONSTRUCT | 62.09 | 3.34 | +3.16 [+2.36, +4.08] |
 | AGENT-MER-PUB | 48.32 | 1.35 | +16.93 [+15.49, +18.36] |
@@ -107,8 +107,8 @@ Agent-MER published k = 4 of N = 10 -> k = 7 of 16; MultiMER published tau = 0.2
 |---|---|---|---|
 | CONSTRUCT | 72.37 | 2.26 |  |
 | MBR | 70.54 | 2.58 | +1.82 [+1.10, +2.55] |
-| GROUP-TOPK | 52.81 | 1.22 | +19.56 [+17.89, +21.40] |
-| GROUP-MAJ | 64.47 | 2.74 | +7.90 [+6.64, +9.19] |
+| GROUP-TOPK | 61.54 | 1.81 | +10.83 [+9.50, +12.18] |
+| GROUP-MAJ | 66.34 | 3.72 | +6.03 [+4.77, +7.30] |
 | MARGINAL-EF | 72.42 | 2.17 | -0.05 [-0.40, +0.28] |
 | WORD-CONSTRUCT | 71.49 | 3.12 | +0.88 [-0.08, +1.80] |
 | AGENT-MER-PUB | 59.71 | 1.52 | +12.65 [+11.09, +14.19] |
@@ -123,8 +123,8 @@ Agent-MER published k = 4 of N = 10 -> k = 7 of 16; MultiMER published tau = 0.2
 |---|---|---|---|
 | CONSTRUCT | 67.65 | 2.30 |  |
 | MBR | 66.57 | 2.63 | +1.08 [+0.31, +1.87] |
-| GROUP-TOPK | 54.83 | 1.40 | +12.83 [+10.91, +14.88] |
-| GROUP-MAJ | 61.54 | 2.77 | +6.11 [+4.68, +7.57] |
+| GROUP-TOPK | 58.79 | 1.92 | +8.86 [+7.18, +10.62] |
+| GROUP-MAJ | 62.62 | 4.42 | +5.03 [+3.68, +6.43] |
 | MARGINAL-EF | 67.77 | 2.29 | -0.12 [-0.65, +0.32] |
 | WORD-CONSTRUCT | 66.08 | 3.09 | +1.57 [+0.51, +2.58] |
 | AGENT-MER-PUB | 58.69 | 1.48 | +8.96 [+7.11, +10.84] |
@@ -139,8 +139,8 @@ Agent-MER published k = 4 of N = 10 -> k = 7 of 16; MultiMER published tau = 0.2
 |---|---|---|---|
 | CONSTRUCT | 59.50 | 2.60 |  |
 | MBR | 58.52 | 2.79 | +0.98 [+0.52, +1.45] |
-| GROUP-TOPK | 50.84 | 1.60 | +8.66 [+7.50, +9.84] |
-| GROUP-MAJ | 54.86 | 2.82 | +4.64 [+3.79, +5.49] |
+| GROUP-TOPK | 54.87 | 2.09 | +4.63 [+3.67, +5.60] |
+| GROUP-MAJ | 53.92 | 5.12 | +5.58 [+4.76, +6.43] |
 | MARGINAL-EF | 59.62 | 2.61 | -0.12 [-0.40, +0.16] |
 | WORD-CONSTRUCT | 58.35 | 3.24 | +1.14 [+0.61, +1.69] |
 | AGENT-MER-PUB | 53.41 | 1.54 | +6.08 [+5.07, +7.12] |
@@ -154,8 +154,8 @@ Agent-MER published k = 4 of N = 10 -> k = 7 of 16; MultiMER published tau = 0.2
 | row | CONSTRUCT minus row [95% CI] | Q1 (lower bound > 0) |
 |---|---|---|
 | MBR | +1.44 [+1.10, +1.77] | descriptive |
-| GROUP-TOPK | +15.77 [+14.98, +16.61] | HOLDS |
-| GROUP-MAJ | +7.20 [+6.61, +7.82] | HOLDS |
+| GROUP-TOPK | +9.64 [+8.98, +10.33] | HOLDS |
+| GROUP-MAJ | +5.80 [+5.20, +6.41] | HOLDS |
 | MARGINAL-EF | -0.14 [-0.33, +0.05] | NOT MET |
 | WORD-CONSTRUCT | +1.69 [+1.27, +2.10] | HOLDS |
 | AGENT-MER-PUB | +11.16 [+10.42, +11.89] | descriptive |
@@ -173,9 +173,9 @@ Agent-MER published k = 4 of N = 10 -> k = 7 of 16; MultiMER published tau = 0.2
 |---|---|---|---|
 | CONSTRUCT | 62.68 | 2.79 |  |
 | MBR | 60.75 | 3.15 | +1.93 [+1.31, +2.57] |
-| GROUP-TOPK | 34.76 | 1.21 | +27.92 [+26.20, +29.57] |
-| GROUP-MAJ | 52.70 | 3.75 | +9.98 [+8.71, +11.26] |
-| MARGINAL-EF | 63.21 | 2.76 | -0.53 [-1.03, -0.05] |
+| GROUP-TOPK | 46.57 | 2.14 | +16.11 [+14.68, +17.48] |
+| GROUP-MAJ | 56.01 | 4.41 | +6.67 [+5.46, +7.90] |
+| MARGINAL-EF | 63.21 | 2.77 | -0.53 [-1.03, -0.05] |
 | WORD-CONSTRUCT | 58.43 | 3.92 | +4.25 [+3.26, +5.26] |
 | AGENT-MER-PUB | 39.11 | 1.28 | +23.57 [+21.84, +25.23] |
 | MULTIMER-PUB | 63.46 | 4.02 | -0.78 [-1.69, +0.14] |
@@ -189,8 +189,8 @@ Agent-MER published k = 4 of N = 10 -> k = 7 of 16; MultiMER published tau = 0.2
 |---|---|---|---|
 | CONSTRUCT | 69.81 | 2.62 |  |
 | MBR | 67.46 | 3.04 | +2.35 [+1.65, +3.08] |
-| GROUP-TOPK | 42.73 | 1.17 | +27.08 [+25.17, +29.06] |
-| GROUP-MAJ | 60.31 | 3.70 | +9.50 [+8.19, +10.84] |
+| GROUP-TOPK | 55.13 | 2.09 | +14.68 [+13.16, +16.26] |
+| GROUP-MAJ | 61.96 | 3.99 | +7.85 [+6.58, +9.16] |
 | MARGINAL-EF | 70.17 | 2.56 | -0.36 [-0.81, +0.08] |
 | WORD-CONSTRUCT | 64.41 | 3.77 | +5.40 [+4.34, +6.49] |
 | AGENT-MER-PUB | 48.86 | 1.43 | +20.95 [+19.11, +22.88] |
@@ -205,8 +205,8 @@ Agent-MER published k = 4 of N = 10 -> k = 7 of 16; MultiMER published tau = 0.2
 |---|---|---|---|
 | CONSTRUCT | 62.13 | 2.64 |  |
 | MBR | 60.35 | 3.05 | +1.78 [+1.13, +2.45] |
-| GROUP-TOPK | 38.91 | 1.29 | +23.23 [+20.92, +25.60] |
-| GROUP-MAJ | 54.26 | 3.66 | +7.87 [+6.33, +9.40] |
+| GROUP-TOPK | 48.63 | 2.14 | +13.51 [+11.75, +15.31] |
+| GROUP-MAJ | 56.70 | 4.86 | +5.43 [+3.97, +6.89] |
 | MARGINAL-EF | 62.21 | 2.59 | -0.07 [-0.57, +0.36] |
 | WORD-CONSTRUCT | 58.72 | 3.88 | +3.41 [+2.15, +4.66] |
 | AGENT-MER-PUB | 43.36 | 1.34 | +18.77 [+16.49, +21.03] |
@@ -221,9 +221,9 @@ Agent-MER published k = 4 of N = 10 -> k = 7 of 16; MultiMER published tau = 0.2
 |---|---|---|---|
 | CONSTRUCT | 48.54 | 3.09 |  |
 | MBR | 47.63 | 3.35 | +0.91 [+0.37, +1.42] |
-| GROUP-TOPK | 29.01 | 1.33 | +19.53 [+18.37, +20.71] |
-| GROUP-MAJ | 42.99 | 4.21 | +5.55 [+4.65, +6.38] |
-| MARGINAL-EF | 48.69 | 3.08 | -0.15 [-0.43, +0.11] |
+| GROUP-TOPK | 40.17 | 2.36 | +8.37 [+7.38, +9.32] |
+| GROUP-MAJ | 45.82 | 6.41 | +2.72 [+1.88, +3.50] |
+| MARGINAL-EF | 48.69 | 3.07 | -0.15 [-0.43, +0.11] |
 | WORD-CONSTRUCT | 45.82 | 4.09 | +2.72 [+2.07, +3.39] |
 | AGENT-MER-PUB | 32.11 | 1.23 | +16.43 [+15.23, +17.67] |
 | MULTIMER-PUB | 45.59 | 4.52 | +2.95 [+2.29, +3.64] |
@@ -236,12 +236,11 @@ Agent-MER published k = 4 of N = 10 -> k = 7 of 16; MultiMER published tau = 0.2
 | row | CONSTRUCT minus row [95% CI] | Q1 (lower bound > 0) |
 |---|---|---|
 | MBR | +1.74 [+1.41, +2.07] | descriptive |
-| GROUP-TOPK | +24.44 [+23.54, +25.36] | HOLDS |
-| GROUP-MAJ | +8.23 [+7.57, +8.85] | HOLDS |
+| GROUP-TOPK | +13.16 [+12.40, +13.88] | HOLDS |
+| GROUP-MAJ | +5.67 [+5.02, +6.28] | HOLDS |
 | MARGINAL-EF | -0.28 [-0.50, -0.07] | NOT MET |
 | WORD-CONSTRUCT | +3.95 [+3.42, +4.45] | HOLDS |
 | AGENT-MER-PUB | +19.93 [+19.00, +20.84] | descriptive |
 | MULTIMER-PUB | +0.49 [-0.05, +0.99] | descriptive |
 | AGENT-MER-DEV | +1.12 [+0.53, +1.68] | descriptive |
 | MULTIMER-DEV | +0.84 [+0.24, +1.42] | descriptive |
-

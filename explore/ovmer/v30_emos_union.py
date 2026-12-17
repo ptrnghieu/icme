@@ -1,5 +1,5 @@
 """Post-hoc, descriptive (2026-12-17, not pre-registered). Usage: python -I v30_emos_union.py SCRATCHPAD 7B|3B.
-EmoS-MELD EmoS-MELD references built as the UNION of the three annotators (share >= 1/3) instead of the
+EmoS-MELD references built as the UNION of the three annotators (share >= 1/3) instead of the
 majority (share >= 1/2), same 1,931 clips and answers. Aggregate numbers only."""
 import sys, os, json
 sys.path.insert(0, "/home/user/icme/explore/ovmer")
@@ -39,15 +39,15 @@ for name, GT in (("majority (>= 2 of 3, used in the paper)", GTmaj), ("union (>=
     pc, pm = f.pr(C), f.pr(M); d_ = [Fast.f(pc, w) - Fast.f(pm, w) for w in BW]
     eb = {b: ev(B[b]) for b in BETAS}; et = {t: ev(T[t]) for t in TAUS}; ek = {k: ev(K[k]) for k in K}
     bs, ts, ks = max(eb, key=eb.get), max(et, key=et.get), max(ek, key=ek.get)
-    r = dict(n=n, words=float(np.mean([len(g) for g in GT])), groups1=float(np.mean([len(ew.groups(g, "wheel1")) for g in GT])),
-             one_group=float(np.mean([len(ew.groups(g, "wheel1")) == 1 for g in GT])),
+    r = dict(n=n, words=float(np.mean([len(g) for g in GT])), groups5=float(np.mean([[len(ew.groups(g, w)) for w in WHEELS] for g in GT])),
+             one_group=float(np.mean([len(ew.groups(g, w)) == 1 for g in GT for w in WHEELS])),
              construct=ev(C), mbr=ev(M), greedy=ev(GR), c_minus_mbr=(ev(C) - ev(M), *np.percentile(d_, [2.5, 97.5])),
              beta_best=bs, beta_best_ewf=eb[bs], tau_best=ts, tau_best_ewf=et[ts], k_best=ks, k_best_ewf=ek[ks],
              transfer_beta225=eb[2.25] - ev(C), transfer_tau010=et[0.1] - ev(C), transfer_k2=ek[2] - ev(C),
              beta_curve={b: round(eb[b], 2) for b in BETAS})
     out[name] = r
     print(f"\n## {BB}, EmoS-MELD, reference = {name}")
-    print(f"- {n} clips; {r['words']:.2f} words, {r['groups1']:.2f} wheel-1 groups per reference; one group {100*r['one_group']:.0f}%")
+    print(f"- {n} clips; {r['words']:.2f} words, {r['groups5']:.2f} groups per reference (mean over five wheels); one group on {100*r['one_group']:.0f}% of clip x wheel")
     print(f"- EW-F: CONSTRUCT {r['construct']:.2f}, MBR {r['mbr']:.2f}, Greedy {r['greedy']:.2f}; CONSTRUCT - MBR {r['c_minus_mbr'][0]:+.2f} [{r['c_minus_mbr'][1]:+.2f}, {r['c_minus_mbr'][2]:+.2f}]")
     print(f"- best beta {bs} -> {eb[bs]:.2f} ({eb[bs]-ev(C):+.2f} vs beta 1); best tau {ts} -> {et[ts]:.2f}; best k {ks} -> {ek[ks]:.2f}")
     print(f"- settings selected on MER2025-FG (beta 2.25 / tau 0.10 / k 2), minus CONSTRUCT: {r['transfer_beta225']:+.2f} / {r['transfer_tau010']:+.2f} / {r['transfer_k2']:+.2f}")
