@@ -2,17 +2,17 @@
   03 LLM generative fusion vs CONSTRUCT (and MBR): EW-F, paired CI, pooled Q2; words; share of fused words outside the 16 answers;
      share outside the wheel vocabulary; prompts too long; extra latency (notebook 38 timing, batch 1).
   09 source of crowd diversity: (a) current pipeline = 16 descriptions x 1 stochastic extraction; (b) 16 descriptions x greedy
-     extraction; (c) the greedy description x 16 stochastic extractions. Diversity (distinct wheel-1 groups, identical signatures,
+     extraction; (c) the greedy description x 16 stochastic extractions. Diversity (distinct groups averaged over the five wheels, identical signatures,
      novel sets, mean pairwise distance) and MBR / CONSTRUCT EW-F per configuration.
   16 extractor cardinality: official prompt with the four-label limit (current), without the limit, with an eight-label limit on the
-     same descriptions: words and wheel-1 groups per answer, wheel-1 coverage, MBR / CONSTRUCT EW-F, best beta (diagnostic, labels).
+     same descriptions: words and groups per answer (mean over five wheels), group coverage (mean over five wheels), MBR / CONSTRUCT EW-F, best beta (diagnostic, labels).
 Usage: python -I v26_x38.py --sp SCRATCHPAD --x38 DIR --out report.md --json out.json
 """
 import argparse, json, os, sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ew_metric import EW  # noqa: E402
+from ew_metric import EW, WHEELS  # noqa: E402
 from p13_mbr import parse  # noqa: E402
 from p16_density import Fast, construct_beta  # noqa: E402
 from t3_score import Groups, construct_cell  # noqa: E402
@@ -21,6 +21,17 @@ from v16_tables import SETS, BETAS  # noqa: E402
 from v23_baselines import load_any  # noqa: E402
 
 TAG = {"MER2025-FG": "A", "OV-MERD+": "B", "EmoS-MELD": "C", "MER2026-FG": "D"}
+
+
+def ng5(ew, Y):
+    """Number of groups of a label set, averaged over the five wheels."""
+    return float(np.mean([len(ew.groups(Y, w)) for w in WHEELS]))
+
+
+def cov5(ew, U, g):
+    """Share of the reference groups covered by the words U, averaged over the wheels on which the reference has a group."""
+    v = [len(ew.groups(list(U), w) & ew.groups(g, w)) / len(ew.groups(g, w)) for w in WHEELS if ew.groups(g, w)]
+    return float(np.mean(v)) if v else None
 
 
 def rows(path):
@@ -69,12 +80,11 @@ def main(a):
                 div.append(float(np.mean(d)) if d else 0.0)
             ans = [x for k in keys for x in S[k] if x]
             r = dict(construct=Fast.f(PRC[name], one), mbr=Fast.f(fast.pr(M), one),
-                     words_answer=float(np.mean([len(x) for x in ans])), groups_answer=float(np.mean([len(ew.groups(x, "wheel1")) for x in ans])),
-                     union_groups=float(np.mean([len(ew.groups([w for x in S[k] for w in x], "wheel1")) for k in keys])),
+                     words_answer=float(np.mean([len(x) for x in ans])), groups_answer=float(np.mean([ng5(ew, x) for x in ans])),
+                     union_groups=float(np.mean([ng5(ew, [w for x in S[k] for w in x]) for k in keys])),
                      identical=float(np.mean([len(set(ss)) == 1 and len(ss) == 16 for ss in sigs])),
                      novel=float(np.mean([all(sig(c) != q for q in ss) for c, ss in zip(C, sigs)])), diversity=float(np.mean(div)),
-                     coverage=float(np.mean([len(ew.groups([w for x in S[k] for w in x], "wheel1") & ew.groups(g, "wheel1")) / len(ew.groups(g, "wheel1"))
-                                             for k, g in zip(keys, GT) if ew.groups(g, "wheel1")])),
+                     coverage=float(np.mean([c for c in (cov5(ew, [w for x in S[k] for w in x], g) for k, g in zip(keys, GT)) if c is not None])),
                      construct_words=float(np.mean([len(c) for c in C])))
             if name in ("rl (current, max 4)", "old (no limit)", "max8"):
                 eb = {b: ew.corpus(GT, [construct_beta(S[k], [], ew, fast, b, n_cand=12, kmax=6) for k in keys])[0] for b in BETAS}
@@ -96,7 +106,7 @@ def main(a):
               f"- 03 fusion: EW-F {fu['ew']:.2f} ({fu['words']:.2f} words; empty {100 * fu['empty']:.1f}%; words outside the 16 answers "
               f"{100 * fu['out_of_pool']:.1f}%; outside the wheel vocabulary {100 * fu['out_of_vocab']:.1f}%; too long {fu['too_long']}); "
               f"CONSTRUCT - fusion {fu['c_minus_f'][0]:+.2f} [{fu['c_minus_f'][1]:+.2f}, {fu['c_minus_f'][2]:+.2f}]", "",
-              "| configuration | CONSTRUCT | MBR | words/answer | wheel-1 groups/answer | union groups | identical | novel | diversity | coverage | best beta (EW-F) |",
+              "| configuration | CONSTRUCT | MBR | words/answer | groups/answer (mean over 5 wheels) | union groups (mean over 5 wheels) | identical | novel | diversity | coverage | best beta (EW-F) |",
               "|---|---|---|---|---|---|---|---|---|---|---|"]
         for name, r in res["configs"].items():
             bb = f"{r['beta_best']} ({r['ew_beta_best']:.2f})" if "beta_best" in r else ""
