@@ -53,9 +53,12 @@ def stats(refs, ym):
     return (P / t, R / t, M / t) if t else (P, R, M)
 
 
+BETA = 1.0  # beta of the corpus objective; 1 = the official (balanced) EW-F; other values only for the beta grid (--betas)
+
+
 def obj(P, R, M):
-    p = P / np.maximum(M, 1e-12); r = R / np.maximum(M, 1e-12)
-    return float(np.mean([2 * a * b / (a + b) if a + b else 0.0 for a, b in zip(p, r)]))
+    p = P / np.maximum(M, 1e-12); r = R / np.maximum(M, 1e-12); b2 = BETA * BETA
+    return float(np.mean([(1 + b2) * a * b / (b2 * a + b) if b2 * a + b else 0.0 for a, b in zip(p, r)]))
 
 
 def masks_of(words, cm):
@@ -119,7 +122,104 @@ def cc_background(A, CL, bg_mean, n_total):
     return out
 
 
+def grid(a):
+    """Beta grid of the corpus objective (CC-full and CC-loso); EW-F is always the official balanced metric."""
+    global BETA
+    V.init(a.sp)
+    a4 = json.load(open(f"{a.sp}/a4/spec7b_full.json")); spec_mc = json.load(open(f"{a.sp}/spec_v20b.json"))
+    betas = [float(x) for x in a.betas.split(",")]
+    data, prep = {}, {}
+    for ds in SETS:
+        keys, X, Xs, GT = load_any(a.backbone, ds, a.sp, spec_mc, a4)
+        if a.limit:
+            keys, GT = keys[:a.limit], GT[:a.limit]
+        data[ds] = (keys, Xs, GT); prep[ds] = run_set(keys, Xs)
+    mean_stats = {ds: [np.mean([s[k] for s in prep[ds][1]], 0) for k in range(3)] for ds in SETS}
+    res = {}
+    for ds in SETS:
+        keys, Xs, GT = data[ds]; A, ST, CL = prep[ds]; n = len(keys); fast = Fast(V.EW_, GT); one = np.ones(n)
+        others = [d for d in SETS if d != ds]; bg_lo = [np.mean([mean_stats[d][k] for d in others], 0) for k in range(3)]
+        res[ds] = {"A": Fast.f(fast.pr(A), one)}
+        for b in betas:
+            BETA = b
+            full, _ = cc_full(A, ST, CL); loso = cc_background(A, CL, bg_lo, n)
+            res[ds][b] = dict(full=Fast.f(fast.pr(full), one), loso=Fast.f(fast.pr(loso), one),
+                              words_full=float(np.mean([len(d) for d in full])), words_loso=float(np.mean([len(d) for d in loso])))
+        print(ds, "done", flush=True)
+    BETA = 1.0
+    L = [f"# Beta grid of corpus-aware CONSTRUCT ({a.backbone}; v31_corpus_construct.py --betas; post hoc, descriptive; aggregate only)", "",
+         "The corpus objective uses F_beta per wheel instead of the balanced F; EW-F below is always the official metric. "
+         "A = CONSTRUCT (beta 1, per-clip objective). Best beta per set is selected with the labels of that set (ceiling, as Table B).", ""]
+    for var in ("full", "loso"):
+        L += [f"## CC-{var}: EW-F by beta (words per prediction)", "", "| beta | " + " | ".join(SETS) + " |", "|---" * (len(SETS) + 1) + "|",
+              "| A (CONSTRUCT) | " + " | ".join(f"{res[ds]['A']:.2f}" for ds in SETS) + " |"]
+        for b in betas:
+            L.append(f"| {b:g} | " + " | ".join(f"{res[ds][b][var]:.2f} ({res[ds][b]['words_' + var]:.2f})" for ds in SETS) + " |")
+        best = {ds: max(betas, key=lambda b: res[ds][b][var]) for ds in SETS}
+        L += ["", "- best beta per set (label-informed): " + "; ".join(f"{ds} {best[ds]:g} -> {res[ds][best[ds]][var]:.2f} "
+              f"({res[ds][best[ds]][var] - res[ds][1.0][var]:+.2f} vs beta 1, {res[ds][best[ds]][var] - res[ds]['A']:+.2f} vs A)" for ds in SETS)]
+        # beta selected on the other three sets (mean EW-F gain over A), applied to the held-out set
+        lo = {}
+        for ds in SETS:
+            oth = [d for d in SETS if d != ds]
+            bsel = max(betas, key=lambda b: np.mean([res[d][b][var] - res[d]["A"] for d in oth])); lo[ds] = bsel
+        L += ["- beta selected on the other three sets, applied to the held-out one: " + "; ".join(
+              f"{ds} {lo[ds]:g} -> {res[ds][lo[ds]][var]:.2f} ({res[ds][lo[ds]][var] - res[ds]['A']:+.2f} vs A)" for ds in SETS), ""]
+    open(a.out, "w").write("\n".join(L) + "\n"); json.dump({ds: {str(k): v for k, v in r.items()} for ds, r in res.items()}, open(a.json, "w"), indent=1)
+    print("\n".join(L), flush=True)
+
+
+def batches(a):
+    """Batch-size sensitivity: CC-full run inside random batches of size B (the batch is the only corpus it sees), EW-F scored on
+    the whole set; 5 random partitions per B. CC-loso (fixed background from the other benchmarks) is batch-independent."""
+    V.init(a.sp)
+    a4 = json.load(open(f"{a.sp}/a4/spec7b_full.json")); spec_mc = json.load(open(f"{a.sp}/spec_v20b.json"))
+    sizes = [int(x) for x in a.batch_sizes.split(",")]
+    data, prep = {}, {}
+    for ds in SETS:
+        keys, X, Xs, GT = load_any(a.backbone, ds, a.sp, spec_mc, a4)
+        if a.limit:
+            keys, GT = keys[:a.limit], GT[:a.limit]
+        data[ds] = (keys, Xs, GT); prep[ds] = run_set(keys, Xs)
+    mean_stats = {ds: [np.mean([s[k] for s in prep[ds][1]], 0) for k in range(3)] for ds in SETS}
+    res = {}
+    for ds in SETS:
+        keys, Xs, GT = data[ds]; A, ST, CL = prep[ds]; n = len(keys); fast = Fast(V.EW_, GT); one = np.ones(n)
+        eA = Fast.f(fast.pr(A), one); res[ds] = {"A": eA}
+        others = [d for d in SETS if d != ds]; bg_lo = [np.mean([mean_stats[d][k] for d in others], 0) for k in range(3)]
+        res[ds]["loso"] = Fast.f(fast.pr(cc_background(A, CL, bg_lo, n)), one) - eA
+        for B in sizes + [n]:
+            gains = []
+            for rep_ in range(1 if B >= n else a.reps):
+                perm = np.random.default_rng(100 + rep_).permutation(n); dec = [None] * n
+                for s0 in range(0, n, B):
+                    idx = perm[s0:s0 + B].tolist()
+                    sub, _ = cc_full([A[i] for i in idx], [ST[i] for i in idx], [CL[i] for i in idx])
+                    for i, d in zip(idx, sub):
+                        dec[i] = d
+                gains.append(Fast.f(fast.pr(dec), one) - eA)
+            res[ds][B if B < n else "full"] = (float(np.mean(gains)), float(np.std(gains, ddof=1)) if len(gains) > 1 else 0.0)
+        print(ds, "done", flush=True)
+    cols = [str(B) for B in sizes] + ["full"]
+    L = [f"# Batch-size sensitivity of corpus-aware CONSTRUCT ({a.backbone}; v31_corpus_construct.py --batch_sizes; post hoc, descriptive; aggregate only)", "",
+         f"CC-full run inside random batches of size B; EW-F on the whole set minus CONSTRUCT; mean +- SD over {a.reps} random partitions. "
+         "CC-loso uses a fixed background from the other three benchmarks and does not depend on B.", "",
+         "| set | " + " | ".join(f"B={c}" for c in cols) + " | CC-loso |", "|---" * (len(cols) + 2) + "|"]
+    for ds in SETS:
+        r = res[ds]
+        L.append(f"| {ds} | " + " | ".join(f"{r[int(c) if c != 'full' else 'full'][0]:+.2f} ± {r[int(c) if c != 'full' else 'full'][1]:.2f}" for c in cols)
+                 + f" | {r['loso']:+.2f} |")
+    pooled = [float(np.mean([res[ds][int(c) if c != 'full' else 'full'][0] for ds in SETS])) for c in cols]
+    L.append("| pooled (mean of sets) | " + " | ".join(f"{v:+.2f}" for v in pooled) + f" | {np.mean([res[ds]['loso'] for ds in SETS]):+.2f} |")
+    open(a.out, "w").write("\n".join(L) + "\n"); json.dump({ds: {str(k): v for k, v in r.items()} for ds, r in res.items()}, open(a.json, "w"), indent=1)
+    print("\n".join(L), flush=True)
+
+
 def main(a):
+    if a.betas:
+        return grid(a)
+    if a.batch_sizes:
+        return batches(a)
     V.init(a.sp)
     a4 = json.load(open(f"{a.sp}/a4/spec7b_full.json")); spec_mc = json.load(open(f"{a.sp}/spec_v20b.json"))
     data, prep = {}, {}
@@ -186,4 +286,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--sp"); ap.add_argument("--backbone", choices=["7B", "3B", "MC"], default="7B")
     ap.add_argument("--out"); ap.add_argument("--json"); ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--betas", default="", help="comma-separated beta grid of the corpus objective (runs the grid instead of the main analysis)")
+    ap.add_argument("--batch_sizes", default="", help="comma-separated batch sizes for the batch-size sensitivity analysis")
+    ap.add_argument("--reps", type=int, default=5)
     main(ap.parse_args())
