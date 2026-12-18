@@ -33,7 +33,7 @@ Quy ước:
 | 16 | Giới hạn 4 nhãn của bộ trích | Không ràng buộc (±0,5 EW-F) | mô tả | Loại một phản biện | Phụ lục |
 | 17 | Đường β, chuyển tham số | Tham số chọn trên tập dày mất 1,8–4,9 trên EmoS | mô tả | Lý do giữ β = 1 | §4.4 + heatmap phụ lục |
 | 18 | Đám đông có đoán được độ dày? | Trong tập ρ 0,04–0,31; giữa các tập R² âm ở cả 4 tập | mô tả | Lý do không thêm module tự chỉnh | §4.4 |
-| 19–20 | Mục tiêu corpus (B) và chỉnh mật độ (C) | B − A +1,03 [+0,71; +1,35]; C − A +0,49 (dương ở tập dày, âm ở EmoS) | ĐẠT (Q3) | Đóng góp mới; cần user quyết A hay B làm chính | §4.4 hoặc §5 |
+| 19–20 | Mục tiêu corpus (B) và chỉnh mật độ (C) | B − A +1,02 [+0,70; +1,35]; C − A +0,49 (dương ở tập dày, âm ở EmoS) | ĐẠT (Q3) | Đóng góp mới; cần user quyết A hay B làm chính | §4.4 hoặc §5 |
 
 ---
 
@@ -344,7 +344,7 @@ MiniCPM-o: regret chọn 0,012–0,016, lớn hơn 7B, khớp với C − MBR l�
 | Oracle chọn / oracle ráp | 80,45 / 88,74 | 88,57 / 93,27 | 85,53 / 90,66 | 84,34 / 91,56 |
 | MBR / CONSTRUCT | 63,03 / 64,67 | 70,98 / 72,13 | 68,21 / 68,52 | 59,07 / 59,99 |
 | Phần khoảng trống lấy được: CONSTRUCT | 19,8% | 24,5% | 6,0% | 12,7% |
-| … B (mục tiêu corpus, không nhãn)\* | 34,4% | 49,8% | 27,9% | 20,9% |
+| … B (mục tiêu corpus, không nhãn)\* | 34,1% | 49,1% | 28,5% | 20,8% |
 | … CONSTRUCT-β\* (một β dùng nhãn cả tập)\* | 73,3% | 69,4% | 40,0% | 12,7% |
 | Clip có headroom nhưng CONSTRUCT ≤ MBR | 56% | 37% | 40% | 43% |
 
@@ -506,8 +506,8 @@ Một "cảm xúc" là cụm từ có cùng nhóm trên cả 5 bánh; làm thưa
 | | MER25 | MER26 | OV | EmoS | Gộp 7B | Gộp 3B | Gộp MiniCPM-o |
 |---|---|---|---|---|---|---|---|
 | A | 64,67 | 72,13 | 68,52 | 59,99 | | | |
-| B | 65,88 | 73,32 | 69,64 | 60,58 | | | |
-| B − A | +1,21 | +1,19 | +1,12 | +0,59 | **+1,03 [+0,71; +1,35]** | +0,92 | +0,73 |
+| B | 65,86 | 73,29 | 69,67 | 60,57 | | | |
+| B − A | +1,20 | +1,16 | +1,15 | +0,58 | **+1,02 [+0,70; +1,35]** | +0,91 | +0,70 |
 | C − A | +1,84 | +0,65 | +0,85 | −1,39 | +0,49 [+0,08; +0,90] | −0,00 | +0,37 |
 | D − C | −0,25 | +0,80 | +0,68 | +1,21 | +0,61 | +0,84 | +0,46 |
 
@@ -515,7 +515,7 @@ C đánh trọng số theo số nhóm trung bình 5 bánh (làm tròn). Q3 ĐẠ
 
 **Ý nghĩa.**
 - CONSTRUCT tối ưu F của từng clip, còn metric tính F trên corpus (trung bình P và R trước rồi mới tính F). Lệch mục tiêu này làm mất khoảng 1 điểm, và sửa được mà không cần nhãn.
-- B ra thêm 0,24–0,36 từ mỗi clip, đặt vào những clip đám đông có bằng chứng.
+- B ra thêm 0,25–0,37 từ mỗi clip, đặt vào những clip đám đông có bằng chứng.
 - Sửa mật độ bằng đánh trọng số (C, dùng oracle độ dày của tập đích) giúp ở tập dày (MER25 +1,84) nhưng làm hại EmoS (−1,39). Kết quả gộp không ổn định giữa các backbone (+0,49 / −0,00 / +0,37), và C cần nhãn nên không dùng được.
 - Lợi của B cộng được vào đám đông đã chỉnh (D − C dương ở 3/4 tập).
 
@@ -526,7 +526,7 @@ C đánh trọng số theo số nhóm trung bình 5 bánh (làm tròn). Q3 ĐẠ
 - [Đánh giá] Đề xuất giữ A làm phương pháp chính, trình bày B như "corpus-aware CONSTRUCT" ở §4.4 kèm một dòng ở Bảng A có ghi chú "transductive". Cần user quyết.
 
 **Cách viết.**
-> "CONSTRUCT optimises a per-clip F, whereas EW-F pools precision and recall over the corpus. Optimising the corpus objective directly (by coordinate ascent over each clip's candidate sets, using no labels but the whole test pool) adds 1.03 points (95% CI [0.71, 1.35]) and improves every benchmark and backbone. Re-weighting the crowd toward the true reference density, even with oracle knowledge, helps on dense references but hurts on the sparse one, and is unstable across backbones."
+> "CONSTRUCT optimises a per-clip F, whereas EW-F pools precision and recall over the corpus. Optimising the corpus objective directly (by coordinate ascent over each clip's candidate sets, using no labels but the whole test pool) adds 1.02 points (95% CI [0.70, 1.35]) and improves every benchmark and backbone. Re-weighting the crowd toward the true reference density, even with oracle knowledge, helps on dense references but hurts on the sparse one, and is unstable across backbones."
 
 **Vị trí.** §4.4 đoạn "Objective mismatch", một dòng Bảng A (nếu user đồng ý), phụ lục cho thuật toán.
 
@@ -542,7 +542,7 @@ C đánh trọng số theo số nhóm trung bình 5 bánh (làm tròn). Q3 ĐẠ
 | CONSTRUCT − MBR không có ý nghĩa trên OV-MERD+ | Trung bình 3 lượt +0,84 (2/3 lượt CI loại 0) | 06a |
 | Độ dày tham chiếu giải thích sự đảo cấu hình | Độ dày là nguyên nhân chính (làm thưa giải thích khoảng 60% trên 7B, gần toàn bộ trên 3B và MiniCPM-o); thành phần tham chiếu là phụ | 15 |
 | (chưa có) | Đám đông không quan sát được độ dày giữa các benchmark | 18 |
-| (chưa có) | Lệch mục tiêu per-clip / corpus là nguồn mất điểm sửa được không cần nhãn (+1,03) | 19–20 |
+| (chưa có) | Lệch mục tiêu per-clip / corpus là nguồn mất điểm sửa được không cần nhãn (+1,02) | 19–20 |
 | (chưa có) | Khoảng trống ráp: ở tập dày là số lượng nhãn, ở tập thưa là xác định nhãn | 11 (phân rã) |
 | (chưa có) | CONSTRUCT cần đám đông đa dạng; model RL đã công bố cho đám đông sụp | 12–13 |
 | (chưa có) | Đa dạng là của MLLM, bộ trích gần như tất định; giới hạn 4 nhãn không ràng buộc | 09, 16 |
