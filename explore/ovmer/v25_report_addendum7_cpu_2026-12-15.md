@@ -1,4 +1,4 @@
-<!-- five-wheel statistics (2026-12-17): every count of groups, unit of discrimination/calibration, coverage, crowd entropy, density and thinning uses the five wheels (mean over wheels or pooled clip x wheel); aggregate only -->
+<!-- five-wheel statistics (2026-12-17); extension (items 19-20) rerun 2026-12-18 with B restricted to a label-free menu (the first runs let B pick the oracle-weighted C output); aggregate only -->
 # Addendum 7, items 07 and 08 (7B; v25_analyses.py rq1; aggregate only)
 
 ## MER2025-FG
@@ -396,85 +396,97 @@ k: | selected on | MER2025-FG | MER2026-FG | OV-MERD+ | EmoS-MELD |
 
 # Addendum 7, items 19 and 20 (7B; v25_analyses.py ext; aggregate only)
 
-A: CONSTRUCT (per-clip objective, crowd as is). B: corpus EW-F objective with the crowd as reference distribution, coordinate ascent over each clip's candidate sets (CONSTRUCT-beta for every beta, MBR, the sampled answers), label-free and transductive. C: CONSTRUCT with samples weighted so that their group-count distribution (mean over the five wheels, rounded) matches the target references (oracle, diagnostic). D: B with the weights of C.
+A: CONSTRUCT (per-clip objective, crowd as is). B: corpus EW-F objective with the crowd as reference distribution, coordinate ascent over each clip's candidate sets (A, CONSTRUCT-beta for every beta, MBR, the sampled answers; C is not in B's menu), label-free and transductive. C: CONSTRUCT with samples weighted so that their group-count distribution (mean over the five wheels, rounded) matches the target references (oracle, diagnostic). D: B with the weights of C.
 
 ## MER2025-FG (1000 clips)
-- EW-F: A 64.67 (2.36 words), B 65.88 (2.72 words), C 66.51 (2.91 words), D 66.26 (3.02 words)
-- B-A +1.21 [+0.59, +1.80]; C-A +1.84 [+0.93, +2.72]; D-B +0.38 [-0.48, +1.28]; D-C -0.25 [-0.71, +0.18]
+- EW-F: A 64.67 (2.36 words), B 65.86 (2.73 words), C 66.51 (2.91 words), D 66.26 (3.02 words)
+- B-A +1.20 [+0.59, +1.78]; C-A +1.84 [+0.93, +2.72]; D-B +0.39 [-0.48, +1.29]; D-C -0.25 [-0.71, +0.18]
+- B vs A (label-free): same set 62.8% of clips; more words 25.0%; fewer 3.3%; groups (5-wheel mean) A 1.71 -> B 1.89; word change by crowd-entropy quintile (low -> high) +0.01, +0.12, +0.14, +0.47, +1.06; menu 16.7 sets per clip
 
 ## MER2026-FG (997 clips)
-- EW-F: A 72.13 (2.08 words), B 73.32 (2.35 words), C 72.78 (2.35 words), D 73.58 (2.48 words)
-- B-A +1.19 [+0.54, +1.86]; C-A +0.65 [-0.10, +1.50]; D-B +0.27 [-0.44, +1.03]; D-C +0.80 [+0.26, +1.39]
+- EW-F: A 72.13 (2.08 words), B 73.29 (2.37 words), C 72.78 (2.35 words), D 73.58 (2.48 words)
+- B-A +1.16 [+0.52, +1.82]; C-A +0.65 [-0.10, +1.50]; D-B +0.29 [-0.41, +1.06]; D-C +0.80 [+0.26, +1.39]
+- B vs A (label-free): same set 67.3% of clips; more words 21.2%; fewer 4.0%; groups (5-wheel mean) A 1.50 -> B 1.66; word change by crowd-entropy quintile (low -> high) +0.03, +0.03, +0.10, +0.27, +1.04; menu 15.4 sets per clip
 
 ## OV-MERD+ (532 clips)
-- EW-F: A 68.52 (2.25 words), B 69.64 (2.49 words), C 69.37 (2.39 words), D 70.05 (2.57 words)
-- B-A +1.12 [+0.37, +1.90]; C-A +0.85 [+0.11, +1.61]; D-B +0.41 [-0.23, +1.07]; D-C +0.68 [-0.03, +1.46]
+- EW-F: A 68.52 (2.25 words), B 69.67 (2.50 words), C 69.37 (2.39 words), D 70.05 (2.57 words)
+- B-A +1.15 [+0.40, +1.92]; C-A +0.85 [+0.11, +1.61]; D-B +0.38 [-0.27, +1.04]; D-C +0.68 [-0.03, +1.46]
+- B vs A (label-free): same set 69.7% of clips; more words 18.4%; fewer 4.7%; groups (5-wheel mean) A 1.65 -> B 1.79; word change by crowd-entropy quintile (low -> high) +0.01, +0.01, +0.00, +0.32, +0.92; menu 15.4 sets per clip
 
 ## EmoS-MELD (1931 clips)
-- EW-F: A 59.99 (2.54 words), B 60.58 (2.82 words), C 58.59 (2.14 words), D 59.80 (2.40 words)
-- B-A +0.59 [+0.12, +1.07]; C-A -1.39 [-2.20, -0.57]; D-B -0.77 [-1.52, -0.06]; D-C +1.21 [+0.74, +1.70]
+- EW-F: A 59.99 (2.54 words), B 60.57 (2.86 words), C 58.59 (2.14 words), D 59.80 (2.40 words)
+- B-A +0.58 [+0.12, +1.06]; C-A -1.39 [-2.20, -0.57]; D-B -0.77 [-1.51, -0.06]; D-C +1.21 [+0.74, +1.70]
+- B vs A (label-free): same set 63.6% of clips; more words 22.8%; fewer 5.3%; groups (5-wheel mean) A 1.83 -> B 1.98; word change by crowd-entropy quintile (low -> high) +0.02, +0.05, +0.09, +0.38, +1.04; menu 16.5 sets per clip
 
 ## Pooled over the four sets
 
-- B-A: +1.03 [+0.71, +1.35]
+- B-A: +1.02 [+0.70, +1.35]
 - C-A: +0.49 [+0.08, +0.90]
-- D-B: +0.07 [-0.32, +0.43]
+- D-B: +0.07 [-0.31, +0.44]
 - D-C: +0.61 [+0.34, +0.91]
-- Q3 (switch method only if B - A pooled lower bound > 0 and no set below -0.5; worst set +0.59): HOLDS
+- Q3 (switch method only if B - A pooled lower bound > 0 and no set below -0.5; worst set +0.58): HOLDS
 
 # Addendum 7, items 19 and 20 (3B; v25_analyses.py ext; aggregate only)
 
-A: CONSTRUCT (per-clip objective, crowd as is). B: corpus EW-F objective with the crowd as reference distribution, coordinate ascent over each clip's candidate sets (CONSTRUCT-beta for every beta, MBR, the sampled answers), label-free and transductive. C: CONSTRUCT with samples weighted so that their group-count distribution (mean over the five wheels, rounded) matches the target references (oracle, diagnostic). D: B with the weights of C.
+A: CONSTRUCT (per-clip objective, crowd as is). B: corpus EW-F objective with the crowd as reference distribution, coordinate ascent over each clip's candidate sets (A, CONSTRUCT-beta for every beta, MBR, the sampled answers; C is not in B's menu), label-free and transductive. C: CONSTRUCT with samples weighted so that their group-count distribution (mean over the five wheels, rounded) matches the target references (oracle, diagnostic). D: B with the weights of C.
 
 ## MER2025-FG (1000 clips)
-- EW-F: A 65.25 (2.49 words), B 66.42 (2.91 words), C 66.32 (3.07 words), D 66.45 (3.19 words)
-- B-A +1.17 [+0.62, +1.78]; C-A +1.07 [+0.12, +2.04]; D-B +0.03 [-0.85, +0.94]; D-C +0.13 [-0.29, +0.56]
+- EW-F: A 65.25 (2.49 words), B 66.37 (2.91 words), C 66.32 (3.07 words), D 66.45 (3.19 words)
+- B-A +1.12 [+0.57, +1.72]; C-A +1.07 [+0.12, +2.04]; D-B +0.07 [-0.81, +0.98]; D-C +0.13 [-0.29, +0.56]
+- B vs A (label-free): same set 56.1% of clips; more words 29.5%; fewer 6.6%; groups (5-wheel mean) A 1.78 -> B 1.99; word change by crowd-entropy quintile (low -> high) -0.04, +0.07, +0.26, +0.56, +1.25; menu 17.2 sets per clip
 
 ## MER2026-FG (997 clips)
-- EW-F: A 72.37 (2.26 words), B 73.14 (2.48 words), C 71.95 (2.51 words), D 72.80 (2.65 words)
-- B-A +0.77 [+0.26, +1.35]; C-A -0.41 [-1.10, +0.31]; D-B -0.34 [-1.01, +0.38]; D-C +0.85 [+0.29, +1.39]
+- EW-F: A 72.37 (2.26 words), B 73.13 (2.51 words), C 71.95 (2.51 words), D 72.80 (2.65 words)
+- B-A +0.76 [+0.24, +1.34]; C-A -0.41 [-1.10, +0.31]; D-B -0.33 [-1.00, +0.37]; D-C +0.85 [+0.29, +1.39]
+- B vs A (label-free): same set 66.3% of clips; more words 20.3%; fewer 5.5%; groups (5-wheel mean) A 1.55 -> B 1.69; word change by crowd-entropy quintile (low -> high) -0.02, +0.05, +0.11, +0.29, +0.82; menu 16.0 sets per clip
 
 ## OV-MERD+ (532 clips)
-- EW-F: A 67.65 (2.30 words), B 68.59 (2.58 words), C 67.94 (2.41 words), D 69.07 (2.64 words)
-- B-A +0.94 [+0.18, +1.76]; C-A +0.29 [-0.46, +1.05]; D-B +0.49 [-0.20, +1.22]; D-C +1.13 [+0.34, +1.96]
+- EW-F: A 67.65 (2.30 words), B 68.58 (2.60 words), C 67.94 (2.41 words), D 69.07 (2.64 words)
+- B-A +0.92 [+0.17, +1.74]; C-A +0.29 [-0.46, +1.05]; D-B +0.50 [-0.18, +1.22]; D-C +1.13 [+0.34, +1.96]
+- B vs A (label-free): same set 64.8% of clips; more words 21.1%; fewer 6.8%; groups (5-wheel mean) A 1.68 -> B 1.85; word change by crowd-entropy quintile (low -> high) -0.07, +0.00, +0.09, +0.25, +1.20; menu 15.9 sets per clip
 
 ## EmoS-MELD (1931 clips)
-- EW-F: A 59.50 (2.60 words), B 60.29 (2.91 words), C 58.54 (2.15 words), D 59.80 (2.45 words)
-- B-A +0.80 [+0.33, +1.26]; C-A -0.96 [-1.79, -0.08]; D-B -0.49 [-1.23, +0.25]; D-C +1.26 [+0.73, +1.79]
+- EW-F: A 59.50 (2.60 words), B 60.32 (2.95 words), C 58.54 (2.15 words), D 59.80 (2.45 words)
+- B-A +0.83 [+0.36, +1.29]; C-A -0.96 [-1.79, -0.08]; D-B -0.52 [-1.26, +0.22]; D-C +1.26 [+0.73, +1.79]
+- B vs A (label-free): same set 59.6% of clips; more words 26.0%; fewer 7.2%; groups (5-wheel mean) A 1.88 -> B 2.05; word change by crowd-entropy quintile (low -> high) -0.02, -0.03, +0.15, +0.46, +1.19; menu 16.6 sets per clip
 
 ## Pooled over the four sets
 
-- B-A: +0.92 [+0.63, +1.21]
+- B-A: +0.91 [+0.62, +1.21]
 - C-A: -0.00 [-0.40, +0.41]
-- D-B: -0.08 [-0.44, +0.30]
+- D-B: -0.07 [-0.43, +0.31]
 - D-C: +0.84 [+0.55, +1.15]
-- Q3 (switch method only if B - A pooled lower bound > 0 and no set below -0.5; worst set +0.77): HOLDS
+- Q3 (switch method only if B - A pooled lower bound > 0 and no set below -0.5; worst set +0.76): HOLDS
 
 # Addendum 7, items 19 and 20 (MC; v25_analyses.py ext; aggregate only)
 
-A: CONSTRUCT (per-clip objective, crowd as is). B: corpus EW-F objective with the crowd as reference distribution, coordinate ascent over each clip's candidate sets (CONSTRUCT-beta for every beta, MBR, the sampled answers), label-free and transductive. C: CONSTRUCT with samples weighted so that their group-count distribution (mean over the five wheels, rounded) matches the target references (oracle, diagnostic). D: B with the weights of C.
+A: CONSTRUCT (per-clip objective, crowd as is). B: corpus EW-F objective with the crowd as reference distribution, coordinate ascent over each clip's candidate sets (A, CONSTRUCT-beta for every beta, MBR, the sampled answers; C is not in B's menu), label-free and transductive. C: CONSTRUCT with samples weighted so that their group-count distribution (mean over the five wheels, rounded) matches the target references (oracle, diagnostic). D: B with the weights of C.
 
 ## MER2025-FG (1000 clips)
-- EW-F: A 62.68 (2.79 words), B 63.98 (3.15 words), C 64.99 (3.22 words), D 65.17 (3.33 words)
-- B-A +1.30 [+0.66, +1.94]; C-A +2.31 [+1.47, +3.21]; D-B +1.19 [+0.44, +1.98]; D-C +0.18 [-0.29, +0.61]
+- EW-F: A 62.68 (2.79 words), B 63.96 (3.16 words), C 64.99 (3.22 words), D 65.17 (3.33 words)
+- B-A +1.28 [+0.64, +1.91]; C-A +2.31 [+1.47, +3.21]; D-B +1.21 [+0.45, +2.01]; D-C +0.18 [-0.29, +0.61]
+- B vs A (label-free): same set 52.4% of clips; more words 30.3%; fewer 6.4%; groups (5-wheel mean) A 1.77 -> B 1.94; word change by crowd-entropy quintile (low -> high) +0.14, +0.14, +0.24, +0.42, +0.93; menu 18.3 sets per clip
 
 ## MER2026-FG (997 clips)
-- EW-F: A 69.81 (2.62 words), B 70.81 (2.87 words), C 70.30 (2.85 words), D 70.80 (2.97 words)
-- B-A +1.00 [+0.43, +1.58]; C-A +0.49 [-0.26, +1.23]; D-B -0.01 [-0.62, +0.62]; D-C +0.50 [-0.01, +0.98]
+- EW-F: A 69.81 (2.62 words), B 70.72 (2.91 words), C 70.30 (2.85 words), D 70.80 (2.97 words)
+- B-A +0.91 [+0.34, +1.49]; C-A +0.49 [-0.26, +1.23]; D-B +0.08 [-0.54, +0.74]; D-C +0.50 [-0.01, +0.98]
+- B vs A (label-free): same set 58.9% of clips; more words 24.5%; fewer 6.7%; groups (5-wheel mean) A 1.65 -> B 1.79; word change by crowd-entropy quintile (low -> high) +0.09, +0.13, +0.22, +0.31, +0.71; menu 17.5 sets per clip
 
 ## OV-MERD+ (532 clips)
-- EW-F: A 62.13 (2.64 words), B 62.18 (2.94 words), C 62.58 (2.75 words), D 62.98 (2.99 words)
-- B-A +0.04 [-0.72, +0.81]; C-A +0.44 [-0.23, +1.15]; D-B +0.80 [+0.13, +1.57]; D-C +0.40 [-0.26, +1.13]
+- EW-F: A 62.13 (2.64 words), B 62.21 (2.96 words), C 62.58 (2.75 words), D 62.98 (2.99 words)
+- B-A +0.08 [-0.69, +0.87]; C-A +0.44 [-0.23, +1.15]; D-B +0.77 [+0.07, +1.56]; D-C +0.40 [-0.26, +1.13]
+- B vs A (label-free): same set 59.8% of clips; more words 24.1%; fewer 4.7%; groups (5-wheel mean) A 1.74 -> B 1.87; word change by crowd-entropy quintile (low -> high) +0.12, +0.03, +0.23, +0.23, +1.00; menu 17.8 sets per clip
 
 ## EmoS-MELD (1932 clips)
-- EW-F: A 48.54 (3.09 words), B 49.11 (3.39 words), C 46.76 (2.75 words), D 47.52 (3.03 words)
-- B-A +0.57 [+0.10, +1.04]; C-A -1.78 [-2.59, -1.00]; D-B -1.59 [-2.28, -0.87]; D-C +0.77 [+0.32, +1.20]
+- EW-F: A 48.54 (3.09 words), B 49.08 (3.43 words), C 46.76 (2.75 words), D 47.52 (3.03 words)
+- B-A +0.54 [+0.08, +1.00]; C-A -1.78 [-2.59, -1.00]; D-B -1.56 [-2.26, -0.81]; D-C +0.77 [+0.32, +1.20]
+- B vs A (label-free): same set 50.4% of clips; more words 30.3%; fewer 8.5%; groups (5-wheel mean) A 2.07 -> B 2.20; word change by crowd-entropy quintile (low -> high) +0.10, +0.10, +0.17, +0.44, +0.91; menu 19.3 sets per clip
 
 ## Pooled over the four sets
 
-- B-A: +0.73 [+0.40, +1.06]
+- B-A: +0.70 [+0.38, +1.04]
 - C-A: +0.37 [-0.01, +0.77]
-- D-B: +0.10 [-0.24, +0.46]
+- D-B: +0.13 [-0.23, +0.50]
 - D-C: +0.46 [+0.20, +0.73]
-- Q3 (switch method only if B - A pooled lower bound > 0 and no set below -0.5; worst set +0.04): HOLDS
+- Q3 (switch method only if B - A pooled lower bound > 0 and no set below -0.5; worst set +0.08): HOLDS
 

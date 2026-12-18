@@ -406,8 +406,8 @@ def part_rq3(a, data):
 def part_ext(a, data):
     out, L = {"sets": {}}, [f"# Addendum 7, items 19 and 20 ({a.backbone}; v25_analyses.py ext; aggregate only)", "",
                             "A: CONSTRUCT (per-clip objective, crowd as is). B: corpus EW-F objective with the crowd as reference distribution, "
-                            "coordinate ascent over each clip's candidate sets (CONSTRUCT-beta for every beta, MBR, the sampled answers), label-free and "
-                            "transductive. C: CONSTRUCT with samples weighted so that their group-count distribution (mean over the five wheels, rounded) matches the target references "
+                            "coordinate ascent over each clip's candidate sets (A, CONSTRUCT-beta for every beta, MBR, the sampled answers; C is not in B's menu), "
+                            "label-free and transductive. C: CONSTRUCT with samples weighted so that their group-count distribution (mean over the five wheels, rounded) matches the target references "
                             "(oracle, diagnostic). D: B with the weights of C.", ""]
     BSD = {}
     for ds, (keys, X, Xs, GT) in data.items():
@@ -421,15 +421,18 @@ def part_ext(a, data):
         for q in keys:
             w = [wfun(s) for s in Xs[q]]
             Cw.append(construct_cell(Xs[q], [], G_, EW_, weights=w) if sum(w) > 0 else A[len(Cw)])
-        cands = []
-        for i, q in enumerate(keys):
-            S = Xs[q]; cs = [A[i], Cw[i], mbr_pick(S, parse(X[q].get("greedy") or ""), G_)] + [s for s in S if s]
+        def menu(i, q, with_c):
+            S = Xs[q]; cs = [A[i]] + ([Cw[i]] if with_c else []) + [mbr_pick(S, parse(X[q].get("greedy") or ""), G_)] + [s for s in S if s]
             cs += [construct_beta(S, [], EW_, fast, b, n_cand=12, kmax=6) for b in BETAS]
             uniq = []
             for c in cs:
                 if c and sorted(c) not in [sorted(u) for u in uniq]:
                     uniq.append(c)
-            cands.append(uniq)
+            return uniq
+        # B must stay label-free: its menu excludes C (whose weights use the target references); D keeps C in its menu
+        # (fix 2026-12-18: the first runs gave B the menu with C)
+        cands_lf = [menu(i, q, False) for i, q in enumerate(keys)]
+        cands = [menu(i, q, True) for i, q in enumerate(keys)]
 
         def stats(i, c, weights):
             """Expected per-wheel P, R and evaluable mass of candidate c on clip i, with the samples as references."""
@@ -448,7 +451,7 @@ def part_ext(a, data):
                         R[w] += wt * inter / sm[w].bit_count()
             return (P / tw, R / tw, Mw / tw) if tw else (P, R, Mw)
 
-        def corpus_opt(weights, init):
+        def corpus_opt(weights, init, cands):
             ST = [[stats(i, c, weights) for c in cands[i]] for i in range(n)]
             ch = [next((j for j, c in enumerate(cands[i]) if sorted(c) == sorted(init[i])), 0) for i in range(n)]
             sP = sum(ST[i][ch[i]][0] for i in range(n)); sR = sum(ST[i][ch[i]][1] for i in range(n)); sM = sum(ST[i][ch[i]][2] for i in range(n))
@@ -465,16 +468,25 @@ def part_ext(a, data):
                     break
             return [cands[i][ch[i]] for i in range(n)], sweep + 1
         w1 = [[1.0] * len(Xs[q]) for q in keys]; wd = [[wfun(s) for s in Xs[q]] for q in keys]
-        B, itB = corpus_opt(w1, A); D, itD = corpus_opt(wd, Cw)
+        B, itB = corpus_opt(w1, A, cands_lf); D, itD = corpus_opt(wd, Cw, cands)
+        # mechanism: where does B change the per-clip decision (label-free description)
+        dw = np.array([len(b) - len(x) for b, x in zip(B, A)]); ent = np.array([entropy1(Xs[q]) for q in keys]); qe = q5(ent)
+        mech = dict(more=float((dw > 0).mean()), fewer=float((dw < 0).mean()), same_set=float(np.mean([sorted(b) == sorted(x) for b, x in zip(B, A)])),
+                    dwords_by_entropy_quintile=[float(dw[qe == k].mean()) for k in range(5)],
+                    groups5=dict(A=float(np.mean([ng5(x) for x in A])), B=float(np.mean([ng5(x) for x in B]))),
+                    menu_size=float(np.mean([len(c) for c in cands_lf])))
         PR = {m: fast.pr(v) for m, v in (("A", A), ("B", B), ("C", Cw), ("D", D))}; pt = {m: Fast.f(v, one) for m, v in PR.items()}
         rng = np.random.default_rng(7); BW = [np.bincount(rng.integers(0, n, n), minlength=n).astype(float) for _ in range(2000)]
         BS = {m: np.array([Fast.f(v, w) for w in BW]) for m, v in PR.items()}
         BSD[ds] = {"B-A": BS["B"] - BS["A"], "C-A": BS["C"] - BS["A"], "D-B": BS["D"] - BS["B"], "D-C": BS["D"] - BS["C"]}
         dd = {k: (float(np.mean(v)) if False else pt[k[0]] - pt[k[2]], *map(float, np.percentile(v, [2.5, 97.5]))) for k, v in BSD[ds].items()}
         out["sets"][ds] = dict(ew=pt, diffs=dd, words={m: float(np.mean([len(y) for y in v])) for m, v in (("A", A), ("B", B), ("C", Cw), ("D", D))},
-                               sweeps={"B": itB, "D": itD})
+                               sweeps={"B": itB, "D": itD}, mechanism=mech)
         L += [f"## {ds} ({n} clips)", "- EW-F: " + ", ".join(f"{m} {v:.2f} ({out['sets'][ds]['words'][m]:.2f} words)" for m, v in pt.items()),
-              "- " + "; ".join(f"{k} {v[0]:+.2f} [{v[1]:+.2f}, {v[2]:+.2f}]" for k, v in dd.items()), ""]
+              "- " + "; ".join(f"{k} {v[0]:+.2f} [{v[1]:+.2f}, {v[2]:+.2f}]" for k, v in dd.items()),
+              f"- B vs A (label-free): same set {100 * mech['same_set']:.1f}% of clips; more words {100 * mech['more']:.1f}%; fewer {100 * mech['fewer']:.1f}%; "
+              f"groups (5-wheel mean) A {mech['groups5']['A']:.2f} -> B {mech['groups5']['B']:.2f}; word change by crowd-entropy quintile (low -> high) "
+              + ", ".join(f"{v:+.2f}" for v in mech["dwords_by_entropy_quintile"]) + f"; menu {mech['menu_size']:.1f} sets per clip", ""]
         print("\n".join(L[-3:]), flush=True)
     pooled = {k: np.mean([BSD[ds][k] for ds in data], 0) for k in ("B-A", "C-A", "D-B", "D-C")}
     out["pooled"] = {k: (float(np.mean([out["sets"][ds]["diffs"][k][0] for ds in data])), *map(float, np.percentile(v, [2.5, 97.5]))) for k, v in pooled.items()}

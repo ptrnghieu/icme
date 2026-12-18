@@ -87,7 +87,7 @@ Một phép tính đạo hàm cho thấy: trong EW-F, tăng recall có giá tr�
 | **RQ2.** Ráp tốt hơn chọn ở clip mơ hồ | **Ủng hộ về hướng; lợi ích thực hiện được nhỏ** | Regret dồn vào clip bất đồng; khoảng trống oracle 4,7–8,3 điểm, CONSTRUCT lấy 6–25% |
 | **RQ2b.** Ráp cần một đám đông đa dạng | **Ủng hộ** (mô tả) | Model SFT có ích, model RL không |
 | **RQ3.** Độ dày tham chiếu quyết định cấu hình tối ưu | **Ủng hộ mạnh** | Làm thưa giải thích khoảng 60% đến gần toàn bộ; đổi cách gộp nhãn cho thấy cả chiều ngược lại; đám đông không đoán được độ dày |
-| **Mở rộng.** Lệch giữa mục tiêu theo clip và metric theo corpus | **Ủng hộ** (Q3 ĐẠT) | +1,03 không cần nhãn, ở mọi tập và mọi backbone |
+| **Mở rộng.** Lệch giữa mục tiêu theo clip và metric theo corpus | **Ủng hộ** (Q3 ĐẠT) | +1,02 không cần nhãn, ở mọi tập và mọi backbone |
 | **Chi phí** | **Đổi kết luận** | Độ trễ ngang AffectGPT-RL khi tính từ video thô; tốn GPU khoảng 3,6 lần |
 
 ---
@@ -589,7 +589,7 @@ MiniCPM-o: regret chọn 0,012–0,016, lớn hơn 7B, khớp với việc CONST
 | **Khoảng trống** | **8,29** | **4,70** | **5,13** | **7,22** |
 | MBR / CONSTRUCT | 63,03 / 64,67 | 70,98 / 72,13 | 68,21 / 68,52 | 59,07 / 59,99 |
 | Phần lấy được: CONSTRUCT | 19,8% | 24,5% | 6,0% | 12,7% |
-| … phương án B (mục tiêu corpus, không nhãn) | 34,4% | 49,8% | 27,9% | 20,9% |
+| … phương án B (mục tiêu corpus, không nhãn) | 34,1% | 49,1% | 28,5% | 20,8% |
 | … CONSTRUCT-β\* (một β chung, dùng nhãn) | 73,3% | 69,4% | 40,0% | 12,7% |
 | Clip có khoảng trống nhưng CONSTRUCT ≤ MBR | 56% | 37% | 40% | 43% |
 
@@ -815,7 +815,7 @@ Sửa từng cái thì được bao nhiêu?
 
 **Cách làm (bảng 2 × 2).**
 - **A** = CONSTRUCT.
-- **B** = tối đa **EW-F kỳ vọng trên cả corpus**, coi đám đông là đáp án. Coordinate ascent: lần lượt sửa tập của từng clip trong khi giữ các clip khác cố định. Không dùng nhãn, nhưng cần cả tập test cùng lúc (transductive).
+- **B** = tối đa **EW-F kỳ vọng trên cả corpus**, coi đám đông là đáp án. Mỗi clip có một thực đơn khoảng 15–17 tập ứng viên không dùng nhãn (A, CONSTRUCT-β với mọi β, MBR, các câu trả lời). Coordinate ascent: lần lượt đổi lựa chọn của từng clip trong khi giữ các clip khác cố định. Không dùng nhãn, nhưng cần cả tập test cùng lúc (transductive). *(Sửa 18/12: lượt chạy đầu cho thực đơn của B chứa cả đầu ra của C, vốn dùng nhãn; bản sửa bỏ C khỏi thực đơn, kết quả gần như không đổi.)*
 - **C** = CONSTRUCT với các câu trả lời được đánh trọng số sao cho phân phối số nhóm khớp với tham chiếu của tập đích. Đây là **oracle**, dùng nhãn, chỉ để chẩn đoán.
 - **D** = B kết hợp trọng số của C.
 
@@ -824,15 +824,26 @@ Sửa từng cái thì được bao nhiêu?
 | | MER25 | MER26 | OV | EmoS | Gộp 7B | Gộp 3B | Gộp MiniCPM-o |
 |---|---|---|---|---|---|---|---|
 | A | 64,67 | 72,13 | 68,52 | 59,99 | | | |
-| B | 65,88 | 73,32 | 69,64 | 60,58 | | | |
-| **B − A** | +1,21 | +1,19 | +1,12 | +0,59 | **+1,03 [+0,71; +1,35]** | +0,92 | +0,73 |
+| B | 65,86 | 73,29 | 69,67 | 60,57 | | | |
+| **B − A** | +1,20 | +1,16 | +1,15 | +0,58 | **+1,02 [+0,70; +1,35]** | +0,91 | +0,70 |
 | C − A | +1,84 | +0,65 | +0,85 | −1,39 | +0,49 [+0,08; +0,90] | −0,00 | +0,37 |
 | D − C | −0,25 | +0,80 | +0,68 | +1,21 | +0,61 | +0,84 | +0,46 |
 
 Q3 (đổi sang B chỉ khi cận dưới gộp > 0 và không tập nào dưới −0,5): **ĐẠT ở cả ba backbone**.
 
+**B thay đổi quyết định ở đâu** (7B, không dùng nhãn):
+
+| | MER25 | MER26 | OV | EmoS |
+|---|---|---|---|---|
+| Clip giữ nguyên tập của CONSTRUCT | 63% | 67% | 70% | 64% |
+| Clip thêm từ / bớt từ | 25% / 3% | 21% / 4% | 18% / 5% | 23% / 5% |
+| Số từ thêm, theo 5 nhóm độ bất đồng (thấp → cao) | +0,01 / +0,12 / +0,14 / +0,47 / +1,06 | +0,03 / +0,03 / +0,10 / +0,27 / +1,04 | +0,01 / +0,01 / +0,00 / +0,32 / +0,92 | +0,02 / +0,05 / +0,09 / +0,38 / +1,04 |
+
+B gần như chỉ **thêm khoảng một nhãn ở 20% clip bất đồng nhất**, còn các clip đồng thuận giữ nguyên. Lý do: per-clip F lấy trung bình điều hòa của P và R **trong từng clip**, nên một clip lệch P/R bị phạt nặng. EW-F lấy trung bình P và R **trên cả tập** rồi mới lấy trung bình điều hòa, nên chịu được việc một số clip mơ hồ đổi precision lấy recall, miễn là các clip đồng thuận vẫn chính xác.
+
+
 **Đọc kết quả.**
-- **Lệch mục tiêu là nguồn mất điểm thật, khoảng 1 điểm, sửa được không cần nhãn**, và dương ở mọi tập và mọi backbone. B ra thêm 0,24–0,36 từ mỗi clip, đặt vào những clip đám đông có bằng chứng; đúng như EW-F thưởng cho recall trên tập dày.
+- **Lệch mục tiêu là nguồn mất điểm thật, khoảng 1 điểm, sửa được không cần nhãn**, và dương ở mọi tập và mọi backbone. B ra thêm 0,25–0,37 từ mỗi clip, đặt vào những clip đám đông có bằng chứng; đúng như EW-F thưởng cho recall trên tập dày.
 - **Lệch độ dày khó sửa:** ngay cả khi biết trước độ dày đích (C), kết quả giúp ở tập dày, hại EmoS (−1,39) và không ổn định giữa các backbone. Lý do: đánh lại trọng số câu trả lời không tạo ra bằng chứng mới.
 - Lợi của B vẫn cộng thêm được khi đám đông đã được chỉnh (D − C dương ở 3/4 tập).
 
@@ -842,7 +853,7 @@ Q3 (đổi sang B chỉ khi cận dưới gộp > 0 và không tập nào dướ
 - **Rủi ro:** B cần cả tập test, không chạy cho một clip lẻ; reviewer sẽ hỏi.
 - [Đánh giá] Khuyến nghị giữ A làm phương pháp chính, trình bày B như "corpus-aware CONSTRUCT" trong phần độ dày.
 
-> "CONSTRUCT optimises a per-clip F, whereas EW-F pools precision and recall over the corpus. Optimising the corpus objective directly (by coordinate ascent over each clip's candidate sets, using no labels but the whole test pool) adds 1.03 points (95% CI [0.71, 1.35]) and improves every benchmark and backbone. Re-weighting the crowd toward the true reference density, even with oracle knowledge, helps on dense references but hurts on the sparse one."
+> "CONSTRUCT optimises a per-clip F, whereas EW-F pools precision and recall over the corpus. Optimising the corpus objective directly (by coordinate ascent over each clip's candidate sets, using no labels but the whole test pool) adds 1.02 points (95% CI [0.70, 1.35]) and improves every benchmark and backbone. Re-weighting the crowd toward the true reference density, even with oracle knowledge, helps on dense references but hurts on the sparse one."
 
 ---
 
@@ -857,7 +868,7 @@ Q3 (đổi sang B chỉ khi cận dưới gộp > 0 và không tập nào dướ
 | Độ dày tham chiếu giải thích sự đảo cấu hình (chưa định lượng) | Độ dày là nguyên nhân chính (khoảng 60% đến gần toàn bộ), có bằng chứng hai chiều; thành phần tham chiếu là phụ | 15, EmoS hợp |
 | CONSTRUCT chậm hơn AffectGPT-RL khoảng 3,3 lần | Từ video thô, độ trễ ngang nhau (7,9 so với 7,8 giây/clip); GPU tốn khoảng 3,6 lần | độ trễ |
 | (chưa có) | Đám đông không quan sát được độ dày giữa các benchmark | 18 |
-| (chưa có) | Lệch mục tiêu theo clip / theo corpus là nguồn mất điểm sửa được không cần nhãn (+1,03) | 19–20 |
+| (chưa có) | Lệch mục tiêu theo clip / theo corpus là nguồn mất điểm sửa được không cần nhãn (+1,02) | 19–20 |
 | (chưa có) | Khoảng trống: ở tập dày là số lượng nhãn, ở tập thưa là xác định nhãn | 11 |
 | (chưa có) | Ráp cần đám đông đa dạng; model RL đã công bố cho đám đông sụp | 12–13 |
 | (chưa có) | Đa dạng đến từ MLLM; giới hạn 4 nhãn của extractor không ràng buộc | 09, 16 |
