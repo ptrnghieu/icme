@@ -19,3 +19,15 @@ Per clip: oracle construction = best subset (<= 6 emotions, emotion = 5-wheel si
 | Oracle emotions outside top-k by support | 48% | 40% | 44% | 60% |
 | CONSTRUCT extra emotions per clip (mean support; share >= 8) | 1.17 (6.1; 30%) | 0.93 (6.5; 36%) | 1.21 (6.8; 38%) | 1.85 (7.0; 41%) |
 | CONSTRUCT missed oracle emotions per clip (mean support; share <= 2) | 1.54 (2.2; 70%) | 0.99 (2.5; 63%) | 0.97 (2.4; 67%) | 0.56 (2.5; 67%) |
+
+## Frozen vs SFT vs RL crowds on OV-MERD+ (532 clips; a13/trained_sig.py, same functions)
+
+AUROC = support (share of the 16 answers naming a group) as a score for "group is in the reference", unique groups per clip x wheel, five wheels pooled.
+
+| crowd | AUROC | positive rate | CONSTRUCT | identity oracle | oracle construction | extra per clip (share support >= 8) | missed per clip (share support <= 2) |
+|---|---|---|---|---|---|---|---|
+| Qwen2.5-Omni-7B, frozen | 0.783 | 0.42 | 68.52 | 86.61 | 90.66 | 1.21 (38%) | 0.97 (67%) |
+| AffectGPT, SFT (public MER-Caption+ face epoch 35) | 0.754 | 0.42 | 66.03 | 86.62 | 89.54 | 1.51 (49%) | 0.96 (59%) |
+| AffectGPT-RL, SFT+RL (released epoch 60) | 0.655 | 0.58 | 68.35 | 74.88 | 80.11 | 0.96 (92%) | 0.25 (37%) |
+
+AffectGPT and AffectGPT-RL use the ovlabel prompt (short label answers), face input and their own architecture; AffectGPT reproduction is below the published number (single answer 60.63 vs 62.52), so this is not a controlled SFT-on-the-same-backbone test.
