@@ -591,12 +591,15 @@ MiniCPM-o: regret chọn 0,012–0,016, lớn hơn 7B, khớp với việc CONST
 | Phần lấy được: CONSTRUCT | 19,8% | 24,5% | 6,0% | 12,7% |
 | … phương án B (mục tiêu corpus, không nhãn) | 34,1% | 49,1% | 28,5% | 20,8% |
 | … CONSTRUCT-β\* (một β chung, dùng nhãn) | 73,3% | 69,4% | 40,0% | 12,7% |
+| … CC-full, β = 1 (mục tiêu corpus, không nhãn; 18/12) | 33,9% | 50,0% | 26,5% | 18,4% |
+| … CC-full, β\* chọn bằng nhãn của tập (18/12) | 74,4% | 71,7% | 44,1% | 18,4% |
 | Clip có khoảng trống nhưng CONSTRUCT ≤ MBR | 56% | 37% | 40% | 43% |
 
 **Đọc kết quả.**
 1. **Về nguyên tắc, ráp đúng hướng.** Khoảng trống 4,7–8,3 điểm: ở khoảng một nửa số clip, đáp án tốt nhất là tập mà không câu nào nói nguyên vẹn, nhưng các mảnh đều có trong đám đông.
 2. **CONSTRUCT chỉ lấy 6–25%, vì hai lý do:**
    - **Sai số lượng nhãn** (tập dày): chỉ cần chỉnh một β chung cho cả tập đã lấy lại khoảng 70%. Một phần sửa được không cần nhãn (phương án B).
+   - Cùng ở β tối ưu, mục tiêu corpus (CC) và mục tiêu theo clip lấy được gần như nhau (74,4 / 71,7 / 44,1 / 18,4% so với 73,3 / 69,4 / 40,0 / 12,7%): khác biệt giữa dòng B/CC và dòng CONSTRUCT-β\* nằm ở β (1 so với chọn bằng nhãn), không ở hàm mục tiêu.
    - **Sai nhãn nào** (tập thưa, như trường hợp B): chỉnh số lượng không giúp gì trên EmoS. Giới hạn ở đây là AUROC 0,75–0,81 của tần suất.
 3. **Không phải do tìm kiếm** (mục 10).
 4. **100% không phải mục tiêu thực tế:** oracle nhìn đáp án, kể cả phần ngẫu nhiên của quá trình gán nhãn.
