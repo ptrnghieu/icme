@@ -842,6 +842,22 @@ Q3 (đổi sang B chỉ khi cận dưới gộp > 0 và không tập nào dướ
 B gần như chỉ **thêm khoảng một nhãn ở 20% clip bất đồng nhất**, còn các clip đồng thuận giữ nguyên. Lý do: per-clip F lấy trung bình điều hòa của P và R **trong từng clip**, nên một clip lệch P/R bị phạt nặng. EW-F lấy trung bình P và R **trên cả tập** rồi mới lấy trung bình điều hòa, nên chịu được việc một số clip mơ hồ đổi precision lấy recall, miễn là các clip đồng thuận vẫn chính xác.
 
 
+**Bản tối ưu đầy đủ và bản không cần cả tập test (làm thêm, 18/12; `v31_report_corpus_construct_2026-12-18.md`).** Thực đơn của B là một không gian ứng viên tùy ý. **CONSTRUCT theo corpus (CC)** bỏ thực đơn: giữ đúng không gian của CONSTRUCT (12 từ ứng viên, tối đa 6 từ), chỉ thay thước đo. Mỗi bước thêm hoặc bớt một từ được chấm bằng mức thay đổi của EW-F ước lượng trên cả tập (theo đám đông, không nhãn). Có ba cách lấy "phần còn lại của tập":
+- **CC-full:** dùng chính tập đang chấm, lặp trên mọi clip (cần cả tập test).
+- **CC-xfit (cross-fitting):** chia đôi tập; clip ở nửa này quyết định dựa trên thống kê của nửa kia, rồi đổi vai.
+- **CC-loso:** mỗi clip quyết định dựa trên thống kê của **ba benchmark khác**; không dùng bất kỳ thống kê nào của tập đang chấm.
+
+| Gộp 4 tập, so với A | 7B | 3B | MiniCPM-o |
+|---|---|---|---|
+| B (thực đơn) | +1,02 [+0,70; +1,35] | +0,91 | +0,70 |
+| CC-full | +0,96 [+0,67; +1,27] | +0,89 | +0,92 |
+| CC-xfit | +1,02 [+0,71; +1,33] | +1,04 | +0,97 |
+| **CC-loso** | **+1,01 [+0,71; +1,32]** | **+0,96** | **+0,88** |
+
+Từng tập trên 7B (CC-loso): +1,61 / +0,92 / +1,29 / +0,23 (EmoS không có ý nghĩa). Cả ba bản đều giữ khoảng 2/3 clip như A và thêm khoảng 1 từ ở 20% clip bất đồng nhất.
+
+**Hệ quả:** lợi ích **không phụ thuộc** việc có cả tập test. Thống kê "phần còn lại của tập" lấy từ benchmark khác cũng cho cùng mức lợi. Vậy CC-loso là một **quy tắc cho từng clip**: chỉ cần mức precision và recall điển hình mà đám đông của các benchmark khác ước lượng, và dùng được cho clip mới. Phản biện "transductive" được gỡ.
+
 **Đọc kết quả.**
 - **Lệch mục tiêu là nguồn mất điểm thật, khoảng 1 điểm, sửa được không cần nhãn**, và dương ở mọi tập và mọi backbone. B ra thêm 0,25–0,37 từ mỗi clip, đặt vào những clip đám đông có bằng chứng; đúng như EW-F thưởng cho recall trên tập dày.
 - **Lệch độ dày khó sửa:** ngay cả khi biết trước độ dày đích (C), kết quả giúp ở tập dày, hại EmoS (−1,39) và không ổn định giữa các backbone. Lý do: đánh lại trọng số câu trả lời không tạo ra bằng chứng mới.
