@@ -346,6 +346,8 @@ MiniCPM-o: regret chọn 0,012–0,016, lớn hơn 7B, khớp với C − MBR l�
 | Phần khoảng trống lấy được: CONSTRUCT | 19,8% | 24,5% | 6,0% | 12,7% |
 | … B (mục tiêu corpus, không nhãn)\* | 34,1% | 49,1% | 28,5% | 20,8% |
 | … CONSTRUCT-β\* (một β dùng nhãn cả tập)\* | 73,3% | 69,4% | 40,0% | 12,7% |
+| … CC-full, β = 1 (mục tiêu corpus, không nhãn; 18/12) | 33,9% | 50,0% | 26,5% | 18,4% |
+| … CC-full, β\* chọn bằng nhãn của tập (18/12) | 74,4% | 71,7% | 44,1% | 18,4% |
 | Clip có headroom nhưng CONSTRUCT ≤ MBR | 56% | 37% | 40% | 43% |
 
 \* Phân rã tính ngày 16/12 bằng số học trên các kết quả đã chấm: mô tả, không đăng ký trước. Phần lấy được = (phương pháp − MBR) / (oracle ráp − oracle chọn).
