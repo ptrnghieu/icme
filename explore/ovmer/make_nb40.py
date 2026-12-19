@@ -16,10 +16,16 @@ Cùng prompt, cùng cấu hình với Bảng 1 (16 mẫu + greedy, vLLM 0.34, te
 | `'D'` | MER2026-FG test (998 clip) |
 
 Lần chạy đầu của mỗi `NAME`: `RUN_FULL = False` (cổng QA + smoke 6 clip), gửi `v27_out_<NAME>.tar` cho Claude. Sau khi Claude xác nhận: `RUN_FULL = True`,
-gắn output cũ làm Input, chạy lại (mỗi `NAME` cần 1–3 session; dòng cuối `NOT DONE` thì chạy thêm). Output dẫn xuất từ MER: **để notebook private**.""")
+gắn output cũ làm Input, chạy lại (mỗi `NAME` cần 1–3 session; dòng cuối `NOT DONE` thì chạy thêm). Output dẫn xuất từ MER: **để notebook private**.
+
+**USC (thêm 2026-12-19):** sau khi mô tả và nhãn của một lượt xong, notebook chạy USC cho lượt đó, cùng cấu hình như Bảng 1: USC-text
+(Qwen2.5-7B-Instruct chọn từ văn bản) rồi USC-self (Omni-7B chọn, có video và audio). Với `'A'`, `'B'` (sinh mẫu đã xong) và `'C'`, `'D'` (đang chạy):
+đặt `RUN_FULL = True`, gắn **toàn bộ output cũ của notebook 40 cho `NAME` đó** làm Input, chạy lại; phần sinh mẫu tự bỏ qua, chỉ chạy USC
+(resume theo clip; USC-self cho EmoS-MELD cần nhiều session). Dòng cuối `ALL DONE` khi cả sinh mẫu và USC của hai lượt đều đủ.""")
 
 code("""NAME = 'B'                                    # 'A' MER2025-FG ; 'B' OV-MERD+ ; 'C' EmoS-MELD-2 ; 'D' MER2026-FG test
 RUN_FULL = False                              # True only after Claude has checked the smoke outputs of this NAME
+RUN_USC = True                                # USC-text and USC-self for every finished run (needs RUN_FULL)
 BUDGET_H, SMOKE = 10.3, 6
 M7, MX = 'Qwen/Qwen2.5-Omni-7B', 'Qwen/Qwen2.5-7B-Instruct'
 KOUT, WORK = '/kaggle/working', '/tmp/v27'
@@ -54,7 +60,8 @@ else:
         K.sh(f'{sys.executable} {OV}/v2_emos_split.py --emos {WORK}/emos --items {ITEMS} --out {WORK}/items_emos2.jsonl'); ITEMS = f'{WORK}/items_emos2.jsonl'
 K.sh(f'cp {ITEMS} {KOUT}/items_v27_{NAME}.jsonl')
 snapshot_download(MX); snapshot_download(M7)
-for pat in (f'desc_O7r*_{NAME}.jsonl', f'labels_O7r*_{NAME}.jsonl', f'qa40_{NAME}.md', f'smoke40_*_{NAME}_*.jsonl', f'retry40_*_{NAME}.done'):
+for pat in (f'desc_O7r*_{NAME}.jsonl', f'labels_O7r*_{NAME}.jsonl', f'qa40_{NAME}.md', f'smoke40_*_{NAME}_*.jsonl', f'retry40_*_{NAME}.done',
+            f'usc40_*_{NAME}.jsonl'):
     K.restore(KOUT, pat)
 items = [json.loads(l) for l in open(ITEMS)]
 print(SETS, 'items', len(items), '| with subtitle', sum(1 for it in items if it.get('sub')))
@@ -160,12 +167,29 @@ for tag, model, fam, mod in CONDS:
 if not (RUN_FULL and QA_OK):
     print('full runs skipped:', 'RUN_FULL is False (smoke only)' if not RUN_FULL else 'QA gate FAILED: send qa40_*.md and the logs to Claude')""")
 
+code("""# USC for every finished run (config of Table 1: text = Qwen2.5-7B-Instruct, self = Omni-7B with the clip; v4_usc.py), resumable by clip
+def usc_summary(pat):
+    ok = [json.loads(l) for p in glob.glob(f'{KOUT}/{pat}') for l in open(p) if json.loads(l).get('ok')]
+    if ok: print(pat, '| records', len(ok), '| parsed', f"{100 * sum(r['parsed'] for r in ok) / len(ok):.1f}%", '| too long', sum(r['too_long'] for r in ok),
+                 '| choice histogram', [sum(r['choice'] == i for r in ok) for i in range(16)])
+USC_OUT = {}
+for mode in ('text', 'self'):                      # all text jobs first (fast), then self
+    for tag, *_ in CONDS:
+        D = f'{KOUT}/desc_{tag}_{NAME}.jsonl'; out = f'usc40_{mode}_{tag}_{NAME}.jsonl'; USC_OUT[out] = len(keys_in(os.path.basename(D)))
+        if RUN_FULL and RUN_USC and DONE.get(tag) and len(keys_in(out)) < USC_OUT[out] and left() > 0.4:
+            cmd = f'{U} --mode text --tp 2' if mode == 'text' else f'{U} --mode self --model {M7} --tp 2'
+            wait([run('0,1', [f'{VPY} {cmd} --descs {D} --items {ITEMS} --out {KOUT}/{out} --hours {left() - 0.3:.2f}'], f'log_usc_{mode}_{tag}.txt')], 120, (out,))
+        usc_summary(out)
+        K.snapshot(KOUT, f'v27_out_{NAME}.tar')
+USC_DONE = all(len(keys_in(o)) >= n > 0 for o, n in USC_OUT.items())
+print('USC', {o: f'{len(keys_in(o))}/{n}' for o, n in USC_OUT.items()}, '| done', USC_DONE)""")
+
 code("""# label-free summary and the archive to send back
 F = [p for tag, *_ in CONDS for p in (f'{KOUT}/desc_{tag}_{NAME}.jsonl', f'{KOUT}/labels_{tag}_{NAME}.jsonl') if os.path.exists(p)]
 if F: subprocess.run([sys.executable, f'{OV}/v2_qa.py', 'files', '--files', ','.join(F), '--examples', '0'], check=False)
-print('items', len(items), '| done', DONE)
+print('items', len(items), '| done', DONE, '| USC done', USC_DONE)
 print('excluded after retry:', {t: open(p).read().strip() for t, *_ in CONDS for p in [f'{KOUT}/retry40_{t}_{NAME}.done'] if os.path.exists(p)})
-all_done = RUN_FULL and all(DONE.values())
+all_done = RUN_FULL and all(DONE.values()) and (USC_DONE or not RUN_USC)
 print('ALL DONE' if all_done else ('SMOKE ONLY: send v27_out_%s.tar to Claude' % NAME if not RUN_FULL else 'NOT DONE: attach this output as Input and run again'))
 K.snapshot(KOUT, f'v27_out_{NAME}.tar'); print('total', round((time.time() - T0) / 3600, 2), 'h')""")
 
