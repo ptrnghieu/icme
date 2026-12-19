@@ -27,9 +27,11 @@ ROWS = [("Table A", ["GREEDY", "TOPK", "VOTE", "MBR", "USC-text", "USC-self", "C
         ("Table B (selected on the run itself)", ["KOFN*", "THR*", "CONSTRUCT-beta*"])]
 
 
-def run_one(ds, run, a4, ew, G, NM, gw, boot):
+def run_one(ds, run, a4, ew, G, NM, gw, boot, keep=None):
     run = {"labels": run} if isinstance(run, str) else run
     keys, X, Xs, GT = V.load_set(ds, run["labels"], None if ds != "MER2026-FG" else a4["mer26_items"], a4)
+    if keep is not None:  # score every run on the clips present in all runs (a clip excluded after retry in one run is dropped)
+        sel = [i for i, k in enumerate(keys) if k in keep]; keys = [keys[i] for i in sel]; GT = [GT[i] for i in sel]
     o, P, pt, _ = score_one(keys, X, Xs, GT, run, ds, ew, G, NM, boot, need_full_usc=True)
     fast = Fast(ew, GT); one = np.ones(len(keys))
     extra = {"GROUP-TOPK": {}, "GROUP-MAJ": {}, "MARGINAL-EF": {}, "WORD-CONSTRUCT": {}, "AGENT-MER-PUB": {}, "MULTIMER-PUB": {}}
@@ -52,7 +54,9 @@ def main(a):
     out, L = {}, ["# Item 06(a) extended: all decoders over independent sampling runs, Omni-7B (v34_seeds_all.py; aggregate only)", "",
                   "Run 1 = seed 1000 (original), runs 2-3 = seeds 2000, 3000. Table B rows choose their parameter with the labels of the same run and set.", ""]
     for ds, runs in spec.items():
-        R, K = zip(*[run_one(ds, r, a4, ew, G, NM, gw, a.boot) for r in runs])
+        keep = set.intersection(*[set(V.load_set(ds, (r if isinstance(r, str) else r["labels"]), None if ds != "MER2026-FG" else a4["mer26_items"], a4)[0])
+                                  for r in runs])
+        R, K = zip(*[run_one(ds, r, a4, ew, G, NM, gw, a.boot, keep) for r in runs])
         assert all(k == K[0] for k in K), [len(k) for k in K]
         L += [f"## {ds} ({R[0]['n']} clips; {len(R)} runs)", "",
               "| decoder | " + " | ".join(f"run {i + 1}" for i in range(len(R))) + " | mean +- SD | CONSTRUCT - row, mean +- SD | words |",
