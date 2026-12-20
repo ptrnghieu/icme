@@ -27,3 +27,6 @@ Mean gain over the four sets: beta* +2.00; A1 +1.75; A2 +1.57; B +1.13; CC +1.03
 
 Mean gain over the four sets: beta* +1.90; A1 +1.74; A2 +1.51; B +0.86; CC +0.76
 
+
+## Decision (user, 2026-12-20)
+A1 and A2 use the declared reference density of the evaluated set, i.e. annotation information of the target set: **not valid** for a label-free decoder (user decision). Only B (clip-level beta from crowd entropy, z-scored within the pool, alpha set without target labels) and CC remain as label-free adaptive variants.
