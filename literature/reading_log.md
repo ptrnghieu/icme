@@ -119,3 +119,26 @@ Kết quả thô lưu trong scratchpad của phiên:
 | VEENA | 2605.21980 | ICML 2026 | 49,86 (Qwen3-VL-8B) | không huấn luyện, chỉ video + text |
 | Preprint: MER-R1 70,68; AffectVerse 66,50; Emotion-LLaMAv2 64,00; OmniOPSD 59,52 | | arXiv | | Qwen2.5-Omni-7B zero-shot được báo 63,36 (AffectVerse) và 53,13 (Emotion-LLaMAv2) |
 **BỊ CHẶN (không có full text):** MAGIC-MER (ACM MM 2026; ACM DL), CIAR "Cognitively-Inspired Adaptive Reasoning" (ACM MM 2026; ACM DL), Clue2Emo (ICASSP 2026; IEEE). README repo MAGIC-MER không có bảng số. Cần user tải PDF.
+
+## Lý thuyết cho V1 (clip-level CONSTRUCT tuyến tính hóa), đọc 2026-12-20 (phần chính; chưa đọc phụ lục chứng minh)
+
+### Parambath, Usunier, Grandvalet, NeurIPS 2014. Optimizing F-Measures by Cost-Sensitive Classification. https://hal.science/hal-01196627v1
+- Method: F_β nhị phân và micro-F_β đa nhãn là hàm pseudo-linear (tỉ số tuyến tính) của error profile (FN, FP từng lớp), nên cực đại F tương đương phân loại có trọng số chi phí với chi phí a(F*) (Prop. 4); chi phí xấp xỉ cho lời giải gần tối ưu (Prop. 5–6). F1: chi phí (1 − F*/2, F*/2), khôi phục ngưỡng F*/2 của Lipton et al.
+- §2.2: macro-F không pseudo-linear; per-instance F_β "không nằm trực tiếp trong khung" vì mỗi mẫu cần một bài toán chi phí riêng. Remark 3: theo khung EUM của Ye et al.
+- Thực nghiệm: SVM/LR có chi phí + chỉnh ngưỡng trên Adult, Letter, News20, Siam.
+- Liên quan V1: lý do quyết định tối ưu F là tuyến tính (có chi phí). F(P̄, R̄) của EW-F không pseudo-linear theo (P̄, R̄) nên không dùng trực tiếp được kết quả chính xác; V1 dựa vào lập luận bậc một.
+
+### Koyejo, Natarajan, Ravikumar, Dhillon, NeurIPS 2014. Consistent Binary Classification with Generalized Performance Metrics. https://proceedings.neurips.cc/paper_files/paper/2014/file/98053046e0dce5c7d946c67b96a85e18-Paper.pdf
+- Họ metric = tỉ số tổ hợp tuyến tính của TP, FP, FN, TN (accuracy, AM, F_β, Jaccard, …). Thm 2: classifier Bayes tối ưu = ngưỡng trên P(y=1|x), δ* = (d2 L* − c2)/(c1 − d1 L*); chứng minh bằng điều kiện tối ưu bậc một (Phụ lục B). F_β: δ* = L*/(1+β²).
+- Hai thuật toán nhất quán: plug-in + chọn ngưỡng (Alg. 1), ERM có trọng số (Alg. 2). Thực nghiệm REUTERS, LETTERS, SCENE, WEBPAGE.
+- Liên quan V1: cùng kỹ thuật (điều kiện bậc một). EW-F không thuộc họ tỉ số tuyến tính của confusion matrix → không trích Thm 2 như kết quả cho EW-F.
+
+### Narasimhan, Vaish, Agarwal, NeurIPS 2014. On the Statistical Consistency of Plug-in Classifiers for Non-decomposable Performance Measures. https://proceedings.neurips.cc/paper_files/paper/2014/file/3644e33a5161ec5f3997a6acb98d4447-Paper.pdf
+- Thm 1: plug-in (ước lượng η + ngưỡng thực nghiệm) nhất quán cho mọi Ψ(TPR, TNR, p) liên tục có classifier Bayes dạng ngưỡng (Assumption A); áp cho AM, F_β (qua Lemma 7 = Ye et al.), G-TP/PR. Thm 12: với η liên tục, mọi Ψ đơn điệu tăng theo TPR, TNR.
+- Footnote 1: tách "cực đại hàm của kỳ vọng" (khung của bài) với khung quyết định (kỳ vọng của metric trên n mẫu, Ye et al.).
+- Liên quan V1: ủng hộ coi EW-F là hàm của các trung bình (PU/EUM) và tối ưu bằng quyết định plug-in. Chỉ cho bài toán nhị phân.
+
+### Dembczyński, Kotłowski, Koyejo, Natarajan, ICML 2017. Consistency Analysis for Binary Classification Revisited. http://proceedings.mlr.press/v70/dembczynski17a/dembczynski17a.pdf
+- Đặt tên lại EUM/DTA thành PU (Population Utility) và ETU (Expected Test Utility). Thm 1: hai khung tương đương tiệm cận với metric TP-monotonic, p-Lipschitz; Thm 2: ví dụ precision điều chỉnh cho thấy chênh lệch ở cỡ mẫu nhỏ.
+- §4.1 Lemma 2: nếu Φ khả vi hai lần, |E[Φ(û, v̂, p̂)] − Φ(ũ, v̂, p̃)| ≤ A/(2n) (số hạng bậc một triệt tiêu); Lemma 3 bậc hai O(n^{-3/2}); Alg. 1 xấp xỉ ETU trong O(n). §4.2: ETU nhạy với mô hình xác suất sai, cần hiệu chỉnh.
+- Liên quan V1/CC: ủng hộ bước plug-in "metric của các kỳ vọng ≈ kỳ vọng của metric" với sai số O(1/n). Phát biểu cho (u, v, p) nhị phân; với EW-F chỉ là tương tự, không phải định lý trực tiếp.
