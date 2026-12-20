@@ -1,6 +1,6 @@
 <!-- v34_seeds_all.py (commit bfafea0) on runs 1-3; descriptive; aggregate only. Scored 2026-12-19 in a container that was then replaced; this file was written from the printed scorer output.
-MER2025-FG, OV-MERD+: USC complete for all runs (notebook 40 USC step, parse 100%, too long 0). MER2026-FG: USC runs 2-3 failed to start (vLLM 'Device string must not be empty': the session had no GPU), pending.
-EmoS-MELD: runs 2-3 scored 2026-12-20 (section at the end); run 1 taken from the committed single-run reports; USC runs 2-3 pending.
+MER2025-FG, OV-MERD+: USC complete for all runs (notebook 40 USC step, parse 100%, too long 0). MER2026-FG and EmoS-MELD: USC runs 2-3 added 2026-12-20 (second notebook 40 USC run with GPU; 998/998 and 1,932/1,932 clips, parse 100%, too long 0; USC-text picks Response 0 in 82-89% of clips, USC-self Response 1 in 65-69%).
+EmoS-MELD: runs 2-3 scored 2026-12-20 (section at the end); run 1 taken from the committed single-run reports.
 Check 2026-12-20: rescoring runs 2-3 of MER2025-FG, OV-MERD+ and MER2026-FG from the re-uploaded outputs reproduces every number below. -->
 # Item 06(a) extended: all decoders over independent sampling runs, Omni-7B (v34_seeds_all.py; aggregate only)
 
@@ -55,7 +55,7 @@ Label-free USC checks (runs 2-3): MER2025-FG USC-text picks Response 0 in 87% of
 | THR* [0.35, 0.35, 0.3] | 68.70 | 69.26 | 68.39 | 68.78 +- 0.44 | +1.59 +- 0.12 (vs CONSTRUCT-beta*) | 3.59 |
 | CONSTRUCT-beta* [1.75, 1.5, 2.0] | 70.26 | 70.97 | 69.87 | 70.37 +- 0.56 | -1.43 +- 0.38 | 2.93 |
 
-## MER2026-FG (997 clips; 3 runs; USC runs 2-3 pending)
+## MER2026-FG (997 clips; 3 runs)
 
 | decoder | run 1 | run 2 | run 3 | mean +- SD | CONSTRUCT - row, mean +- SD | words |
 |---|---|---|---|---|---|---|
@@ -64,8 +64,8 @@ Label-free USC checks (runs 2-3): MER2025-FG USC-text picks Response 0 in 87% of
 | TOPK | 68.19 | 67.03 | 67.41 | 67.54 +- 0.59 | +4.98 +- 0.94 | 2.19 |
 | VOTE | 58.95 | 57.59 | 57.70 | 58.08 +- 0.76 | +14.45 +- 1.11 | 1.36 |
 | MBR | 70.98 | 70.74 | 70.98 | 70.90 +- 0.14 | +1.63 +- 0.46 | 2.55 |
-| USC-text | 61.12 | pending | pending | 61.12 (1 run) | +11.01 | 2.46 |
-| USC-self | 62.24 | pending | pending | 62.24 (1 run) | +9.89 | 2.51 |
+| USC-text | 61.12 | 61.37 | 61.73 | 61.41 +- 0.31 | +11.12 +- 0.28 | 2.48 |
+| USC-self | 62.24 | 61.96 | 61.37 | 61.86 +- 0.44 | +10.67 +- 0.71 | 2.44 |
 | CONSTRUCT | 72.13 | 72.81 | 72.64 | 72.53 +- 0.35 |  | 2.08 |
 | *Checklist baselines* | | | | | | |
 | GROUP-TOPK | 62.48 | 61.50 | 61.81 | 61.93 +- 0.50 | +10.60 +- 0.85 | 1.74 |
@@ -79,7 +79,7 @@ Label-free USC checks (runs 2-3): MER2025-FG USC-text picks Response 0 in 87% of
 | THR* [0.25, 0.3, 0.2] | 75.21 | 75.95 | 75.98 | 75.72 +- 0.44 | -1.27 +- 0.28 (vs CONSTRUCT-beta*) | 3.85 |
 | CONSTRUCT-beta* [2.0, 1.75, 2.0] | 74.24 | 74.41 | 74.70 | 74.45 +- 0.23 | -1.92 +- 0.28 | 2.85 |
 
-## EmoS-MELD (run 1: 1,931 clips, from v16_report_tables_7B and v23_report_addendum7_baselines; runs 2-3: 1,932 clips; USC runs 2-3 pending)
+## EmoS-MELD (run 1: 1,931 clips, from v16_report_tables_7B and v23_report_addendum7_baselines; runs 2-3: 1,932 clips)
 
 Runs 2-3 scored 2026-12-20 from the re-uploaded notebook 40 outputs (references from the notebook items file, identical to v2_score.emos_gt on EmoS commit 4fd2d8c for 1,932/1,932 clips). The one clip missing from run 1 changes a mean over 1,932 clips by at most about 0.05.
 
@@ -90,8 +90,8 @@ Runs 2-3 scored 2026-12-20 from the re-uploaded notebook 40 outputs (references 
 | TOPK | 57.07 | 57.67 | 57.53 | 57.42 +- 0.31 | +2.70 +- 0.19 |
 | VOTE | 52.41 | 52.22 | 52.07 | 52.23 +- 0.17 | +7.89 +- 0.27 |
 | MBR | 59.07 | 59.55 | 59.58 | 59.40 +- 0.29 | +0.73 +- 0.19 |
-| USC-text | 54.02 | pending | pending | 54.02 (1 run) | +5.97 |
-| USC-self | 53.73 | pending | pending | 53.73 (1 run) | +6.26 |
+| USC-text | 54.02 | 52.75 | 52.94 | 53.24 +- 0.69 | +6.89 +- 0.81 |
+| USC-self | 53.73 | 53.52 | 53.64 | 53.63 +- 0.11 | +6.50 +- 0.24 |
 | CONSTRUCT | 59.99 | 60.26 | 60.13 | 60.13 +- 0.14 |  |
 | *Checklist baselines* | | | | | |
 | GROUP-TOPK | 54.92 | 54.68 | 55.31 | 54.97 +- 0.32 | +5.16 +- 0.39 |
