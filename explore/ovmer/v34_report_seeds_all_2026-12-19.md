@@ -1,6 +1,7 @@
 <!-- v34_seeds_all.py (commit bfafea0) on runs 1-3; descriptive; aggregate only. Scored 2026-12-19 in a container that was then replaced; this file was written from the printed scorer output.
 MER2025-FG, OV-MERD+: USC complete for all runs (notebook 40 USC step, parse 100%, too long 0). MER2026-FG: USC runs 2-3 failed to start (vLLM 'Device string must not be empty': the session had no GPU), pending.
-EmoS-MELD: not scored (run 1 has 1,931 clips, runs 2-3 have 1,932; scorer fixed afterwards to use the clips common to all runs). -->
+EmoS-MELD: runs 2-3 scored 2026-12-20 (section at the end); run 1 taken from the committed single-run reports; USC runs 2-3 pending.
+Check 2026-12-20: rescoring runs 2-3 of MER2025-FG, OV-MERD+ and MER2026-FG from the re-uploaded outputs reproduces every number below. -->
 # Item 06(a) extended: all decoders over independent sampling runs, Omni-7B (v34_seeds_all.py; aggregate only)
 
 Run 1 = seed 1000 (original), runs 2-3 = seeds 2000, 3000. Table B rows choose their parameter with the labels of the same run and set.
@@ -77,3 +78,29 @@ Label-free USC checks (runs 2-3): MER2025-FG USC-text picks Response 0 in 87% of
 | KOFN* [3, 2, 2] | 73.42 | 74.09 | 74.29 | 73.93 +- 0.46 | +0.52 +- 0.27 (vs CONSTRUCT-beta*) | 5.89 |
 | THR* [0.25, 0.3, 0.2] | 75.21 | 75.95 | 75.98 | 75.72 +- 0.44 | -1.27 +- 0.28 (vs CONSTRUCT-beta*) | 3.85 |
 | CONSTRUCT-beta* [2.0, 1.75, 2.0] | 74.24 | 74.41 | 74.70 | 74.45 +- 0.23 | -1.92 +- 0.28 | 2.85 |
+
+## EmoS-MELD (run 1: 1,931 clips, from v16_report_tables_7B and v23_report_addendum7_baselines; runs 2-3: 1,932 clips; USC runs 2-3 pending)
+
+Runs 2-3 scored 2026-12-20 from the re-uploaded notebook 40 outputs (references from the notebook items file, identical to v2_score.emos_gt on EmoS commit 4fd2d8c for 1,932/1,932 clips). The one clip missing from run 1 changes a mean over 1,932 clips by at most about 0.05.
+
+| decoder | run 1 | run 2 | run 3 | mean +- SD | CONSTRUCT - row, mean +- SD |
+|---|---|---|---|---|---|
+| *Table A* | | | | | |
+| GREEDY | 54.38 | 54.42 | 54.38 | 54.39 +- 0.02 | +5.73 +- 0.12 |
+| TOPK | 57.07 | 57.67 | 57.53 | 57.42 +- 0.31 | +2.70 +- 0.19 |
+| VOTE | 52.41 | 52.22 | 52.07 | 52.23 +- 0.17 | +7.89 +- 0.27 |
+| MBR | 59.07 | 59.55 | 59.58 | 59.40 +- 0.29 | +0.73 +- 0.19 |
+| USC-text | 54.02 | pending | pending | 54.02 (1 run) | +5.97 |
+| USC-self | 53.73 | pending | pending | 53.73 (1 run) | +6.26 |
+| CONSTRUCT | 59.99 | 60.26 | 60.13 | 60.13 +- 0.14 |  |
+| *Checklist baselines* | | | | | |
+| GROUP-TOPK | 54.92 | 54.68 | 55.31 | 54.97 +- 0.32 | +5.16 +- 0.39 |
+| GROUP-MAJ | 55.03 | 55.00 | 55.29 | 55.11 +- 0.16 | +5.02 +- 0.22 |
+| MARGINAL-EF | 59.87 | 60.27 | 59.97 | 60.04 +- 0.21 | +0.09 +- 0.09 |
+| WORD-CONSTRUCT | 58.96 | 59.60 | 58.86 | 59.14 +- 0.40 | +0.99 +- 0.31 |
+| AGENT-MER-PUB | 53.27 | 53.47 | 53.34 | 53.36 +- 0.10 | +6.77 +- 0.04 |
+| MULTIMER-PUB | 57.68 | 57.73 | 57.44 | 57.62 +- 0.16 | +2.51 +- 0.19 |
+| *Table B (selected on the run itself)* | | | | | |
+| KOFN* [4, 3, 4] | 57.40 | 57.76 | 57.35 | 57.50 +- 0.22 | +2.64 +- 0.18 (vs CONSTRUCT-beta*) |
+| THR* [0.45, 0.55, 0.45] | 57.74 | 58.34 | 58.18 | 58.09 +- 0.31 | +2.06 +- 0.17 (vs CONSTRUCT-beta*) |
+| CONSTRUCT-beta* [1.0, 1.0, 0.75] | 59.99 | 60.25 | 60.19 | 60.14 +- 0.14 | -0.02 +- 0.04 |
