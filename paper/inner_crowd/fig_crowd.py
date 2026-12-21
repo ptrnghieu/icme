@@ -4,8 +4,8 @@ Data: data/crowd_7b.json, aggregate output of explore/ovmer/v9_extra.py (addendu
 fig_density.py (Times, Okabe-Ito colours, >= 7.5 pt).
   fig_rq1         : reliability of wheel-1 group frequency (share of candidate words whose group is in the reference), with
                     AUROC of group vs exact-word frequency and ECE printed in each panel.
-  fig_rq1_entropy : per-clip EW-F of CONSTRUCT by quintile of crowd entropy (appendix).
-  fig_rq2         : bars = share of novel clips, line = per-clip EW-F gain of CONSTRUCT over MBR, by crowd-diversity quintile.
+  fig_rq1_entropy : per-clip EW-F of the decoder (BALANCE from 2026-12-21, data/crowd_7b_balance.json) by quintile of crowd entropy (appendix).
+  fig_rq2         : bars = share of novel clips, line = per-clip EW-F gain of the decoder (BALANCE) over MBR, by crowd-diversity quintile.
 Usage: python fig_crowd.py --data data/crowd_7b.json --out_rq1 fig_rq1 --out_rq2 fig_rq2 --out_ent fig_rq1_entropy
 """
 import argparse, json
@@ -76,7 +76,7 @@ def main(a):
         ax2 = ax.twinx(); ax2.spines["right"].set_visible(True); ax2.spines["top"].set_visible(False)
         ax2.axhline(0, color=GREY, lw=0.8)
         ax2.plot(Q, [100 * x for x in r["gain_by_div_q"]], color=VERM, marker="D", ms=2.6, lw=1.3, label="gain over MBR")
-        ax2.set_ylim(-1.5, 4.5)
+        ax2.set_ylim(-1.5, 5.5)
         if i:
             ax.set_yticklabels([])
         if i < len(SETS) - 1:

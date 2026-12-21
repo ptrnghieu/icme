@@ -1,5 +1,5 @@
 """Figure 1 (teaser, one column, top right of page 1), modelled on Figure 1 of Mei et al. (ACL 2026, GDWM): one result plot.
-Main comparison: frozen Qwen2.5-Omni-7B with CONSTRUCT, as the inner crowd grows (N = 1..16 sampled answers), against trained
+Main comparison: frozen Qwen2.5-Omni-7B with BALANCE (from 2026-12-21; earlier CONSTRUCT), as the inner crowd grows (N = 1..16 sampled answers), against trained
 OV-MER models that answer once. MBR (select one answer) dotted. 2026-12-09 (user): 3B line and backbone labels removed.
 Numbers (aggregate, OV-MERD+, EW-F):
   7B CONSTRUCT and MBR by N: explore/ovmer/v12_budget.py (2026-12-09; same subsets for every decoder; N = 16: 68.52 / 68.21);
@@ -15,7 +15,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 N = [1, 2, 4, 8, 16]
-U0 = [59.75, 64.85, 66.51, 68.19, 68.52]      # 7B, v12_budget.py (20 subsets per N < 16)
+U0 = [59.75, 64.90, 67.94, 69.48, 69.97]      # 7B BALANCE, v41_balance_ncurve.py (same 20 subsets per N < 16 as v12_budget.py)
 MBR = [60.00, 61.18, 65.19, 66.82, 68.21]     # 7B, v12_budget.py
 U03 = [58.2, 63.3, 65.5, 66.8, 67.65]         # 3B
 AGPT, AGRL = 62.52, 68.05
@@ -40,11 +40,11 @@ def main(a):
     ax.plot(x, MBR, color="#9A9A9A", ls=":", lw=1.0, marker="o", ms=3, mfc="white", zorder=2)
     ax.text(2.05, MBR[2] - 0.45, "MBR", color="#7A7A7A", fontsize=8, va="top", ha="left")
     ax.plot(x, U0, color=BLUE, ls="-", lw=2.0, marker="*", ms=11, mec="black", mew=0.6, zorder=5)
-    ax.text(1.95, 67.35, "CONSTRUCT", color=BLUE, fontsize=8.5, fontweight="bold", va="center", ha="right")
+    ax.text(2.45, 69.75, "BALANCE", color=BLUE, fontsize=8.5, fontweight="bold", va="center", ha="right")
     ax.set_xticks(x); ax.set_xticklabels([str(n) for n in N])
     ax.set_xlabel("Size of the inner crowd (sampled answers $N$)")
     ax.set_ylabel("EW-F on OV-MERD+")
-    ax.set_ylim(57, 69.6); ax.set_xlim(-0.3, 4.3)
+    ax.set_ylim(57, 70.6); ax.set_xlim(-0.3, 4.3)
     ax.grid(axis="y", color="#E3E3E3", lw=0.6); ax.set_axisbelow(True)
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
