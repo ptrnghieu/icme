@@ -19,9 +19,14 @@ Majority voting \citep{wang2023selfconsistency} & 47.26\sd{0.18} & 58.08\sd{0.76
 \midrule
 \textsc{Clip-F} & \underline{64.78}\sd{0.50} & \underline{72.53}\sd{0.35} & \underline{68.94}\sd{0.47} & \underline{60.13}\sd{0.14} & \underline{62.68} & \underline{69.81} & \underline{62.13} & \underline{48.54} \\
 \balance{} (ours) & \textbf{67.31}\sd{0.48} & \textbf{73.90}\sd{0.35} & \textbf{70.07}\sd{0.50} & \textbf{60.45}\sd{0.33} & \textbf{65.52} & \textbf{71.13} & \textbf{63.07} & \textbf{48.85} \\
+\midrule
+\multicolumn{9}{l}{\textit{Label-informed: one hyperparameter selected on the evaluated set$^\star$}} \\
+Agent-MER$^\star$ ($k$) \citep{lai2025agentmer} & 67.94\sd{0.17} & 73.93\sd{0.46} & 68.74\sd{0.56} & 57.50\sd{0.22} & 64.60 & 67.26 & \underline{62.08} & 45.45 \\
+MultiMER$^\star$ ($\tau$) \citep{bao2026multimer} & \underline{68.12}\sd{0.24} & \textbf{75.72}\sd{0.44} & \underline{68.78}\sd{0.44} & \underline{58.09}\sd{0.31} & \underline{64.89} & \underline{70.80} & 61.80 & \underline{45.58} \\
+\balance{}$^\star$ ($\lambda$, ours) & \textbf{69.41}\sd{0.38} & \underline{74.56}\sd{0.21} & \textbf{71.00}\sd{0.47} & \textbf{60.71}\sd{0.25} & \textbf{67.17} & \textbf{71.41} & \textbf{64.35} & \textbf{49.27} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{EW-F of label-free decoders on the same 16 sampled answers. $^\dagger$USC with a text-only LLM as the selector. \textsc{Clip-F}: construction that maximizes the expected F-score of each clip (\S\ref{sec:decoders}). Paired 95\% confidence intervals: Appendix~\ref{app:ci}. Average words per reference: 6.2, 5.1, 3.8, and 1.3 (MER2025-FG to EmoS-MELD). Best in \textbf{bold}, second best \underline{underlined}.}
+\caption{EW-F of decoders on the same 16 sampled answers. Top: label-free decoders. Bottom: label-informed decoders, each with one hyperparameter ($k$, $\tau$, or the rate $\lambda$ of Eq.~\ref{eq:rule}) selected on the references of the evaluated set and run; an upper bound for every method, not a deployable setting. $^\dagger$USC with a text-only LLM as the selector. \textsc{Clip-F}: construction that maximizes the expected F-score of each clip (\S\ref{sec:decoders}). Paired 95\% confidence intervals: Appendix~\ref{app:ci}. Average words per reference: 6.2, 5.1, 3.8, and 1.3 (MER2025-FG to EmoS-MELD). Best in \textbf{bold} and second best \underline{underlined} within each block.}
 \label{tab:main}
 \end{table*}
