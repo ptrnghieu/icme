@@ -39,3 +39,32 @@ Omni-7B, mean ± SD over three seeds:
 | MC/MER2025-FG/seed1 | 1000 | 62.68 | 65.54 | +2.86 [+2.11, +3.59] | 64.49 | +1.82 [+1.17, +2.49] | 0.86, 0.88, 0.77, 0.69, 0.77 |
 | MC/OV-MERD+/seed1 | 532 | 62.13 | 63.17 | +1.04 [+0.22, +1.86] | 62.59 | +0.46 [-0.30, +1.22] | 0.88, 0.90, 0.81, 0.74, 0.83 |
 | MC/EmoS-MELD/seed1 | 1932 | 48.54 | 48.83 | +0.29 [-0.22, +0.86] | 49.28 | +0.74 [+0.27, +1.21] | 0.80, 0.69, 0.69, 0.67, 0.67 |
+
+## V1-loso: λ_w from the other benchmarks' crowds only (added 2026-12-21)
+
+λ_w = mean of the crowd plug-in λ_w of the other three sets (same backbone, same seed), computed from model answers only: no statistic of the evaluated set and no label anywhere. Each clip then decides independently.
+
+| run | V1-loso − C [CI] | λ_w used | λ_w of the evaluated set (not used) |
+|---|---|---|---|
+| 7B/MER2025-FG/seed1 | +1.86 [+1.27, +2.44] | see v39b_v1_loso.py | 0.86, 0.85, 0.83, 0.78, 0.84 |
+| 7B/MER2025-FG/seed2 | +2.34 [+1.68, +2.98] | see v39b_v1_loso.py | 0.85, 0.84, 0.83, 0.78, 0.85 |
+| 7B/MER2025-FG/seed3 | +2.04 [+1.34, +2.67] | see v39b_v1_loso.py | 0.85, 0.85, 0.84, 0.77, 0.86 |
+| 7B/OV-MERD+/seed1 | +1.32 [+0.51, +2.08] | see v39b_v1_loso.py | 0.89, 0.89, 0.87, 0.81, 0.88 |
+| 7B/OV-MERD+/seed2 | +1.20 [+0.60, +1.85] | see v39b_v1_loso.py | 0.85, 0.87, 0.86, 0.82, 0.88 |
+| 7B/OV-MERD+/seed3 | +0.58 [+0.04, +1.23] | see v39b_v1_loso.py | 0.88, 0.89, 0.87, 0.82, 0.89 |
+| 7B/EmoS-MELD/seed1 | +0.29 [-0.21, +0.74] | see v39b_v1_loso.py | 0.83, 0.86, 0.85, 0.81, 0.83 |
+| 7B/EmoS-MELD/seed2 | +0.50 [+0.00, +0.95] | see v39b_v1_loso.py | 0.82, 0.86, 0.86, 0.81, 0.84 |
+| 7B/EmoS-MELD/seed3 | +0.49 [+0.03, +0.97] | see v39b_v1_loso.py | 0.81, 0.86, 0.86, 0.79, 0.84 |
+| 7B/MER2026-FG/seed1 | +0.97 [+0.34, +1.68] | see v39b_v1_loso.py | 0.96, 0.98, 0.96, 0.84, 0.96 |
+| 7B/MER2026-FG/seed2 | +1.04 [+0.48, +1.61] | see v39b_v1_loso.py | 0.95, 0.96, 0.94, 0.83, 0.94 |
+| 7B/MER2026-FG/seed3 | +1.02 [+0.37, +1.68] | see v39b_v1_loso.py | 0.96, 0.97, 0.95, 0.83, 0.94 |
+| 3B/MER2025-FG/seed1 | +2.50 [+1.81, +3.25] | see v39b_v1_loso.py | 0.79, 0.79, 0.77, 0.71, 0.78 |
+| 3B/OV-MERD+/seed1 | +1.06 [+0.31, +1.83] | see v39b_v1_loso.py | 0.83, 0.85, 0.85, 0.81, 0.87 |
+| 3B/EmoS-MELD/seed1 | +0.50 [+0.03, +0.99] | see v39b_v1_loso.py | 0.77, 0.83, 0.84, 0.75, 0.81 |
+| 3B/MER2026-FG/seed1 | +0.66 [+0.14, +1.20] | see v39b_v1_loso.py | 0.93, 0.93, 0.90, 0.77, 0.89 |
+| MC/MER2026-FG/seed1 | +0.74 [+0.16, +1.30] | see v39b_v1_loso.py | 0.94, 0.97, 0.84, 0.74, 0.83 |
+| MC/MER2025-FG/seed1 | +1.84 [+1.21, +2.51] | see v39b_v1_loso.py | 0.86, 0.88, 0.77, 0.69, 0.77 |
+| MC/OV-MERD+/seed1 | +0.34 [-0.38, +1.13] | see v39b_v1_loso.py | 0.88, 0.90, 0.81, 0.74, 0.83 |
+| MC/EmoS-MELD/seed1 | +0.74 [+0.25, +1.22] | see v39b_v1_loso.py | 0.80, 0.69, 0.69, 0.67, 0.67 |
+
+Positive in 20/20 runs; CI excludes 0 in 18/20 (7B EmoS-MELD seed 1 [−0.21], MiniCPM-o OV-MERD+ [−0.38]).
