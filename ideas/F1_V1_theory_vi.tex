@@ -1,0 +1,252 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T5]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parskip}{4pt}
+\newtheorem{dinhly}{Định lý}
+\newtheorem{bode}{Bổ đề}
+\newtheorem{hequa}{Hệ quả}
+\theoremstyle{remark}
+\newtheorem*{ghichu}{Ghi chú}
+
+\title{Lý thuyết của V1:\\ vì sao nên cộng precision và recall thay vì tính F theo từng clip}
+\author{Ghi chú nội bộ dự án F1 (Wisdom of the Inner Crowd)}
+\date{21/12/2026}
+
+\begin{document}
+\maketitle
+
+\section{Ý chính trong ba câu}
+
+\begin{enumerate}[leftmargin=*]
+\item Metric EW-F \textbf{không} tính F cho từng clip. Nó cộng precision của mọi clip lại, cộng recall của mọi clip lại, rồi mới tính F một lần cho cả tập.
+\item Vì vậy, khi chỉ đổi quyết định của \emph{một} clip, EW-F thay đổi gần như \textbf{tuyến tính} theo precision và recall của clip đó, với \textbf{cùng một cặp trọng số cho mọi clip}.
+\item CONSTRUCT lại tối ưu F của \emph{từng clip riêng}, tức là ngầm dùng một trọng số khác nhau cho mỗi clip. Ở các clip đám đông bất định, trọng số đó làm CONSTRUCT ``keo kiệt'' recall. V1 sửa đúng chỗ này.
+\end{enumerate}
+
+\section{Ký hiệu}
+
+Để dễ theo dõi, trước hết chỉ xét \textbf{một} bánh xe cảm xúc. Mục~\ref{sec:5wheels} mở rộng sang 5 bánh xe.
+
+\begin{itemize}[leftmargin=*]
+\item Có $n$ clip. Với clip $i$, model sinh $N=16$ câu trả lời $s_{i1},\dots,s_{iN}$. Mỗi câu trả lời, sau khi trích nhãn và quy về nhóm cảm xúc, là một tập nhóm. Ta gọi 16 câu này là \emph{đám đông} của clip.
+\item Với một tập dự đoán $Y$ và một câu trả lời $s$ (dùng làm tham chiếu giả):
+\[
+p(Y,s)=\frac{|Y\cap s|}{|Y|},\qquad r(Y,s)=\frac{|Y\cap s|}{|s|}.
+\]
+\item Precision và recall \emph{kỳ vọng} của clip $i$ khi dự đoán $Y$ (lấy trung bình qua 16 câu trả lời):
+\[
+P_i(Y)=\frac1N\sum_{k} p(Y,s_{ik}),\qquad R_i(Y)=\frac1N\sum_{k} r(Y,s_{ik}).
+\]
+\item $F(p,r)=\dfrac{2pr}{p+r}$ là F1, trung bình điều hòa của $p$ và $r$.
+\end{itemize}
+
+\textbf{Giả định plug-in.} Ta không có nhãn người, nên coi 16 câu trả lời là phân phối của tham chiếu. Mọi đại lượng dưới đây đều tính theo giả định này, giống hệt CONSTRUCT.
+
+\section{Hai cách tính F cho cả tập}
+
+\paragraph{Cách của metric (EW-F).} Với quyết định $Y_1,\dots,Y_n$ cho các clip, EW-F (bản plug-in) là
+\[
+J=F\big(\bar P,\bar R\big),\qquad \bar P=\frac1n\sum_{i=1}^n P_i(Y_i),\quad \bar R=\frac1n\sum_{i=1}^n R_i(Y_i).
+\]
+Precision và recall được \textbf{lấy trung bình trên cả tập trước}, rồi mới đưa vào $F$.
+
+\paragraph{Cách của CONSTRUCT.} Mỗi clip chọn $Y_i$ để cực đại $\mathbb{E}[F_i]=\frac1N\sum_k F\big(p(Y_i,s_{ik}),r(Y_i,s_{ik})\big)$, tức F được tính \textbf{cho từng clip trước}. Nếu cộng lại, CONSTRUCT đang tối ưu $\frac1n\sum_i \mathbb{E}[F_i]$: \emph{trung bình các F của từng clip}. Đây là một metric khác EW-F.
+
+\subsection*{Ví dụ: hai cách cho hai quyết định khác nhau}
+
+Xét tập chỉ có hai clip:
+\begin{itemize}[leftmargin=*]
+\item \textbf{Clip A (đồng thuận):} cả 16 câu đều nói $\{x\}$. Chọn $\{x\}$ cho $P_A=R_A=1$.
+\item \textbf{Clip B (bất định):} 7 câu nói $\{a\}$, 6 câu nói $\{b\}$, 3 câu nói $\{c\}$. Có hai lựa chọn:
+\end{itemize}
+
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Tập của clip B & $P_B$ & $R_B$ & $\mathbb{E}[F_B]$ \\
+\midrule
+$\{a,b\}$ & $\tfrac{13}{16}\cdot\tfrac12=0{,}406$ & $\tfrac{13}{16}=0{,}813$ & $\tfrac{13}{16}\cdot\tfrac23=\mathbf{0{,}542}$\\
+$\{a,b,c\}$ & $\tfrac13=0{,}333$ & $1$ & $0{,}500$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Cách tính: với $\{a,b\}$, mỗi câu $\{a\}$ hoặc $\{b\}$ cho $p=\tfrac12$, $r=1$, $F=\tfrac23$; ba câu $\{c\}$ cho $p=r=F=0$. Với $\{a,b,c\}$, mọi câu cho $p=\tfrac13$, $r=1$, $F=\tfrac12$.
+
+Giờ tính cho cả tập (clip A giữ $\{x\}$):
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Clip B chọn & $\bar P$ & $\bar R$ & \textbf{EW-F} $=F(\bar P,\bar R)$ & Trung bình $\mathbb{E}[F_i]$ (CONSTRUCT) \\
+\midrule
+$\{a,b\}$ & $0{,}703$ & $0{,}906$ & $0{,}792$ & $\mathbf{0{,}771}$\\
+$\{a,b,c\}$ & $0{,}667$ & $1$ & $\mathbf{0{,}800}$ & $0{,}750$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{CONSTRUCT chọn $\{a,b\}$, còn metric thật thưởng cho $\{a,b,c\}$.} Lý do: trong F của riêng clip B, thêm $c$ làm precision và recall lệch nhau hơn nên bị phạt. Trong EW-F, precision của clip B chỉ là một phần nhỏ trong $\bar P$, còn recall tăng thì $\bar R$ tăng, và tổng thể có lợi.
+
+\section{Định lý}
+
+\paragraph{Trực giác.} Khi $n$ lớn, đổi quyết định của một clip chỉ làm $\bar P$ và $\bar R$ nhích đi khoảng $1/n$. Trong một vùng nhỏ như vậy, mọi hàm trơn đều gần như một đường thẳng. Vậy EW-F gần như tuyến tính theo $P_i$ và $R_i$ của clip đang xét.
+
+\begin{dinhly}[Quyết định tốt nhất của một clip là tuyến tính]\label{thm}
+Giữ nguyên quyết định của mọi clip khác. Đặt
+\[
+a=\frac{\partial F}{\partial \bar P}=\frac{2\bar R^2}{(\bar P+\bar R)^2},\qquad b=\frac{\partial F}{\partial \bar R}=\frac{2\bar P^2}{(\bar P+\bar R)^2},
+\]
+tính tại điểm hiện tại $(\bar P,\bar R)$ của cả tập. Giả sử $\bar P+\bar R\ge\kappa+\tfrac2n$ với một $\kappa>0$. Khi đó, nếu clip $i$ chọn tập
+\[
+Y_i^{\mathrm{lin}}=\arg\max_{Y}\;\big[a\,P_i(Y)+b\,R_i(Y)\big]
+\]
+trong bất kỳ họ ứng viên nào, thì EW-F đạt được kém giá trị tốt nhất có thể (khi chỉ đổi clip $i$) \textbf{không quá} $\dfrac{16}{\kappa\,n^2}$.
+\end{dinhly}
+
+Điều quan trọng: $a$ và $b$ tính trên \textbf{cả tập}, nên \textbf{mọi clip dùng chung một cặp trọng số}.
+
+\section{Chứng minh từng bước}
+
+\paragraph{Bước 1: đổi một clip chỉ dịch điểm hoạt động rất ít.}
+Đổi $Y_i$ thành $Y_i'$ làm $\bar P$ thay đổi $\Delta P=\frac1n\big(P_i(Y_i')-P_i(Y_i)\big)$, tương tự $\Delta R$. Vì $P_i,R_i\in[0,1]$ nên $|\Delta P|\le\frac1n$ và $|\Delta R|\le\frac1n$.
+
+\paragraph{Bước 2: khai triển Taylor bậc một.}
+\[
+F(\bar P+\Delta P,\bar R+\Delta R)=F(\bar P,\bar R)+a\,\Delta P+b\,\Delta R+\rho,
+\]
+trong đó $\rho$ là phần dư bậc hai. Thay $\Delta P,\Delta R$:
+\[
+\text{EW-F mới}-\text{EW-F cũ}=\frac1n\Big[a\big(P_i(Y_i')-P_i(Y_i)\big)+b\big(R_i(Y_i')-R_i(Y_i)\big)\Big]+\rho .
+\]
+Phần trong ngoặc vuông chính là độ chênh của điểm tuyến tính $L_i(Y)=a\,P_i(Y)+b\,R_i(Y)$.
+
+\begin{bode}[Độ cong của F1]\label{lem}
+Với $p,r\ge0$, $p+r>0$: các đạo hàm bậc hai của $F$ là
+\[
+F_{pp}=-\frac{4r^2}{(p+r)^3},\quad F_{rr}=-\frac{4p^2}{(p+r)^3},\quad F_{pr}=\frac{4pr}{(p+r)^3},
+\]
+và trị tuyệt đối của mỗi đạo hàm $\le\dfrac{4}{p+r}$.
+\end{bode}
+\begin{proof}
+Tính trực tiếp từ $F=2pr/(p+r)$. Vì $r^2$, $p^2$ và $pr$ đều $\le(p+r)^2$, mỗi đạo hàm có trị tuyệt đối $\le 4(p+r)^2/(p+r)^3=4/(p+r)$.
+\end{proof}
+
+\paragraph{Bước 3: chặn phần dư.}
+Theo giả thiết, $p+r\ge\kappa$ trên cả đoạn nối hai điểm (vì $p+r$ chỉ đổi tối đa $2/n$). Định lý Taylor với phần dư Lagrange và Bổ đề~\ref{lem} cho
+\[
+|\rho|\le\frac12\cdot\frac{4}{\kappa}\cdot\big(|\Delta P|+|\Delta R|\big)^2\le\frac{2}{\kappa}\Big(\frac2n\Big)^2=\frac{8}{\kappa n^2}.
+\]
+
+\paragraph{Bước 4: so hai ứng viên.}
+Gọi $Y^\star$ là tập làm EW-F lớn nhất khi chỉ đổi clip $i$. Áp dụng Bước 2 cho $Y_i^{\mathrm{lin}}$ và cho $Y^\star$ rồi trừ nhau:
+\[
+J(Y_i^{\mathrm{lin}})-J(Y^\star)=\frac1n\big[L_i(Y_i^{\mathrm{lin}})-L_i(Y^\star)\big]+\rho_1-\rho_2\ \ge\ -|\rho_1|-|\rho_2|\ \ge\ -\frac{16}{\kappa n^2},
+\]
+vì $Y_i^{\mathrm{lin}}$ cực đại $L_i$ nên số hạng đầu không âm. \qed
+
+\paragraph{Độ lớn thực tế.} Trên dữ liệu (đo không dùng nhãn), $\bar P+\bar R\ge 1{,}54$ nên chọn được $\kappa=1{,}5$. Với 5 bánh xe và $n=532$ (OV-MERD+), sai số tối đa khoảng $1{,}5\times10^{-4}$, tức \textbf{khoảng $0{,}015$ điểm EW-F}. Với $n=2$ như ví dụ ở trên, sai số này không nhỏ; ví dụ chỉ để minh họa hướng thay đổi.
+
+\section{Từ định lý đến V1}
+
+\paragraph{Chỉ tỉ lệ trọng số là quan trọng.} Cực đại $a\,P+b\,R$ cũng là cực đại $P+\lambda R$ với
+\[
+\lambda=\frac{b}{a}=\Big(\frac{\bar P}{\bar R}\Big)^2 .
+\]
+$\lambda$ là ``recall đáng giá bao nhiêu so với precision'', và nó là \textbf{một số chung cho cả tập}.
+
+\paragraph{V1 đặt $\lambda=1$.} Đây là giá trị tại điểm cân bằng $\bar P=\bar R$, nơi $F_1$ đối xử precision và recall đối xứng. Khi đó V1: mỗi clip chọn tập cực đại $P_i(Y)+R_i(Y)$.
+
+\begin{ghichu}
+Định lý \textbf{chứng minh được} dạng tuyến tính và việc trọng số phải dùng chung. Còn \textbf{giá trị $\lambda=1$ là một lựa chọn}: định lý chỉ nói $\lambda=(\bar P/\bar R)^2$ tại điểm hoạt động thật, mà điểm đó tính theo nhãn người thì ta không biết. Đo với đám đông làm tham chiếu cho $\lambda\approx0{,}77$–$0{,}97$. Lưới độ nhạy cho thấy mọi tập đều được lợi khi $\lambda\approx0{,}8$–$1{,}0$.
+\end{ghichu}
+
+\section{Vì sao CONSTRUCT khác: trọng số riêng cho từng clip}
+
+Lặp lại lập luận Taylor nhưng cho F \emph{của riêng clip $i$}, quanh điểm $(P_i,R_i)$ của chính nó (xấp xỉ $\mathbb{E}[F_i]\approx F(P_i,R_i)$, nên đây là xấp xỉ chứ không phải định lý). Ta được trọng số ngầm
+\[
+\lambda_i=\Big(\frac{P_i}{R_i}\Big)^2,
+\]
+\textbf{khác nhau giữa các clip}. Ở clip bất định, precision thấp hơn recall nhiều, nên $\lambda_i$ nhỏ: CONSTRUCT gần như không coi trọng recall ở đó.
+
+\paragraph{Quay lại ví dụ.} Với clip B đang ở $\{a,b\}$: thêm $c$ làm $\Delta P_B=-0{,}073$, $\Delta R_B=+0{,}188$.
+
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+Trọng số recall dùng để quyết định & $\Delta P_B+\lambda\,\Delta R_B$ & Thêm $c$?\\
+\midrule
+CONSTRUCT, $\lambda_B=(0{,}406/0{,}813)^2=0{,}25$ & $-0{,}026$ & Không\\
+Trọng số đúng của cả tập, $\lambda=(0{,}703/0{,}906)^2=0{,}60$ & $+0{,}040$ & Có\\
+V1, $\lambda=1$ & $+0{,}115$ & Có\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Trên dữ liệu thật} (Omni-7B, đo không dùng nhãn): trung vị của $\lambda_i$ theo 5 nhóm clip, từ chắc chắn nhất tới bất định nhất (theo entropy của đám đông):
+
+\begin{center}
+\begin{tabular}{lccccc}
+\toprule
+ & chắc nhất & & & & bất định nhất\\
+\midrule
+MER2025-FG & 1{,}08 & 1{,}01 & 0{,}87 & 0{,}71 & 0{,}48\\
+OV-MERD+ & 1{,}04 & 1{,}04 & 0{,}94 & 0{,}83 & 0{,}42\\
+MER2026-FG & 1{,}08 & 1{,}17 & 1{,}07 & 0{,}86 & 0{,}54\\
+EmoS-MELD & 1{,}03 & 1{,}00 & 0{,}95 & 0{,}74 & 0{,}47\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Ở 20\% clip bất định nhất, CONSTRUCT chỉ coi trọng recall khoảng một nửa. V1 dùng $\lambda=1$ cho mọi clip, nên nó thêm nhãn chủ yếu ở đúng các clip này (trung bình $+1$ từ ở nhóm bất định nhất, gần như không đổi ở nhóm chắc chắn).
+
+\section{Mở rộng sang 5 bánh xe}\label{sec:5wheels}
+
+EW-F là trung bình của F trên 5 bánh xe, mỗi bánh xe có $\bar P_w,\bar R_w$ riêng (chuẩn hóa bằng số câu trả lời có nhóm trên bánh xe đó, $S_w$). Áp dụng định lý cho từng bánh xe rồi cộng lại: quyết định tốt nhất của clip $i$ cực đại
+\[
+\sum_{w=1}^{5}\frac{a_w P_{iw}(Y)+b_w R_{iw}(Y)}{S_w}.
+\]
+Trên dữ liệu, $S_w/n\in[0{,}90;\,0{,}96]$ ở mọi tập nên trọng số các bánh xe gần như bằng nhau; dùng trọng số bằng nhau và $\lambda=1$ cho ra V1:
+\[
+Y_i^{\mathrm{V1}}=\arg\max_{Y}\ \sum_{w=1}^{5}\big(P_{iw}(Y)+R_{iw}(Y)\big),
+\]
+tìm vét cạn trên mọi tập con tối đa 6 cảm xúc trong pool 12 từ của CONSTRUCT.
+
+\section{Những gì lý thuyết không nói}
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{Bậc một, từng clip:} định lý nói về quyết định của một clip khi giữ các clip khác cố định, không nói V1 đạt cực đại toàn cục của EW-F.
+\item \textbf{Plug-in:} mọi thứ tính với đám đông làm tham chiếu, không phải nhãn người.
+\item \textbf{$\lambda=1$ là lựa chọn đối xứng}, không phải hệ quả bắt buộc. Trên tập thưa (EmoS-MELD), tham chiếu người ưu tiên precision hơn, nên lợi ích của V1 ở đó nhỏ và không có ý nghĩa thống kê.
+\end{itemize}
+
+\section{Kết quả tóm tắt (thăm dò)}
+
+EW-F, Omni-7B trung bình 3 seed; Omni-3B và MiniCPM-o-2.6 một seed.
+
+\begin{center}
+\begin{tabular}{llcccc}
+\toprule
+Backbone & Decoder & MER2025-FG & OV-MERD+ & MER2026-FG & EmoS-MELD\\
+\midrule
+Omni-7B & CONSTRUCT & 64{,}78 & 68{,}94 & 72{,}53 & 60{,}13\\
+ & V1 & \textbf{67{,}30} & \textbf{70{,}05} & \textbf{73{,}91} & \textbf{60{,}44}\\
+Omni-3B & CONSTRUCT & 65{,}25 & 67{,}65 & 72{,}37 & \textbf{59{,}50}\\
+ & V1 & \textbf{68{,}36} & \textbf{69{,}09} & \textbf{73{,}46} & 59{,}47\\
+MiniCPM-o & CONSTRUCT & 62{,}68 & 62{,}13 & 69{,}81 & 48{,}54\\
+ & V1 & \textbf{65{,}54} & \textbf{63{,}17} & \textbf{71{,}12} & \textbf{48{,}83}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Trên ba tập dày, V1 hơn CONSTRUCT với khoảng tin cậy loại 0 ở mọi lượt. Trên EmoS-MELD, chênh lệch nằm trong khoảng tin cậy chứa 0 ở cả ba backbone.
+
+\paragraph{Tài liệu liên quan.} Ye và cộng sự (ICML 2012) và Dembczyński và cộng sự (ICML 2017) phân biệt tối ưu ``metric của các trung bình'' với ``trung bình của metric từng mẫu''; Koyejo và cộng sự (NeurIPS 2014) dùng cùng kỹ thuật điều kiện tối ưu bậc một cho metric dạng tỉ số; Parambath và cộng sự (NeurIPS 2014) cho thấy tối ưu F quy về phân loại có trọng số chi phí. Chứng minh ở đây là của nhóm, áp cho đúng dạng của EW-F.
+
+\end{document}
