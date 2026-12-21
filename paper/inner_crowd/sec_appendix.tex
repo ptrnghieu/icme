@@ -111,6 +111,16 @@ Tables~\ref{tab:main3b} and~\ref{tab:tuned3b} repeat the two blocks of Table~\re
 
 \input{app_3b}
 
+\section{EW-F against the Number of Predicted Words}
+\label{app:frontier}
+Figure~\ref{fig:frontier} extends Figure~\ref{fig:teaser} to all sets and both model families (first sampling run). Each curve sweeps one decoder's hyperparameter over the grids of \S\ref{sec:setup} (Top-$k$: $k=1,\ldots,8$; \textsc{Clip-F}: the F$_\beta$ weight $\beta$ of the expected per-clip score, 0.5 to 3); the curves of Agent-MER and Top-$k$ continue beyond eight words. The comparisons of \S\ref{sec:rq3} interpolate each curve linearly at the number of words \balance{} predicts with $\lambda=1$; MultiMER never predicts fewer than three words, so on sets where \balance{} predicts fewer it is compared over the word counts both curves cover.
+\begin{figure*}[h]
+\centering
+\includegraphics[width=\textwidth]{fig_frontier.pdf}
+\caption{EW-F against words per prediction for every decoder with a count hyperparameter (top: Qwen2.5-Omni-7B; bottom: MiniCPM-o-2.6; first sampling run). Star: \balance{} with $\lambda=1$.}
+\label{fig:frontier}
+\end{figure*}
+
 \section{Novel versus Non-Novel Clips}
 \label{app:rq2}
 \begin{table}[H]
