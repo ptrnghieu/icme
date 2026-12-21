@@ -1,11 +1,10 @@
----
-title: "Báo cáo BALANCE"
-date: "2026-12-21"
----
+# Báo cáo BALANCE
+
+*Ngày 2026-12-21*
 
 Tên gọi: **CONSTRUCT** là phương pháp cũ, trong bài đổi tên thành **Clip-F** và chỉ còn là một baseline. **CC** là corpus-level CONSTRUCT. **BALANCE** là phương pháp chính.
 
-# 1. BALANCE là gì
+## 1. BALANCE là gì
 
 Với mỗi clip $i$, lấy mẫu MLLM frozen $N = 16$ lần; extractor chính thức trích mỗi mô tả thành một tập từ $L_{i1},\dots,L_{i16}$ (inner crowd). Với một tập ứng viên $Y$, tính precision và recall kỳ vọng so với inner crowd (ở mức nhóm cảm xúc trên emotion wheel):
 
@@ -26,7 +25,7 @@ với $\mathcal D_i$ là mọi tập có tối đa $M=6$ từ, các từ thuộc
 
 Diễn giải: **giữ một nhãn khi recall kỳ vọng nó thêm vào lớn hơn precision kỳ vọng nó làm mất, và áp dụng như nhau cho mọi clip.**
 
-# 2. BALANCE khác CONSTRUCT ở đâu
+## 2. BALANCE khác CONSTRUCT ở đâu
 
 CONSTRUCT (Clip-F) chọn tập cực đại F kỳ vọng **của từng clip**:
 
@@ -69,7 +68,7 @@ Ba điểm cần biết:
 
    Trên các tập có reference dày, phần lớn chênh lệch đến từ việc BALANCE dự đoán nhiều nhãn hơn. Phần phân bổ (một trọng số chung thay vì trọng số riêng cho từng clip) đóng góp từ −0,33 đến +0,86. Vì vậy bài không claim rằng phần lớn lợi ích đến từ việc sửa trọng số theo từng clip.
 
-# 3. Vì sao không cần thiết kế corpus-level CONSTRUCT
+## 3. Vì sao không cần thiết kế corpus-level CONSTRUCT
 
 **CC làm gì.** CC tối ưu trực tiếp $J = F(\bar p, \bar r)$ trên cả tập, với $\bar p, \bar r$ là trung bình của $p_i, r_i$ qua các clip. Thuật toán: khởi tạo bằng CONSTRUCT, lần lượt từng clip đổi tập (thêm hoặc bớt một từ) nếu $J$ tăng, lặp tới khi không clip nào đổi. CC hội tụ sau 3–4 vòng trên mọi tập và mọi sampling run.
 
@@ -105,7 +104,7 @@ $\lambda_{\text{CC}}$ gần như không đổi giữa các tập vì nó đượ
 
 Vì vậy corpus-level CONSTRUCT đã được bỏ khỏi bài (quyết định của user ngày 2026-12-21).
 
-# 4. Kết quả trên Qwen2.5-Omni-7B (bảng kết quả chính của bài)
+## 4. Kết quả trên Qwen2.5-Omni-7B (bảng kết quả chính của bài)
 
 Mean ± SD qua 3 sampling run, trên các clip có mặt ở cả 3 run (1.000 / 997 / 532 / 1.931 clip). Mọi decoder dùng chung 16 câu trả lời và một câu trả lời greedy cho mỗi clip.
 
@@ -145,9 +144,9 @@ Chênh lệch và CI 95% (bootstrap trên clip, dùng chung cho 3 sampling run, 
 - Khi cùng được tune một tham số bằng nhãn, BALANCE ($\lambda$) cao nhất trên 3/4 tập; MultiMER cao nhất trên MER2026-FG.
 - So với các hệ đã công bố trên OV-MERD+ (Bảng 3 của bài): BALANCE đạt 70,07 ± 0,50 (A+V+T), AffectGPT-RL báo cáo 68,05 ± 0,33. Đây là so sánh giữa các bài, khác nhau về mô hình ngôn ngữ, encoder, cách lấy frame và dữ liệu huấn luyện.
 
-# 5. Lý thuyết và chứng minh
+## 5. Lý thuyết và chứng minh
 
-## 5.1. EW-F là metric tính trên cả tập
+### 5.1. EW-F là metric tính trên cả tập
 
 **[Sự thật đã xác minh]** AffectGPT (ICML 2025, arXiv 2501.16566), Eq. 9–12, và code chính thức: lấy trung bình precision và recall của từng clip **rồi mới** tính F, sau đó lấy trung bình qua 5 emotion wheel.
 
@@ -159,7 +158,7 @@ $$
 \bar R = \frac1n\sum_i R_i.
 $$
 
-## 5.2. Proposition (phát biểu dễ hiểu)
+### 5.2. Proposition (phát biểu dễ hiểu)
 
 Giữ nguyên quyết định của mọi clip trừ clip $i$. Đổi tập của clip $i$ từ $Y$ sang $Y'$, với $\Delta p_i = p_i(Y') - p_i(Y)$ và $\Delta r_i = r_i(Y') - r_i(Y)$. Khi đó
 
@@ -183,7 +182,7 @@ $$
 
 với $\lambda$ **dùng chung cho mọi clip**.
 
-## 5.3. Chứng minh trong 5 bước
+### 5.3. Chứng minh trong 5 bước
 
 **Bước 1. Một clip chỉ làm trung bình thay đổi tối đa $1/n$.** $\bar p \to \bar p + \Delta p_i/n$ và $\bar r \to \bar r + \Delta r_i/n$. Vì $p_i, r_i \in [0,1]$, mỗi trung bình thay đổi nhiều nhất $1/n$ (0,0019 với $n = 532$).
 
@@ -223,11 +222,11 @@ $$
 
 **Giới hạn của Proposition.** Proposition nói về quyết định của **một clip** tại một operating point cố định, không nói BALANCE đạt cực đại toàn cục của $J$. $J$ dùng inner crowd thay cho reference; $\lambda$ đo bằng reference của người thì khác (mục 3, Lập luận 2).
 
-## 5.4. Trọng số ngầm của CONSTRUCT
+### 5.4. Trọng số ngầm của CONSTRUCT
 
 Tuyến tính hóa F của **một clip** tại điểm $(p_i, r_i)$ của chính clip đó cho trọng số $\lambda_i \approx (p_i/r_i)^2$. Đây là xấp xỉ, vì CONSTRUCT cực đại F kỳ vọng chứ không phải F của các kỳ vọng. Bảng ở mục 2 đo $\lambda_i$ này.
 
-## 5.5. Ví dụ bằng số
+### 5.5. Ví dụ bằng số
 
 Một clip, 16 câu trả lời: 11 câu nêu nhóm $\{A\}$, 5 câu nêu nhóm $\{B\}$.
 
@@ -241,7 +240,7 @@ Với $n = 500$ clip, tính chính xác $J$:
 - cả tập đang cân bằng ($\bar p = \bar r = 0{,}65$): thêm B làm $J$ tăng $1{,}246\times 10^{-4}$ (xấp xỉ tuyến tính cho $1{,}250\times10^{-4}$), tức quyết định của BALANCE đúng;
 - cả tập đang thừa recall ($\bar p = 0{,}55$, $\bar r = 0{,}75$, $\lambda = 0{,}54$): thêm B làm $J$ giảm $2{,}6\times10^{-5}$, và quy tắc $p + 0{,}54\,r$ chọn $\{A\}$.
 
-# 6. Framing của bài
+## 6. Framing của bài
 
 **Bài toán.** Một hệ OV-MER phải quyết định dự đoán bao nhiêu cảm xúc. Dự đoán thiếu thì mất recall, thừa thì mất precision; con số phù hợp thay đổi theo clip và theo benchmark (reference có 1,3–6,2 từ mỗi clip trên 4 tập). Bài gọi đây là **enumeration problem**.
 
@@ -267,7 +266,7 @@ Với $n = 500$ clip, tính chính xác $J$:
 
 **Cấu trúc bài.** §3 bài toán và lý thuyết (Proposition, BALANCE) → §4 setup → §5 kết quả chính → §6–§9 bốn RQ → kết luận.
 
-# 7. Các RQ đề xuất
+## 7. Các RQ đề xuất
 
 | RQ | Câu hỏi | Câu trả lời và bằng chứng | Vị trí trong bài |
 |---|---|---|---|
