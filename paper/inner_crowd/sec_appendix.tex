@@ -16,28 +16,30 @@ R_{i,w}&=\frac{|G_w(\hat Y_i)\cap G_w(Y_i)|}{|G_w(Y_i)|},
 \end{align*}
 with $P_{i,w}=R_{i,w}=0$ when the predicted group set is empty. With $I_w=\{i:|G_w(Y_i)|>0\}$ and $n_w=|I_w|$, the corpus-level averages are $\bar P_w=\frac{1}{n_w}\sum_{i\in I_w}P_{i,w}$ and $\bar R_w=\frac{1}{n_w}\sum_{i\in I_w}R_{i,w}$, and EW-F is Eq.~\ref{eq:ewf}. Clips whose reference maps to no group on a wheel are excluded from that wheel's averages.
 
-\paragraph{Inner crowd and utility.}
-Empty extracted lists are kept as samples. For a sampled set $L$, $W_L=\{w:|G_w(L)|>0\}$, and $J=\{j:|W_{L_j}|>0\}$ indexes the samples that can serve as references, mirroring the metric's exclusion of unevaluable references. With $\beta=1$, $F^{\beta}_w(Y,L)$ in Eq.~\ref{eq:rhat} reduces to $2|G_w(Y)\cap G_w(L)|/(|G_w(Y)|+|G_w(L)|)$. Each sampled reference contributes equally to $\R$, while its own utility is averaged over the wheels on which it has a mapped group. If $J=\emptyset$, we set $\R\equiv0$. Sampled sets are plug-in references: the extracted samples contain \PLUGWORDS{} words on average, whereas references contain 1.3--6.2 words, a mismatch examined in \S\ref{sec:density}.
+\paragraph{Inner crowd and per-clip utility.}
+Empty extracted lists are kept as samples. For a sampled set $L$, $W_L=\{w:|G_w(L)|>0\}$, and $J_i=\{j:|W_{L_j}|>0\}$ indexes the samples of clip $i$ that can serve as references, mirroring the metric's exclusion of unevaluable references. The expected precision and recall of \S\ref{sec:decision} average over the samples in $J_i$ for which $w\in W_{L_j}$. The per-clip objective of MBR and \textsc{Clip-F} is the empirical expected F-score
+\begin{equation}
+\begin{split}
+\R_i(Y)=\frac{1}{|J_i|}\sum_{j\in J_i}&\frac{1}{|W_{L_j}|}\sum_{w\in W_{L_j}}\\
+&\frac{2\,|G_w(Y)\cap G_w(L_j)|}{|G_w(Y)|+|G_w(L_j)|},
+\end{split}
+\label{eq:rhat}
+\end{equation}
+with $\R_i\equiv0$ if $J_i=\emptyset$. Sampled sets are plug-in references: the extracted samples contain \PLUGWORDS{} words on average, whereas references contain 1.3--6.2 words, a mismatch examined in \S\ref{sec:density}.
 
 \paragraph{Decision spaces.}
-Selection uses $\mathcal{D}_{\mathrm{sel}}=\{L_j\cap V:j=1,\ldots,N\}$; samples without mapped groups contribute the empty set, which does not change the maximum when $J\neq\emptyset$ because every evaluable sample agrees with itself, so $\R(L_j\cap V)\ge 1/|J|>0$ for $j\in J$, whereas $\R(\emptyset)=0$. With the crowd vocabulary $C=V\cap\bigcup_{j}L_j$ and $\mathcal{D}_{\mathrm{con}}=2^C$, every sampled candidate belongs to $2^C$, hence $\max_{\mathcal{D}_{\mathrm{con}}}\R\ge\max_{\mathcal{D}_{\mathrm{sel}}}\R$, with equality if and only if some sampled candidate attains the maximum over $\mathcal{D}_{\mathrm{con}}$. Our MBR also considers the greedy output $L_0$: with $\mathcal{D}_{\mathrm{MBR}}=\mathcal{D}_{\mathrm{sel}}\cup\{L_0\cap V\}$ and $C^{+}=C\cup(L_0\cap V)$, $\mathcal{D}_{\mathrm{MBR}}\subseteq2^{C^{+}}$ and the same inequality holds; \textsc{Construct} searches subsets of $C$ only. The argument also applies to an oracle that scores candidates against the human reference. It concerns the exact maximum: a greedy search over a restricted pool can return a lower $\R$ than the MBR answer, which happens on 0.8--2.1\% of clips. A clip is novel when $\sigma(\hat Y_{\textsc{Construct}})\neq\sigma(L_j)$ for all $j\in\{1,\ldots,N\}$, with $\sigma(Y)=(G_1(Y),\ldots,G_5(Y))$.
+Selection uses $\mathcal{D}_{\mathrm{sel}}=\{L_j\cap V:j=1,\ldots,N\}$; samples without mapped groups contribute the empty set, which does not change the maximum when $J\neq\emptyset$ because every evaluable sample agrees with itself, so $\R(L_j\cap V)\ge 1/|J|>0$ for $j\in J$, whereas $\R(\emptyset)=0$. With the crowd vocabulary $C=V\cap\bigcup_{j}L_j$ and $\mathcal{D}_{\mathrm{con}}=2^C$, every sampled candidate belongs to $2^C$, hence for any objective, including $\R_i$ and Eq.~\ref{eq:balance}, the maximum over $\mathcal{D}_{\mathrm{con}}$ is at least the maximum over $\mathcal{D}_{\mathrm{sel}}$, with equality if and only if some sampled candidate attains the maximum over $\mathcal{D}_{\mathrm{con}}$; this holds for $\R_i$ since $\R_i(L_j\cap V)\ge 1/|J_i|>0=\R_i(\emptyset)$ for $j\in J_i$. Our MBR also considers the greedy output $L_0$: with $\mathcal{D}_{\mathrm{MBR}}=\mathcal{D}_{\mathrm{sel}}\cup\{L_0\cap V\}$ and $C^{+}=C\cup(L_0\cap V)$, $\mathcal{D}_{\mathrm{MBR}}\subseteq2^{C^{+}}$ and the same inequality holds; \textsc{Clip-F} and \balance{} search subsets of $C$ only. The argument also applies to an oracle that scores candidates against the human reference. It concerns the exact maximum: a greedy search over a restricted pool can return a lower $\R$ than the MBR answer, which happens on 0.8--2.1\% of clips. A clip is novel for a decoder when $\sigma(\hat Y)\neq\sigma(L_j)$ for all $j\in\{1,\ldots,N\}$, with $\sigma(Y)=(G_1(Y),\ldots,G_5(Y))$.
 
-\paragraph{Greedy search.}
-\textsc{Construct} ranks the words of $C$ by the number of sampled sets containing each word (ties alphabetical) and keeps the top $K$ as $C_K=\operatorname{Top}_K(C)$, which defines $\mathcal{D}_{K,M}=\{Y\subseteq C_K:|Y|\le M\}\subseteq\mathcal{D}_{\mathrm{con}}$. With $\Delta(y\mid Y)=\R(Y\cup\{y\})-\R(Y)$ and $\R(\emptyset)=0$, it starts from $Y=\emptyset$ and repeatedly adds $y^\star=\arg\max_{y\in C_K\setminus Y}\Delta(y\mid Y)$ while $\Delta(y^\star\mid Y)>0$ and $|Y|<M$; ties in gain are broken by word frequency, then alphabetically. Because every candidate occurs in at least one sampled set and maps to at least one group, its singleton has positive $\R$, so the first step always adds a word when $C_K\neq\emptyset$; if $C_K=\emptyset$ (which implies $J=\emptyset$), the output is empty.
+\paragraph{Candidate pool and \textsc{Clip-F} search.}
+Both decoders rank the words of $C$ by the number of sampled sets containing each word (ties alphabetical) and keeps the top $K$ as $C_K=\operatorname{Top}_K(C)$, which defines $\mathcal{D}_{K,M}=\{Y\subseteq C_K:|Y|\le M\}\subseteq\mathcal{D}_{\mathrm{con}}$. \textsc{Clip-F} searches it greedily (Algorithm~\ref{alg:construct}). With $\Delta(y\mid Y)=\R(Y\cup\{y\})-\R(Y)$ and $\R(\emptyset)=0$, it starts from $Y=\emptyset$ and repeatedly adds $y^\star=\arg\max_{y\in C_K\setminus Y}\Delta(y\mid Y)$ while $\Delta(y^\star\mid Y)>0$ and $|Y|<M$; ties in gain are broken by word frequency, then alphabetically. Because every candidate occurs in at least one sampled set and maps to at least one group, its singleton has positive $\R$, so the first step always adds a word when $C_K\neq\emptyset$; if $C_K=\emptyset$ (which implies $J=\emptyset$), the output is empty.
 
 \paragraph{Sensitivity to $K$ and $M$.}
 For 59--84\% of clips, depending on the set and backbone, the crowd vocabulary has more than 12 words and is truncated by $K$, whereas the six-word cap is reached on fewer than 1\% of clips. Relative to $K=12$ and $M=6$, enlarging the pool to 16, 24, or all crowd words changes EW-F by at most 0.11 points, raising $M$ to 8 or 12 by at most 0.02 points, and an exact search over all subsets of $C_K$ by at most 0.07 points (MER2025-FG, OV-MERD+, and EmoS-MELD; main and smaller backbone).
 
-\paragraph{Per-clip utility versus the corpus-level metric.}
-EW-F does not decompose into per-clip utilities. Changing the prediction of one clip $i\in I_w$ changes the wheel-level F-score, to first order \citep{lipton2014thresholding}, by
-\begin{equation}
-\begin{split}
-\Delta F_w\approx{}&\frac{2}{n_w(\bar P_w+\bar R_w)^2}\\
-&\times\left(\bar R_w^2\,\Delta P_{i,w}+\bar P_w^2\,\Delta R_{i,w}\right),
-\end{split}
-\label{eq:lin}
-\end{equation}
-for $\bar P_w+\bar R_w>0$. The metric thus weights a clip's precision and recall changes by the current corpus-level $\bar R_w^2$ and $\bar P_w^2$. When predictions are short relative to dense references, $\bar P_w>\bar R_w$ and recall gains weigh more; when references are sparse, precision gains weigh more. The exact weighting depends on the corpus-level precision and recall, not on reference density alone. A per-clip utility with $\beta=1$ fixes a balanced trade-off instead of adapting it to these statistics.
+\paragraph{\balance{} search.}
+\balance{} groups the words of $C_K$ by their five-wheel signature $\sigma(\{y\})$ and keeps, for each signature, the word named by the most samples. Words with the same signature are interchangeable for EW-F. It then evaluates Eq.~\ref{eq:balance} on every subset of at most $M$ representatives and returns the best one (Algorithm~\ref{alg:balance}). With $K=12$ there are at most $\sum_{r\le6}\binom{12}{r}=2{,}510$ subsets per clip, and decoding a benchmark takes seconds on a CPU.
+
+\input{app_v1_proof}
 
 \section{Experimental Details}
 \label{app:data}

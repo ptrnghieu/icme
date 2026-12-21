@@ -1,23 +1,22 @@
-% Appendix draft (2026-12-20): linearised clip decisions for EW-F. Not yet \input in main_v2.tex.
+% Appendix: corpus-aligned clip decisions for EW-F (BALANCE). Included from sec_appendix.tex (2026-12-21).
 % Own derivation (first-order Taylor argument); related results: Ye et al. 2012, Koyejo et al. 2014,
 % Parambath et al. 2014, Narasimhan et al. 2014, Dembczynski et al. 2017 (see ideas/F1_V1_theory_2026-12-20.md).
-\section{Linearised Clip Decisions for EW-F}
+\subsection{Corpus-Aligned Clip Decisions for EW-F}
 \label{app:v1proof}
 
 \paragraph{Setting.}
 A corpus has $n$ clips and five wheels $w\in\{1,\dots,5\}$. For clip $i$ and a candidate label set $Y$, the inner crowd $Q_i$ (the uniform distribution over the $N$ sampled answers) gives the plug-in quantities
 \begin{align*}
 M_{iw} &= \Pr_{S\sim Q_i}\!\left[G_w(S)\neq\emptyset\right],\\
-P_{iw}(Y) &= \mathbb{E}_{S\sim Q_i}\!\left[\mathbb{1}\{G_w(S)\neq\emptyset\}\,\frac{|G_w(Y)\cap G_w(S)|}{|G_w(Y)|}\right],\\
-R_{iw}(Y) &= \mathbb{E}_{S\sim Q_i}\!\left[\mathbb{1}\{G_w(S)\neq\emptyset\}\,\frac{|G_w(Y)\cap G_w(S)|}{|G_w(S)|}\right],
+P_{iw}(Y) &= \mathbb{E}_{S\sim Q_i}\!\Big[e_w(S)\,\tfrac{|G_w(Y)\cap G_w(S)|}{|G_w(Y)|}\Big],\\
+R_{iw}(Y) &= \mathbb{E}_{S\sim Q_i}\!\Big[e_w(S)\,\tfrac{|G_w(Y)\cap G_w(S)|}{|G_w(S)|}\Big],
 \end{align*}
-where $G_w(\cdot)$ maps labels to groups on wheel $w$ and the precision term is $0$ when $G_w(Y)=\emptyset$. EW-F averages precision and recall over the corpus before forming $F$; its plug-in counterpart for decisions $\mathbf{Y}=(Y_1,\dots,Y_n)$ is
+with $e_w(S)=\mathbb{1}\{G_w(S)\neq\emptyset\}$, where $G_w(\cdot)$ maps labels to groups on wheel $w$ and the precision term is $0$ when $G_w(Y)=\emptyset$. EW-F averages precision and recall over the corpus before forming $F$; its plug-in counterpart for decisions $\mathbf{Y}=(Y_1,\dots,Y_n)$ is
 \[
-J(\mathbf{Y})=\frac{1}{5}\sum_{w=1}^{5}F\!\left(\bar P_w,\bar R_w\right),\quad
-\bar P_w=\frac{\sum_j P_{jw}(Y_j)}{S_w},\quad
-\bar R_w=\frac{\sum_j R_{jw}(Y_j)}{S_w},
+J(\mathbf{Y})=\frac{1}{5}\sum_{w=1}^{5}F\!\left(\bar P_w,\bar R_w\right),
 \]
-with $S_w=\sum_j M_{jw}$ and $F(p,r)=2pr/(p+r)$. $S_w$ does not depend on the decisions. CONSTRUCT instead maximises, for each clip separately, $\mathbb{E}_{S\sim Q_i}[F_i(Y,S)]$, the expected per-clip $F$; this is the expected-utility objective of the instance-averaged metric $\frac1n\sum_i F_i$, not of EW-F, which never computes a per-clip $F$.
+where $\bar P_w=\frac{1}{S_w}\sum_j P_{jw}(Y_j)$ and $\bar R_w=\frac{1}{S_w}\sum_j R_{jw}(Y_j)$,
+with $S_w=\sum_j M_{jw}$ and $F(p,r)=2pr/(p+r)$. $S_w$ does not depend on the decisions. MBR and \textsc{Clip-F} instead maximise, for each clip separately, $\mathbb{E}_{S\sim Q_i}[F_i(Y,S)]$, the expected per-clip $F$; this is the expected-utility objective of the instance-averaged metric $\frac1n\sum_i F_i$, not of EW-F, which never computes a per-clip $F$.
 
 \paragraph{Assumptions.}
 (A1) $S_w\ge c\,n$ for all $w$ and some $c>0$.
@@ -32,36 +31,33 @@ Direct differentiation gives $\partial_{pp}F=-\frac{4r^2}{(p+r)^3}$, $\partial_{
 \end{proof}
 
 \begin{proposition}[First-order decomposition]\label{prop:lin}
-Fix the decisions $\mathbf{Y}_{-i}$ of all clips other than $i$ and let $(\bar P_w,\bar R_w)$ be the corpus averages at $(Y_i,\mathbf{Y}_{-i})$. Write $a_w=\partial_pF(\bar P_w,\bar R_w)$, $b_w=\partial_rF(\bar P_w,\bar R_w)$, $\delta P_w=P_{iw}(Y_i')-P_{iw}(Y_i)$ and $\delta R_w=R_{iw}(Y_i')-R_{iw}(Y_i)$. Under (A2), for every candidate $Y_i'$,
+Fix the decisions $\mathbf{Y}_{-i}$ of all clips other than $i$ and let $(\bar P_w,\bar R_w)$ be the corpus averages at $(Y_i,\mathbf{Y}_{-i})$. Write $a_w=\partial_pF(\bar P_w,\bar R_w)$, $b_w=\partial_rF(\bar P_w,\bar R_w)$, $\delta P_w=P_{iw}(Y_i')-P_{iw}(Y_i)$ and $\delta R_w=R_{iw}(Y_i')-R_{iw}(Y_i)$. Under (A2), for every candidate $Y_i'$, the difference $\Delta=J(Y_i',\mathbf{Y}_{-i})-J(Y_i,\mathbf{Y}_{-i})$ satisfies
 \[
-J(Y_i',\mathbf{Y}_{-i})-J(Y_i,\mathbf{Y}_{-i})
-=\frac15\sum_{w}\frac{a_w\,\delta P_w+b_w\,\delta R_w}{S_w}+\rho,
-\qquad
-|\rho|\le\frac15\sum_w\frac{8}{\kappa\,S_w^2}.
+\Delta=\frac15\sum_{w}\frac{a_w\,\delta P_w+b_w\,\delta R_w}{S_w}+\rho,
 \]
+with $|\rho|\le\frac15\sum_w\frac{8}{\kappa\,S_w^2}$.
 \end{proposition}
 \begin{proof}
 Changing $Y_i$ moves $(\bar P_w,\bar R_w)$ by $(\delta P_w,\delta R_w)/S_w$. Because $0\le P_{iw},R_{iw}\le M_{iw}\le1$, each coordinate moves by at most $1/S_w$, so $p+r$ changes by at most $2/S_w$ and, by (A2), stays at least $\kappa$ on the segment between the two points. Taylor's theorem with Lagrange remainder and Lemma~\ref{lem:hess} give, for each wheel, a remainder bounded by $\frac12\cdot\frac4\kappa\cdot\left(\frac{2}{S_w}\right)^2=\frac{8}{\kappa S_w^2}$. Averaging over the five wheels gives the claim.
 \end{proof}
 
 \begin{corollary}[Linear best response]\label{cor:br}
-Let $\mathcal{C}_i$ be any finite candidate family for clip $i$ (in CONSTRUCT, subsets of at most $K$ words of the clip's candidate pool) and let
+Let $\mathcal{C}_i$ be any finite candidate family for clip $i$ (in \balance, subsets of at most $M$ signature representatives of the clip's candidate pool) and let $L_i(Y)=\sum_w\frac{a_w\,P_{iw}(Y)+b_w\,R_{iw}(Y)}{S_w}$ and $Y_i^{\mathrm{lin}}\in\arg\max_{Y\in\mathcal{C}_i}L_i(Y)$. Under (A1) and (A2),
 \[
-Y_i^{\mathrm{lin}}\in\arg\max_{Y\in\mathcal{C}_i}\;L_i(Y),\qquad L_i(Y)=\sum_w\frac{a_w\,P_{iw}(Y)+b_w\,R_{iw}(Y)}{S_w}.
+J(Y_i^{\mathrm{lin}},\mathbf{Y}_{-i})\ge\max_{Y\in\mathcal{C}_i}J(Y,\mathbf{Y}_{-i})-\frac{16}{\kappa\,c^2n^2}.
 \]
-Under (A1) and (A2),
-$J(Y_i^{\mathrm{lin}},\mathbf{Y}_{-i})\ge\max_{Y\in\mathcal{C}_i}J(Y,\mathbf{Y}_{-i})-\dfrac{16}{\kappa\,c^2n^2}$.
 \end{corollary}
 \begin{proof}
 For any $Y\in\mathcal{C}_i$, Proposition~\ref{prop:lin} (expanded around the current $Y_i$) gives $J(Y_i^{\mathrm{lin}},\cdot)-J(Y,\cdot)=\frac15[L_i(Y_i^{\mathrm{lin}})-L_i(Y)]+\rho(Y_i^{\mathrm{lin}})-\rho(Y)\ge-2\max|\rho|$, and $\max|\rho|\le 8/(\kappa c^2 n^2)$ by (A1).
 \end{proof}
 
-\begin{corollary}[V1]\label{cor:v1}
+\begin{corollary}[\balance]\label{cor:v1}
 If the operating point is balanced on every wheel, $\bar P_w=\bar R_w$, then $a_w=b_w=\tfrac12$ and $Y_i^{\mathrm{lin}}$ maximises $\sum_w\big(P_{iw}(Y)+R_{iw}(Y)\big)/S_w$. If moreover $S_w$ is the same for all wheels, this is $\sum_w\big(P_{iw}(Y)+R_{iw}(Y)\big)$: expected precision plus expected recall of the clip, with no free constant.
 \end{corollary}
 
 \paragraph{Remarks.}
+(0) The structure of Proposition~\ref{prop:lin} is known for other non-decomposable metrics: corpus BLEU is linearised around corpus statistics for lattice MBR \citep{tromble-etal-2008-lattice}, and Bayes-optimal multi-label classifiers maximise a linear utility given by the metric's gradient at the optimum \citep{koyejo2015consistent,schultheis2024consistent}. The statement here covers an F-score of corpus averages of per-clip precision and recall, with an explicit finite-sample bound.
 (i) The bound of Corollary~\ref{cor:br} is $O(n^{-2})$ in EW-F units; for $n=532$, $c=0.9$, $\kappa=1.5$ it is about $1.5\times10^{-4}$, i.e.\ $0.015$ EW-F points.
-(ii) The result is a coordinate-wise (best-response) statement for a fixed operating point; it does not claim that V1 attains the global maximum of $J$.
-(iii) The weight ratio is $b_w/a_w=(\bar P_w/\bar R_w)^2$. V1 fixes it at $1$; estimating it from the pool of the evaluated set (label-free) is the corpus-level variant and is not used by V1.
+(ii) The result is a coordinate-wise (best-response) statement for a fixed operating point; it does not claim that \balance{} attains the global maximum of $J$.
+(iii) The weight ratio is $b_w/a_w=(\bar P_w/\bar R_w)^2$. \balance{} fixes it at $1$ and drops the factors $1/S_w$, which differ little across wheels; it does not estimate the operating point from the evaluated set.
 (iv) $J$ is a plug-in of expectations. For binary confusion-matrix metrics, \citet{dembczynski2017consistency} show that the expected metric and the metric of expected quantities differ by $O(1/n)$ (their Lemma~2); EW-F uses a different parameterisation (averages of per-clip precision and recall), so we use this only as an analogy and do not rely on it in the proofs above.

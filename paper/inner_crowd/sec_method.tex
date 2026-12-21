@@ -25,29 +25,42 @@ EW-F is thus an F-score of corpus-level averages, not an average of per-clip F-s
 
 For each clip, we sample a frozen MLLM $N$ times with the official OV-MER description prompt and pass every description to the official emotion extractor \citep{lian2026affectgptrl}. This yields $N$ label sets $L_1,\ldots,L_N$, which we treat as draws from the predictive distribution over emotion-word sets induced by the frozen model and the extraction pipeline, and call the model's \emph{inner crowd}. Decoding uses only these sets: no parameter is updated and no reference label of the target benchmark is used.
 
-\subsection{From Selection to Construction}
-\label{sec:select-construct}
+\subsection{Decoding as a Decision Problem}
+\label{sec:decision}
 
-A decoder maps the inner crowd to one prediction $\hat Y$. Treating each sampled set as a plug-in reference, we score a candidate set $Y$ by its empirical expected per-clip utility
+A decoder maps the inner crowd of every clip to one prediction. Treating the $N$ sampled sets of clip $i$ as draws from the model's predictive distribution $Q_i$, a candidate set $Y$ has expected precision and recall
+\begin{align*}
+P_{i,w}(Y)&=\mathbb{E}_{L\sim Q_i}\Big[\tfrac{|G_w(Y)\cap G_w(L)|}{|G_w(Y)|}\Big],\\
+R_{i,w}(Y)&=\mathbb{E}_{L\sim Q_i}\Big[\tfrac{|G_w(Y)\cap G_w(L)|}{|G_w(L)|}\Big],
+\end{align*}
+where only samples with a mapped group on wheel $w$ contribute, as in the metric (Appendix~\ref{app:formulas}). Since EW-F averages precision and recall over \emph{all} clips before forming an F-score (Eq.~\ref{eq:ewf}), the target of decoding is the corpus objective
 \begin{equation}
-\R(Y)=\frac{1}{|J|}\sum_{j\in J}\frac{1}{|W_{L_j}|}\sum_{w\in W_{L_j}}F^{\beta}_w(Y,L_j),
-\label{eq:rhat}
+J(\hat Y_1,\ldots,\hat Y_n)=\frac{1}{5}\sum_{w=1}^{5}F(\bar P_w,\bar R_w),
+\label{eq:corpus}
 \end{equation}
-where
+where $\bar P_w=\frac{1}{S_w}\sum_i P_{i,w}(\hat Y_i)$, $\bar R_w=\frac{1}{S_w}\sum_i R_{i,w}(\hat Y_i)$, $F(p,r)=2pr/(p+r)$, and $S_w$ is the expected number of clips evaluable on wheel $w$. $J$ couples all clips: whether a label should be added to one clip depends on the precision and recall of the whole benchmark.
+
+Existing decoders replace $J$ by a \emph{per-clip} objective, the expected F-score of the clip, $\R_i(Y)=\mathbb{E}_{L\sim Q_i}[F_i(Y,L)]$ (Eq.~\ref{eq:rhat}, Appendix~\ref{app:formulas}). They also differ in the decision space. \emph{Selection} returns one of the sampled sets: MBR picks the one with the highest $\R_i$ \citep{freitag2022mbr}, and USC asks an LLM to pick one \citep{chen2023usc}. \emph{Construction} may return any subset of the crowd vocabulary $C_i$, which contains every sampled set; we call the construction that maximizes $\R_i$ \textsc{Clip-F}. A clip is \emph{novel} when the prediction's group signature $\sigma(Y)=(G_1(Y),\ldots,G_5(Y))$ differs from that of every sampled set, so that no selection rule could have returned it at the level the metric evaluates.
+
+\subsection{\balance: Corpus-Aligned Clip Decisions}
+\label{sec:balance}
+
+Changing the prediction of one clip moves each corpus average in Eq.~\ref{eq:corpus} by at most $1/S_w$. To first order, the change in $J$ is therefore linear in the clip's expected precision and recall, with weights given by the gradient of $F$ at the corpus operating point $(\bar P_w,\bar R_w)$:
+\begin{equation}
+\Delta J\approx\frac{1}{5}\sum_{w}\frac{a_w\,\Delta P_{i,w}+b_w\,\Delta R_{i,w}}{S_w},
+\label{eq:lin-main}
+\end{equation}
+where $\Delta P_{i,w}$ and $\Delta R_{i,w}$ are the changes in the clip's expected precision and recall, and
 \[
-F^{\beta}_w(Y,L)=\frac{(1+\beta^2)\,|G_w(Y)\cap G_w(L)|}{\beta^2|G_w(L)|+|G_w(Y)|}
+a_w=\frac{2\bar R_w^2}{(\bar P_w+\bar R_w)^2},\qquad b_w=\frac{2\bar P_w^2}{(\bar P_w+\bar R_w)^2}.
 \]
-is the F-score between the group sets of the candidate and of the sampled answer; $\beta>1$ weighs recall against the sampled answers more than precision, and $\beta=1$ gives the balanced F-score. $W_L$ contains the wheels on which $L$ has at least one mapped group, and $J$ indexes the samples with $W_{L_j}\neq\emptyset$. Agreement is thus counted at the level of emotion groups, as in the metric.
+The weights are the same for every clip. Hence the best prediction for a clip, holding the others fixed, maximizes $\sum_w (a_w P_{i,w}+b_w R_{i,w})/S_w$, and the loss from using this linear rule is $O(1/n^2)$ per clip, about 0.015 EW-F points for $n=532$ (Proposition~\ref{prop:lin} and Corollary~\ref{cor:br}, Appendix~\ref{app:v1proof}). Linearizing a corpus-level metric into per-item gains is established for MBR translation under corpus BLEU \citep{tromble-etal-2008-lattice} and for non-decomposable multi-label metrics \citep{koyejo2015consistent,schultheis2023generalized,schultheis2024consistent}. In those works the weights are estimated, from development sets or validation data, or by iterating over the predictions on the test set.
 
-\emph{Selection} returns one of the sampled sets, $\mathcal{D}_{\mathrm{sel}}=\{L_j\cap V\}_{j=1}^{N}$, where $V$ is the mapped vocabulary: MBR picks the one with the highest $\R$ \citep{freitag2022mbr}, and USC asks an LLM to pick one \citep{chen2023usc}. \emph{Construction} may return any subset of the crowd vocabulary $C=V\cap\bigcup_j L_j$, i.e.\ $\mathcal{D}_{\mathrm{con}}=2^{C}\supseteq\mathcal{D}_{\mathrm{sel}}$. Hence
-\[
-\max_{Y\in\mathcal{D}_{\mathrm{con}}}\R(Y)\ \geq\ \max_{Y\in\mathcal{D}_{\mathrm{sel}}}\R(Y),
-\]
-with strict inequality exactly when no sampled answer attains the optimum (Appendix~\ref{app:formulas}). We call a clip \emph{novel} when the constructed prediction's group signature $\sigma(Y)=(G_1(Y),\ldots,G_5(Y))$ differs from that of every sampled answer: such a prediction cannot be obtained by selection at the level the metric evaluates.
+\balance{} needs no such estimate. $F$ is symmetric in precision and recall, and the operating point is unknown before decoding; we therefore evaluate the weights at the balanced point $\bar P_w=\bar R_w$, the only operating point that treats the two symmetrically, where $a_w=b_w=\tfrac12$ on every wheel. Weighting the wheels equally, \balance{} predicts
+\begin{equation}
+\hat Y_i=\arg\max_{Y\in\mathcal{D}_i}\ \sum_{w=1}^{5}\big(P_{i,w}(Y)+R_{i,w}(Y)\big),
+\label{eq:balance}
+\end{equation}
+the set with the largest expected precision plus expected recall. A label enters a clip's prediction whenever the expected recall it adds exceeds the expected precision it costs. \textsc{Clip-F} instead trades the two at a ratio set by the clip itself, approximately $(P_i/R_i)^2$ (the gradient ratio of an F-score computed on that clip alone), which varies from clip to clip and is not the trade-off of EW-F.
 
-\subsection{Greedy Set Construction}
-\label{sec:construct}
-
-\textsc{Construct} maximizes $\R$ greedily over a restricted construction space (Algorithm~\ref{alg:construct}, Appendix~\ref{app:algorithm}). It keeps the $K$ words of $C$ named by the most samples as candidates and, starting from the empty set, repeatedly adds the candidate with the largest positive marginal gain in $\R$, until no candidate improves $\R$ or the set holds $M$ words. Word frequency only restricts the candidate pool and breaks ties; inclusion is decided by expected utility. Because each sampled set enters $\R$ as a complete reference, the utility credits a word with every sample that names any word of the same emotion group, and it preserves the co-occurrence of groups and the number of labels per sample instead of assuming independent labels.
-
-We fix $N=16$, $K=12$, $M=6$, and a balanced F-score ($\beta=1$) for all benchmarks, with no benchmark-specific tuning. Results are insensitive to $K$ and $M$ (Appendix~\ref{app:algorithm}). Since $\R$ averages per-clip F-scores whereas EW-F combines corpus-level precision and recall (Eq.~\ref{eq:ewf}), the precision--recall balance that maximizes EW-F depends on the benchmark (Appendix~\ref{app:formulas}, Eq.~\ref{eq:lin}); \textsc{Construct} fixes it at $\beta=1$, and \S\ref{sec:density} examines the consequences.
+We take $\mathcal{D}_i$ as all subsets of at most $M$ distinct group signatures among the $K$ words of $C_i$ named by the most samples, each signature represented by its most frequent word, and search it exhaustively (Appendix~\ref{app:algorithm}). We fix $N=16$, $K=12$ and $M=6$ for all benchmarks. \balance{} has no tuned constant, uses no reference label of the target benchmark, and decides every clip independently of the others.

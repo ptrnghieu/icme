@@ -1,6 +1,6 @@
 % Algorithm 1, moved to the appendix (user decision 2026-12-06)
 \begin{algorithm}[h]
-\caption{\textsc{Construct}}
+\caption{\textsc{Clip-F} (per-clip expected-F construction)}
 \label{alg:construct}
 \KwIn{label sets $L_1..L_N$; candidate size $K$; maximum size $M$}
 $C_K \leftarrow$ top-$K$ in-vocabulary words by the number of sets that contain them\;
@@ -11,4 +11,13 @@ $Y \leftarrow \emptyset$;\ $b \leftarrow \R(\emptyset)=0$\;
   $b \leftarrow \R(Y\cup\{y^\star\})$;\ $Y \leftarrow Y\cup\{y^\star\}$\;
 }
 \Return $Y$ \tcp*{$Y=\emptyset$ only if $C_K=\emptyset$}
+\end{algorithm}
+
+\begin{algorithm}[h]
+\caption{\balance}
+\label{alg:balance}
+\KwIn{label sets $L_1..L_N$; candidate size $K$; maximum size $M$}
+$C_K \leftarrow$ top-$K$ in-vocabulary words by the number of sets that contain them\;
+$B \leftarrow$ one word per distinct signature $\sigma(\{y\})$ in $C_K$, the most frequent\;
+\Return $\arg\max_{Y\subseteq B,\ 1\le|Y|\le M}\ \sum_{w=1}^{5}\big(P_w(Y)+R_w(Y)\big)$ \tcp*{Eq.~\ref{eq:balance}}
 \end{algorithm}
