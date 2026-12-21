@@ -17,10 +17,14 @@ Majority voting \citep{wang2023selfconsistency} & 46.97 & 58.52 & 57.65 & 52.30 
 \midrule
 \textsc{Clip-F} & \underline{65.25} & \underline{72.37} & \underline{67.65} & \textbf{59.50} \\
 \balance{} (ours) & \textbf{68.37} & \textbf{73.48} & \textbf{69.09} & \underline{59.49} \\
+\midrule
+\multicolumn{5}{l}{\emph{Paired difference of \balance{} [95\% CI]}} \\
+$-$ MBR & \ci{+5.00}{4.16}{5.91} & \ci{+2.93}{2.00}{3.85} & \ci{+2.51}{1.37}{3.64} & \ci{+0.98}{0.33}{1.63} \\
+$-$ \textsc{Clip-F} & \ci{+3.11}{2.41}{3.84} & \ci{+1.11}{0.48}{1.76} & \ci{+1.43}{0.58}{2.32} & \ci{$-$0.00}{$-$0.49}{0.46} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Table~\ref{tab:main} with the smaller backbone.}
+\caption{Table~\ref{tab:main} with the smaller backbone (one run; 95\% CIs from 2,000 paired bootstrap resamples of clips).}
 \label{tab:main3b}
 \end{table}
 
@@ -36,9 +40,13 @@ MER2025-FG & 68.02 (2) & \underline{68.56} (0.15) & \textbf{69.28} (2.0) \\
 MER2026-FG & 73.01 (3) & \textbf{74.80} (0.3) & \underline{74.02} (1.5) \\
 OV-MERD+ & 66.43 (2) & \underline{67.39} (0.35) & \textbf{69.47} (1.5) \\
 EmoS-MELD & 56.77 (3) & \underline{57.53} (0.35) & \textbf{60.26} (0.7) \\
+\midrule
+\multicolumn{4}{l}{\emph{\balance{}-$\lambda$ minus MultiMER [95\% CI]}} \\
+\multicolumn{4}{l}{MER25 \ci{+0.72}{$-$0.09}{1.47}; MER26 \ci{$-$0.78}{$-$1.60}{0.02};} \\
+\multicolumn{4}{l}{OV \ci{+2.08}{0.89}{3.24}; EmoS \ci{+2.73}{2.03}{3.42}} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Table~\ref{tab:tuned} with the smaller backbone.}
+\caption{Table~\ref{tab:tuned} with the smaller backbone (one run).}
 \label{tab:tuned3b}
 \end{table}
