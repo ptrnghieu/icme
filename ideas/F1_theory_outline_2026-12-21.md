@@ -1,5 +1,7 @@
 # Dàn ý bài F1 dưới dạng nghiên cứu lý thuyết quyết định cho OV-MER (đề xuất, 2026-12-21)
 
+> **Cập nhật 2026-12-21 (user): bỏ hoàn toàn nhánh corpus-level/batch-level khỏi bài** (không làm phương pháp, không làm phân tích). Mọi nội dung về BALANCE-batch, độ nhạy theo kích thước batch và RQ3 cũ trong file này không còn hiệu lực. RQ còn lại: RQ1 (quy tắc tối ưu, định lý), RQ2 (bảng 2×2), RQ3 (điểm hoạt động và độ dày nhãn: λ thật so với λ plug-in so với λ\*). Số liệu batch giữ trong `explore/ovmer/v44_report_batch_theory_2026-12-21.md` làm hồ sơ nội bộ.
+
 Số liệu: `explore/ovmer/v40_report_balance_paper_2026-12-21.md`, `v43_report_seed_tables_2026-12-21.md`, `v44_report_batch_theory_2026-12-21.md`.
 
 ## Câu chuyện trong 5 câu
