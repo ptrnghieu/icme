@@ -31,4 +31,11 @@ Omni-7B, mean ± SD over three seeds:
 | MER2026-FG | 72.53 ± 0.35 | 73.91 ± 0.36 | +1.38 | 73.75 ± 0.34 | +1.22 |
 | EmoS-MELD | 60.13 ± 0.14 | 60.44 ± 0.32 | +0.31 | 60.60 ± 0.14 | +0.47 |
 
-Not yet available: MiniCPM-o-2.6 on MER2025-FG, OV-MERD+, EmoS-MELD (notebook 33 outputs v15_out_A/B/C not in the upload).
+
+## MiniCPM-o-2.6 on MER2025-FG, OV-MERD+, EmoS-MELD (added 2026-12-21; CONSTRUCT reproduces Table 1: 62.68 / 62.13 / 48.54)
+
+| run | n | CONSTRUCT | V1 (λ=1) | V1 − C [CI] | V1-plugin | plugin − C [CI] | λ_w (plugin) |
+|---|---|---|---|---|---|---|---|
+| MC/MER2025-FG/seed1 | 1000 | 62.68 | 65.54 | +2.86 [+2.11, +3.59] | 64.49 | +1.82 [+1.17, +2.49] | 0.86, 0.88, 0.77, 0.69, 0.77 |
+| MC/OV-MERD+/seed1 | 532 | 62.13 | 63.17 | +1.04 [+0.22, +1.86] | 62.59 | +0.46 [-0.30, +1.22] | 0.88, 0.90, 0.81, 0.74, 0.83 |
+| MC/EmoS-MELD/seed1 | 1932 | 48.54 | 48.83 | +0.29 [-0.22, +0.86] | 49.28 | +0.74 [+0.27, +1.21] | 0.80, 0.69, 0.69, 0.67, 0.67 |
