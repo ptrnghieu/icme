@@ -87,16 +87,16 @@ Table~\ref{tab:cost} times \balance{} against AffectGPT-RL on the same two T4 GP
 Space & Objective & MER25 & MER26 & OV & EmoS \\
 \midrule
 \multicolumn{6}{l}{\emph{Qwen2.5-Omni-7B}} \\
-select & per-clip F (MBR) & 63.03 & 70.98 & 68.21 & 59.07 \\
-select & $p+r$ & 63.35 & 71.47 & 68.38 & 59.24 \\
-construct & per-clip F (\textsc{Clip-F}) & 64.67 & 72.13 & 68.52 & 59.99 \\
-construct & $p+r$ (\balance{}) & \textbf{66.91} & \textbf{73.50} & \textbf{69.97} & \textbf{60.08} \\
+select & per-clip EW-F (MBR) & 63.03 & 70.98 & 68.21 & 59.07 \\
+select & corpus-level ($p+r$) & 63.35 & 71.47 & 68.38 & 59.24 \\
+construct & per-clip EW-F (\textsc{Clip-F}) & 64.67 & 72.13 & 68.52 & 59.99 \\
+construct & corpus-level (\balance{}) & \textbf{66.91} & \textbf{73.50} & \textbf{69.97} & \textbf{60.08} \\
 \midrule
 \multicolumn{6}{l}{\emph{MiniCPM-o-2.6}} \\
-select & per-clip F (MBR) & 60.75 & 67.46 & 60.35 & 47.63 \\
-select & $p+r$ & 61.94 & 67.82 & 60.68 & 47.46 \\
-construct & per-clip F (\textsc{Clip-F}) & 62.68 & 69.81 & 62.13 & 48.54 \\
-construct & $p+r$ (\balance{}) & \textbf{65.52} & \textbf{71.13} & \textbf{63.07} & \textbf{48.85} \\
+select & per-clip EW-F (MBR) & 60.75 & 67.46 & 60.35 & 47.63 \\
+select & corpus-level ($p+r$) & 61.94 & 67.82 & 60.68 & 47.46 \\
+construct & per-clip EW-F (\textsc{Clip-F}) & 62.68 & 69.81 & 62.13 & 48.54 \\
+construct & corpus-level (\balance{}) & \textbf{65.52} & \textbf{71.13} & \textbf{63.07} & \textbf{48.85} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
@@ -104,8 +104,8 @@ construct & $p+r$ (\balance{}) & \textbf{65.52} & \textbf{71.13} & \textbf{63.07
 \label{tab:grid}
 \end{table}
 
-\paragraph{The objective matters once sets can be constructed.}
-Table~\ref{tab:grid} crosses the two choices of \S\ref{sec:decoders}. With selection, the benchmark-level objective adds little to MBR: $-$0.17 to +1.19 points. With construction, it adds 0.94 to 2.84 points to \textsc{Clip-F} on the three MER sets, for both model families. The two choices interact because the objective acts through the number of labels: selection can only switch between sampled answers, which hold 2.4--2.6 words each, whereas construction can add or drop single labels. On EmoS-MELD, whose references hold 1.3 words, the objective changes EW-F by $-$0.17 to +0.31 points in either space, and construction contributes most of the gain over MBR.
+\paragraph{Resolving the mismatch requires construction.}
+Table~\ref{tab:grid} crosses the two choices of \S\ref{sec:decoders}. With selection, the corpus-level objective adds little to MBR: $-$0.17 to +1.19 points. With construction, it adds 0.94 to 2.84 points to \textsc{Clip-F} on the three MER sets, for both model families. The two choices interact because the objective acts through the number of labels: selection can only switch between sampled answers, which hold 2.4--2.6 words each, whereas construction can add or drop single labels. On EmoS-MELD, whose references hold 1.3 words, the objective changes EW-F by $-$0.17 to +0.31 points in either space, and construction contributes most of the gain over MBR.
 
 \begin{figure*}[t]
 \centering
@@ -115,7 +115,7 @@ Table~\ref{tab:grid} crosses the two choices of \S\ref{sec:decoders}. With selec
 \end{figure*}
 
 \paragraph{Construction acts where the crowd disagrees.}
-\balance{} returns a \emph{novel} set, one that matches no sampled answer at the group level, on 31--42\% of clips. Applying \balance{} only to novel clips and MBR elsewhere recovers 97--102\% of its gain over MBR (Appendix~\ref{app:rq2}). Novel clips rise from 0--1\% in the least diverse quintile of crowd disagreement to 85--96\% in the most diverse one, where the per-clip gain over MBR is largest on the three MER sets (Figure~\ref{fig:rq2}). On EmoS-MELD the mean per-clip gain is close to zero in every quintile ($-$0.9 to +0.2 points), although the benchmark-level gain is +1.01 [0.38, 1.63]: \balance{} trades precision for recall at the rate of the benchmark-level metric, which a per-clip average does not register.
+\balance{} returns a \emph{novel} set, one that matches no sampled answer at the group level, on 31--42\% of clips. Applying \balance{} only to novel clips and MBR elsewhere recovers 97--102\% of its gain over MBR (Appendix~\ref{app:rq2}). Novel clips rise from 0--1\% in the least diverse quintile of crowd disagreement to 85--96\% in the most diverse one, where the per-clip gain over MBR is largest on the three MER sets (Figure~\ref{fig:rq2}). On EmoS-MELD the mean per-clip gain is close to zero in every quintile ($-$0.9 to +0.2 points), although the corpus-level gain is +1.01 [0.38, 1.63]: \balance{} trades precision for recall at the rate of the corpus-level metric, which a per-clip average does not register.
 
 \paragraph{Agreement must be counted at the group level.}
 Expected precision and recall (Eq.~\ref{eq:pr}) count agreement between emotion groups, as the metric does. The union of the 16 answers covers 89\% of the wheel-1 reference groups on OV-MERD+ but only 44\% of the reference words: the answers name the right emotions with different words. When a candidate word is counted as correct if its group is in the reference, the share of answers naming its group separates correct from incorrect candidates with an AUROC of 0.835--0.912 on the four sets, whereas the share naming the word itself reaches only 0.584--0.613 (Appendix~\ref{app:evidence}).
