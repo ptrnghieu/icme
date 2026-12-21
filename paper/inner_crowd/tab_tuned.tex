@@ -10,13 +10,9 @@ MER2025-FG & 67.94\sd{0.17} & \underline{68.12}\sd{0.24} & \textbf{69.41}\sd{0.3
 MER2026-FG & 73.93\sd{0.46} & \textbf{75.72}\sd{0.44} & \underline{74.56}\sd{0.21} \\
 OV-MERD+ & 68.74\sd{0.56} & \underline{68.78}\sd{0.44} & \textbf{71.00}\sd{0.47} \\
 EmoS-MELD & 57.50\sd{0.22} & \underline{58.09}\sd{0.31} & \textbf{60.71}\sd{0.25} \\
-\midrule
-\multicolumn{4}{l}{\emph{\balance{}-$\lambda$ minus MultiMER [95\% CI]}} \\
-\multicolumn{4}{l}{MER25 \ci{+1.29}{0.80}{1.81}; MER26 \ci{$-$1.16}{$-$1.83}{$-$0.53};} \\
-\multicolumn{4}{l}{OV \ci{+2.22}{1.50}{2.96}; EmoS \ci{+2.62}{2.05}{3.16}} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{EW-F of label-informed decoders with Qwen2.5-Omni-7B (mean \sd{SD} over three sampling runs), each with one hyperparameter selected on the evaluated set and run: $k$ for Agent-MER, $\tau$ for MultiMER, and the recall weight $\lambda$ for \balance{} (Eq.~\ref{eq:balance} with $P+\lambda R$). Selected values per run: Appendix~\ref{app:data}. Best in \textbf{bold}, second best \underline{underlined}.}
+\caption{EW-F of label-informed decoders with Qwen2.5-Omni-7B (mean \sd{SD} over three sampling runs), each with one hyperparameter selected on the evaluated set and run: $k$ for Agent-MER, $\tau$ for MultiMER, and the recall weight $\lambda$ for \balance{} (Eq.~\ref{eq:balance} with $P+\lambda R$). Paired 95\% confidence intervals: Appendix~\ref{app:ci}. Best in \textbf{bold}, second best \underline{underlined}.}
 \label{tab:tuned}
 \end{table}
