@@ -44,18 +44,11 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-Open-vocabulary multimodal emotion recognition (OV-MER) describes a person's emotional state using a free-form set of emotion words, evaluated against human annotations through emotion wheels. Recent systems adapt multimodal large language models (MLLMs) through supervised fine-tuning (SFT) and reinforcement learning (RL). Repeatedly sampling a frozen MLLM instead yields an \emph{inner crowd} of diverse predictions. Existing decoders select one answer, keep frequent words, or optimize the expected F-score of each clip. The emotion-wheel F-score (EW-F), however, averages precision and recall over the whole benchmark before combining them, so the decisions on different clips are coupled. We show that, because one clip moves these averages by only $1/n$, the benchmark-optimal decision for a clip maximizes a weighted sum of its expected precision and recall with weights shared by all clips. We propose \balance{}, a training-free decoder that fixes these weights at the balanced operating point and returns, for each clip, the label set with the largest expected precision plus expected recall under the inner crowd. Across four OV-MER benchmarks and two model families, \balance{} is the best label-free decoder, 1.0--4.8 EW-F points above MBR. On OV-MERD+, it lifts a frozen 7B model to 70.07 EW-F (mean of three sampling runs), above the published AffectGPT-RL result, without task-specific training. Analyses show that emotion-group frequencies predict label correctness far better than word frequencies, that gains over selection concentrate on clips where the crowd disagrees, and that the best precision--recall trade-off follows the reference density of each benchmark, which the sampled answers do not reveal.
+Open-vocabulary multimodal emotion recognition (OV-MER) predicts a free-form set of emotion words for each video and scores it with the emotion-wheel F-score (EW-F). Repeatedly sampling a frozen multimodal large language model yields an \emph{inner crowd} of answers, which decoders aggregate one clip at a time. EW-F, however, averages precision and recall over the whole benchmark before combining them, so decisions on different clips are coupled. We study OV-MER decoding as a decision problem under this benchmark-level metric. A first-order analysis shows that the coupling reduces to a single precision--recall rate shared by all clips, set by the benchmark's operating point. This places existing decoders in one framework and yields \balance{}, a training-free decoder that uses the balanced rate and returns, for each clip, the set of crowd words with the largest expected precision plus expected recall. Across four OV-MER benchmarks and two model families, \balance{} is the best label-free decoder, 1.0--4.8 EW-F points above MBR, and on OV-MERD+ a frozen 7B model with \balance{} reaches 70.07 EW-F, above the published AffectGPT-RL result. The analysis shows that the benchmark-aligned objective helps only when the decoder may construct new label sets, and that the best rate follows the reference density of each benchmark, which the sampled answers do not reveal.
 \end{abstract}
 
 \input{sec_intro}
-% Figure 2 (pipeline + case study), full width; after the teaser in the source so that the teaser stays on page 1
-\InputIfFileExists{fig1_data}{}{\input{fig1_data_placeholder}}
-\begin{figure*}[t]
-\centering
-\input{fig1_tikz}
-\caption{\FOcaption}
-\label{fig:case}
-\end{figure*}
+
 \input{sec_related}
 \input{sec_method}
 \input{sec_experiments}

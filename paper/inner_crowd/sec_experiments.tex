@@ -1,9 +1,8 @@
 %=====================================================================
-\section{Experiments}
+\section{Experimental Setup}
 \label{sec:experiments}
 %=====================================================================
 
-\subsection{Experimental Setup}
 \label{sec:setup}
 
 \paragraph{Datasets.}
@@ -13,23 +12,26 @@ We evaluate on four human-annotated OV-MER sets that differ in reference density
 The backbone is a frozen Qwen2.5-Omni-7B \citep{xu2025qwenomni}; Table~\ref{tab:main} adds MiniCPM-o-2.6 \citep{yao2024minicpmv} as a second model family, and Appendix~\ref{app:3b} a smaller backbone. Models run in fp16 with vLLM on T4 GPUs and receive video frames, the audio track, and the English subtitle. Per clip, we sample 16 descriptions with the official OV-MER prompt (temperature 1.0, min-$p$ 0.05) and decode one greedy description; the official extractor, Qwen2.5-7B-Instruct \citep{qwen2024qwen25}, turns each description into emotion words \citep{lian2026affectgptrl}. \balance{} uses the same constants everywhere ($N=16$, $K=12$, $M=6$).
 
 \paragraph{Baselines.}
-All decoders share the same 16 sampled answers and the same greedy answer per clip. \emph{Label-free decoders} (Table~\ref{tab:main}) are greedy decoding; the selection decoders MBR \citep{freitag2022mbr} and USC \citep{chen2023usc}, in which the backbone, or alternatively a text-only LLM, picks the most consistent of the 16 descriptions; word voting, which keeps the $k$ most frequent words ($k$ the median answer length) or the words named by at least half of the answers \citep{wang2023selfconsistency}; and \textsc{Clip-F}, which constructs the set with the highest expected per-clip F-score by greedy search (\S\ref{sec:decision}). \emph{Label-informed decoders} (Table~\ref{tab:tuned}) are the voting rules of Agent-MER \citep{lai2025agentmer}, which keeps words named by at least $k$ answers, and MultiMER \citep{bao2026multimer}, which keeps words whose rank-weighted vote reaches a fraction $\tau$ of the maximum; both papers selected their hyperparameter with leaderboard feedback. We give every method one hyperparameter chosen on the evaluated set itself by maximum EW-F: $k\in\{1,\ldots,16\}$, $\tau\in\{0.05,0.10,\ldots,1.00\}$, and, for \balance{}, a recall weight $\lambda$ that replaces $P+R$ by $P+\lambda R$ in Eq.~\ref{eq:balance}, with 15 values from 0.25 to 4 (Appendix~\ref{app:data}). This is an upper bound for every method rather than a deployable setting.
+All decoders share the same 16 sampled answers and the same greedy answer per clip. \emph{Label-free decoders} (Table~\ref{tab:main}) are greedy decoding; the selection decoders MBR \citep{freitag2022mbr} and USC \citep{chen2023usc}, in which the backbone, or alternatively a text-only LLM, picks the most consistent of the 16 descriptions; word voting, which keeps the $k$ most frequent words ($k$ the median answer length) or the words named by at least half of the answers \citep{wang2023selfconsistency}; and \textsc{Clip-F}, which constructs the set with the highest expected per-clip F-score by greedy search (\S\ref{sec:decoders}). \emph{Label-informed decoders} (Table~\ref{tab:tuned}) are the voting rules of Agent-MER \citep{lai2025agentmer}, which keeps words named by at least $k$ answers, and MultiMER \citep{bao2026multimer}, which keeps words whose rank-weighted vote reaches a fraction $\tau$ of the maximum; both papers selected their hyperparameter with leaderboard feedback. We give every method one hyperparameter chosen on the evaluated set itself by maximum EW-F: $k\in\{1,\ldots,16\}$, $\tau\in\{0.05,0.10,\ldots,1.00\}$, and, for \balance{}, the rate $\lambda$ of Eq.~\ref{eq:rule} instead of $\lambda=1$, with 15 values from 0.25 to 4 (Appendix~\ref{app:data}). This is an upper bound for every method rather than a deployable setting.
 
 \paragraph{Evaluation.}
-We report EW-F (Eq.~\ref{eq:ewf}, 0--100) with the official mapping and a scorer re-implemented line by line from the official code. For the main backbone we sample three independent runs of 16 answers per clip and report the mean and standard deviation over runs; the other backbones have one run. 95\% confidence intervals come from 2,000 paired bootstrap resamples of clips, applied jointly to all runs; for label-informed decoders they hold the selected hyperparameters fixed. The analyses in \S\ref{sec:analysis}--\S\ref{sec:density} use the first run.
+We report EW-F (Eq.~\ref{eq:ewf}, 0--100) with the official mapping and a scorer re-implemented line by line from the official code. For the main backbone we sample three independent runs of 16 answers per clip and report the mean and standard deviation over runs; the other backbones have one run. 95\% confidence intervals come from 2,000 paired bootstrap resamples of clips, applied jointly to all runs; for label-informed decoders they hold the selected hyperparameters fixed. The analyses in \S\ref{sec:analysis} and \S\ref{sec:density} use the first run.
 
-\subsection{Main Results}
+
+%=====================================================================
+\section{Results}
 \label{sec:results}
+%=====================================================================
 
 \input{tab_main}
 
 \input{tab_tuned}
 
-\paragraph{Label-free decoding.}
-\balance{} is the best label-free decoder on all four sets and for both model families (Table~\ref{tab:main}). It improves over greedy decoding by 6.0--14.8 points, over USC by 6.3--14.6, and over MBR by 1.04--4.77, with every paired interval excluding zero, and over \textsc{Clip-F} on the three MER sets; on EmoS-MELD the two are close. Its SD over sampling runs is at most 0.5 points. \balance{} predicts 2.4--3.0 words per clip, as many as MBR (2.5--2.7) and 0.3--0.5 more than \textsc{Clip-F}, which declines labels on uncertain clips. Majority voting keeps about one word per clip because the answers name one emotion with different words (\S\ref{sec:rq1}); Top-$k$ voting ignores how strongly each word is supported.
+\paragraph{\balance{} is the best label-free decoder.}
+Across the four sets and both model families, \balance{} has the highest EW-F among decoders that use no labels (Table~\ref{tab:main}). It is 6.0--14.8 points above greedy decoding, 6.3--14.6 above USC, and 1.04--4.77 above MBR, with every paired interval excluding zero (Appendix~\ref{app:ci}). It is also ahead of \textsc{Clip-F} on the three MER sets and close to it on EmoS-MELD. Its standard deviation over sampling runs is at most 0.5 points. \balance{} predicts 2.4--3.0 words per clip, as many as MBR (2.5--2.7) and 0.3--0.5 more than \textsc{Clip-F}. Majority voting keeps about one word per clip because the answers name one emotion with different words (\S\ref{sec:analysis}); Top-$k$ voting ignores how strongly each word is supported.
 
-\paragraph{Label-informed decoding.}
-When every method may select its one hyperparameter on the evaluated set itself (Table~\ref{tab:tuned}), \balance{}-$\lambda$ is best on three of the four sets and MultiMER on MER2026-FG. Even label-free \balance{} exceeds both tuned rules on OV-MERD+ (by at least 1.29 [0.44, 2.14]) and EmoS-MELD (by at least 2.36 [1.82, 2.90]).
+\paragraph{Labels help only through the trade-off.}
+When every method may choose one hyperparameter on the evaluated set itself (Table~\ref{tab:tuned}), \balance{} with its best rate $\lambda$ is best on three of the four sets, and MultiMER on MER2026-FG. Without any label, \balance{} still exceeds both tuned rules on OV-MERD+ (by at least 1.29 [0.44, 2.14] points) and EmoS-MELD (by at least 2.36 [1.82, 2.90]). The selected rates follow reference density, which \S\ref{sec:density} explains.
 
 \begin{table*}[t]
 \centering\small
@@ -63,26 +65,47 @@ Qwen2.5-Omni-7B + \balance{} & Set construction & 16 sampled answers & \underlin
 \label{tab:published}
 \end{table*}
 
-\paragraph{Comparison with trained systems.}
-Table~\ref{tab:published} places \balance{} among published OV-MERD+ results. With no task-specific training, \balance{} reaches 70.07 $\pm$ 0.50 EW-F over three sampling runs, the highest audio--video--text result among the peer-reviewed systems we found: 2.02 points above AffectGPT-RL (68.05 $\pm$ 0.33), which adds GRPO on MER2025-FG to SFT on MER-Caption+, and 2.91 points above OPPO. It is also the best video--text result (68.77) and second only to AffectGPT-RL with audio and text (64.64 against 65.49). These are cross-paper comparisons: the systems differ in language model, encoders, frame sampling, and training data.
+\paragraph{A frozen model with \balance{} matches trained systems.}
+Table~\ref{tab:published} places \balance{} among published OV-MERD+ results. With no task-specific training, it reaches 70.07 $\pm$ 0.50 EW-F, the highest audio--video--text result among the peer-reviewed systems we found: 2.02 points above AffectGPT-RL (68.05 $\pm$ 0.33), which adds GRPO on MER2025-FG to SFT on MER-Caption+, and 2.91 points above OPPO. It is also the best video--text result (68.77) and second to AffectGPT-RL with audio and text (64.64 against 65.49). These are cross-paper comparisons: the systems differ in language model, encoders, frame sampling, and training data.
 
-\paragraph{Inference efficiency.}
-Table~\ref{tab:cost} times \balance{} against AffectGPT-RL, run with its released checkpoint on the same two T4 GPUs. Both systems receive the same prompt, that of AffectGPT-RL, which asks for the emotional state in one sentence. The answers add little: the $N$ answers of a clip share one multimodal prefill and are decoded in parallel, so going from 8 to 16 answers adds one second. Most of the gap lies in the prefill (3.2 against 0.35\,s), since the backbone encodes the full frames and audio track, whereas AffectGPT-RL reads pre-computed face crops through query-based connectors. The exhaustive decision search takes about 20\,ms per clip on one CPU core. \balance{} thus trades the SFT and GRPO training of AffectGPT-RL for 5--6\,s more inference per clip.
+\paragraph{Cost.}
+Table~\ref{tab:cost} times \balance{} against AffectGPT-RL on the same two T4 GPUs, with the AffectGPT-RL prompt for both. The $N$ answers of a clip share one multimodal prefill and are decoded in parallel, so going from 8 to 16 answers adds one second; the exhaustive decision search takes about 20\,ms per clip on one CPU core. Most of the gap lies in the prefill (3.2 against 0.35\,s), since the backbone encodes the full frames and audio track, whereas AffectGPT-RL reads pre-computed face crops. \balance{} thus trades the SFT and GRPO training of AffectGPT-RL for 5--6\,s more inference per clip.
 
 \input{tab_cost}
 
-\subsection{Where the Gains Come From}
+%=====================================================================
+\section{Where the Gains Come From}
 \label{sec:analysis}
+%=====================================================================
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{fig_rq1.pdf}
-\caption{\textbf{The inner crowd carries usable uncertainty.} Share of candidate words whose emotion group is in the reference, against the share of answers naming that group (dotted: perfect calibration). Inset: AUROC of group frequency (of exact-word frequency in parentheses) and expected calibration error (ECE).}
-\label{fig:rq1}
-\end{figure*}
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3.2pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l l cccc}
+\toprule
+Space & Objective & MER25 & MER26 & OV & EmoS \\
+\midrule
+\multicolumn{6}{l}{\emph{Qwen2.5-Omni-7B}} \\
+select & per-clip F (MBR) & 63.03 & 70.98 & 68.21 & 59.07 \\
+select & $p+r$ & 63.35 & 71.47 & 68.38 & 59.24 \\
+construct & per-clip F (\textsc{Clip-F}) & 64.67 & 72.13 & 68.52 & 59.99 \\
+construct & $p+r$ (\balance{}) & \textbf{66.91} & \textbf{73.50} & \textbf{69.97} & \textbf{60.08} \\
+\midrule
+\multicolumn{6}{l}{\emph{MiniCPM-o-2.6}} \\
+select & per-clip F (MBR) & 60.75 & 67.46 & 60.35 & 47.63 \\
+select & $p+r$ & 61.94 & 67.82 & 60.68 & 47.46 \\
+construct & per-clip F (\textsc{Clip-F}) & 62.68 & 69.81 & 62.13 & 48.54 \\
+construct & $p+r$ (\balance{}) & \textbf{65.52} & \textbf{71.13} & \textbf{63.07} & \textbf{48.85} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{EW-F for the four combinations of decision space and objective (first sampling run). ``Select'' returns one of the sampled sets or the greedy answer; ``construct'' returns a subset of the crowd's words.}
+\label{tab:grid}
+\end{table}
 
-\paragraph{Agreement emerges at the group level.}\label{sec:rq1}
-Frequency-based decoders count words, whereas EW-F rewards emotion groups. The union of the 16 answers covers 89\% of the wheel-1 reference groups on OV-MERD+ but only 44\% of the reference words: the answers name the right emotions with different words. Accordingly, when a candidate is counted as correct if its group is in the reference, the share of answers that name any word of its group separates correct from incorrect candidates with an AUROC of 0.835--0.912 on the four sets, whereas the share that name the word itself reaches only 0.584--0.613 (Figure~\ref{fig:rq1}). Group support is also close to calibrated on the three MER sets (ECE 0.055--0.094) and over-confident only where references are sparse (EmoS-MELD, 0.160), and clips on which the group votes disagree are harder: the per-clip score of \balance{} falls from 79 to 53 on OV-MERD+ between the lowest and highest entropy quintiles (Appendix~\ref{app:entropy}).
+\paragraph{The objective matters once sets can be constructed.}
+Table~\ref{tab:grid} crosses the two choices of \S\ref{sec:decoders}. With selection, the benchmark-aligned objective adds little to MBR: $-$0.17 to +1.19 points. With construction, it adds 0.94 to 2.84 points to \textsc{Clip-F} on the three MER sets, for both model families. The two choices interact because the objective acts through the number of labels: selection can only switch between sampled answers, which hold 2.4--2.6 words each, whereas construction can add or drop single labels. On EmoS-MELD, whose references hold 1.3 words, the objective changes EW-F by $-$0.17 to +0.31 points in either space, and construction contributes most of the gain over MBR.
 
 \begin{figure*}[t]
 \centering
@@ -91,23 +114,56 @@ Frequency-based decoders count words, whereas EW-F rewards emotion groups. The u
 \label{fig:rq2}
 \end{figure*}
 
-\paragraph{Gains concentrate where answers disagree.}\label{sec:rq2}
-\balance{} returns a \emph{novel} set, matching no sampled answer at the group level, on 31--42\% of clips. A hybrid that applies \balance{} to novel clips and MBR elsewhere recovers 97--102\% of the gain of \balance{} over MBR (Appendix~\ref{app:rq2}), so the gain over selection comes from sets that no answer contains. Novel clips rise from 0--1\% in the least diverse quintile of crowd disagreement to 85--96\% in the most diverse one, where the per-clip gain over MBR is largest on the three MER sets (Figure~\ref{fig:rq2}). On EmoS-MELD the mean per-clip gain is close to zero in every quintile ($-$0.9 to +0.2 points), although the benchmark-level gain is +1.01 [0.38, 1.63]. \balance{} trades precision for recall at the rate of the benchmark-level metric, which a per-clip average does not register.
+\paragraph{Construction acts where the crowd disagrees.}
+\balance{} returns a \emph{novel} set, one that matches no sampled answer at the group level, on 31--42\% of clips. Applying \balance{} only to novel clips and MBR elsewhere recovers 97--102\% of its gain over MBR (Appendix~\ref{app:rq2}). Novel clips rise from 0--1\% in the least diverse quintile of crowd disagreement to 85--96\% in the most diverse one, where the per-clip gain over MBR is largest on the three MER sets (Figure~\ref{fig:rq2}). On EmoS-MELD the mean per-clip gain is close to zero in every quintile ($-$0.9 to +0.2 points), although the benchmark-level gain is +1.01 [0.38, 1.63]: \balance{} trades precision for recall at the rate of the benchmark-level metric, which a per-clip average does not register.
 
-\subsection{Sensitivity to Reference Density}
+\paragraph{Agreement must be counted at the group level.}
+Expected precision and recall (Eq.~\ref{eq:pr}) count agreement between emotion groups, as the metric does. The union of the 16 answers covers 89\% of the wheel-1 reference groups on OV-MERD+ but only 44\% of the reference words: the answers name the right emotions with different words. When a candidate word is counted as correct if its group is in the reference, the share of answers naming its group separates correct from incorrect candidates with an AUROC of 0.835--0.912 on the four sets, whereas the share naming the word itself reaches only 0.584--0.613 (Appendix~\ref{app:evidence}).
+
+%=====================================================================
+\section{What Limits Label-Free Decoding}
 \label{sec:density}
+%=====================================================================
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l cccc}
+\toprule
+& MER25 & MER26 & OV & EmoS \\
+\midrule
+Words per reference & 6.2 & 5.1 & 3.8 & 1.3 \\
+\midrule
+\multicolumn{5}{l}{\emph{Qwen2.5-Omni-7B}} \\
+$\lambda_{\text{true}}$ (references) & 1.29 & 1.16 & 0.91 & 0.43 \\
+$\lambda_{\text{crowd}}$ (no labels) & 0.69 & 0.83 & 0.76 & 0.71 \\
+$\lambda^\star$ (best on the set) & 2.0 & 1.5 & 1.5 & 0.8 \\
+\midrule
+\multicolumn{5}{l}{\emph{MiniCPM-o-2.6}} \\
+$\lambda_{\text{true}}$ (references) & 1.20 & 0.98 & 0.82 & 0.29 \\
+$\lambda_{\text{crowd}}$ (no labels) & 0.65 & 0.75 & 0.71 & 0.53 \\
+$\lambda^\star$ (best on the set) & 2.0 & 1.25 & 1.5 & 0.8 \\
+\bottomrule
+\end{tabular}
+\caption{The rate $\lambda=(\bar p/\bar r)^2$ of Eq.~\ref{eq:rule} at the operating point of \balance{}, measured against the references ($\lambda_{\text{true}}$) or against the inner crowd ($\lambda_{\text{crowd}}$), and the rate that maximizes EW-F on each set ($\lambda^\star$; first sampling run). Mean over the five wheels.}
+\label{tab:lambda}
+\end{table}
+
+\paragraph{The best rate follows reference density.}
+Eq.~\ref{eq:rule} predicts that the best rate depends on the operating point. Table~\ref{tab:lambda} measures it. Against the references, the rate falls with reference density on both backbones, from 1.2--1.3 on MER2025-FG to 0.3--0.4 on EmoS-MELD: the denser the references, the lower recall is relative to precision, and the more recall is worth. The rate that maximizes EW-F moves in the same direction, from 2.0 to 0.8, with one exception (MiniCPM-o on MER2026-FG), and so does the threshold of MultiMER, from 0.10 to 0.45 (Figure~\ref{fig:density}). It is 1.3--2.8 times the true rate: the decoder applies its rate to precision and recall measured against the crowd's answers, which hold 2.4--2.6 words, not against the references, so the two rates are on different scales.
+
+\paragraph{The crowd does not reveal the operating point.}
+Measured against the crowd itself, which is all a label-free decoder sees, the rate stays between 0.53 and 0.83 on every set and does not follow density. The answers hold the same number of words on every set and are most dispersed on the sparsest one, so they carry no signal about how dense the references are. A label-free decoder therefore cannot choose the rate per benchmark, and $\lambda=1$, which lies inside the range of the true rates, is the symmetric choice. Relative to the best label-informed decoder of each set, it gives up 2.1, 1.8, 0.9, and 0.3 points, from densest to sparsest (Table~\ref{tab:tuned}).
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig_density.pdf}
-\caption{\textbf{The best hyperparameter follows reference density.} Value selected on each set (Table~\ref{tab:tuned}) against words per reference: (a) recall weight $\lambda$ of \balance{}, (b) $\tau$ of MultiMER. Lines: MER2025-FG with references thinned to at most $k$ words; markers: the four sets.}
+\caption{\textbf{The best hyperparameter follows reference density.} Value selected on each set against words per reference: (a) rate $\lambda$ of \balance{}, (b) threshold $\tau$ of MultiMER. Lines: MER2025-FG with references thinned to at most $k$ words; markers: the four sets.}
 \label{fig:density}
 \end{figure}
 
-Table~\ref{tab:tuned} shows that the best hyperparameter of every method moves with reference density. From the densest set to the sparsest (MER2025-FG, MER2026-FG, OV-MERD+, EmoS-MELD), the selected $\tau$ of MultiMER rises from 0.10 to 0.25, 0.35, and 0.45, and the selected recall weight $\lambda$ of \balance{} falls from 2.0 to 1.5, 1.5, and 0.8 in the first run (Figure~\ref{fig:density}; the other runs in Table~\ref{tab:tuned}): references with more words reward recall, as the benchmark-level weighting of precision and recall in EW-F predicts (\S\ref{sec:balance}, Eq.~\ref{eq:lin-main}). The answers carry no such signal: they hold 2.4--2.6 words on every set and are most dispersed on the sparsest one, so a decoder that sees only the answers cannot tell a dense benchmark from a sparse one.
+\paragraph{Thinning isolates density.}
+The four sets also differ in source, language, and annotation, so we thin the MER2025-FG references to at most $k$ words while keeping clips and answers fixed. As the density drops from 5.4 words to one, the selected $\lambda$ falls from 2.0 to 0.93, the selected $\tau$ rises from 0.12 to 0.48, and the gain of the best $\lambda$ over $\lambda=1$ shrinks from 1.94 to 0.29 points (Figure~\ref{fig:density}). EmoS-MELD favors precision slightly more than thinning predicts ($\lambda$ 0.8 against about 1.0 at its density).
 
-\paragraph{Controlled thinning.}
-Since the sets also differ in source, language, and annotation, we thin the MER2025-FG references to at most $k$ words, keeping clips and answers fixed. As the density drops from 5.4 words to one, the selected $\lambda$ falls from 2.0 to 0.93 and the selected $\tau$ rises from 0.12 to 0.48, and the gain of the best $\lambda$ over $\lambda=1$ shrinks from 1.94 to 0.29 points. EmoS-MELD favors precision more than thinning alone predicts ($\lambda$ 0.8 against about 1.0 at its density), so other benchmark differences add to the effect of density.
-
-\paragraph{Transfer across benchmarks.}
-A value selected on one benchmark fails on one of different density (Appendix~\ref{app:lobo}): selected on any of the three denser sets, $\lambda$ costs \balance{} 1.4--2.5 points on EmoS-MELD, and $\tau$ leaves MultiMER 2.4--5.0 points below label-free \balance{} there. Label-free \balance{} gives up 2.1, 1.8, 0.9, and 0.3 points against the best label-informed decoder of each set (Table~\ref{tab:tuned}), from densest to sparsest; doing better on a new benchmark requires knowing its annotation density.
+\paragraph{Tuned values do not transfer.}
+A value selected on one benchmark fails on one of different density (Appendix~\ref{app:lobo}): selected on any of the three denser sets, $\lambda$ costs \balance{} 1.4--2.5 points on EmoS-MELD, and $\tau$ leaves MultiMER 2.4--5.0 points below label-free \balance{} there. Doing better than $\lambda=1$ on a new benchmark requires knowing its annotation density.

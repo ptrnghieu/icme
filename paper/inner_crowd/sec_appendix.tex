@@ -17,7 +17,7 @@ R_{i,w}&=\frac{|G_w(\hat Y_i)\cap G_w(Y_i)|}{|G_w(Y_i)|},
 with $P_{i,w}=R_{i,w}=0$ when the predicted group set is empty. With $I_w=\{i:|G_w(Y_i)|>0\}$ and $n_w=|I_w|$, the corpus-level averages are $\bar P_w=\frac{1}{n_w}\sum_{i\in I_w}P_{i,w}$ and $\bar R_w=\frac{1}{n_w}\sum_{i\in I_w}R_{i,w}$, and EW-F is Eq.~\ref{eq:ewf}. Clips whose reference maps to no group on a wheel are excluded from that wheel's averages.
 
 \paragraph{Inner crowd and per-clip utility.}
-Empty extracted lists are kept as samples. For a sampled set $L$, $W_L=\{w:|G_w(L)|>0\}$, and $J_i=\{j:|W_{L_j}|>0\}$ indexes the samples of clip $i$ that can serve as references, mirroring the metric's exclusion of unevaluable references. The expected precision and recall of \S\ref{sec:decision} average over the samples in $J_i$ for which $w\in W_{L_j}$. The per-clip objective of MBR and \textsc{Clip-F} is the empirical expected F-score
+Empty extracted lists are kept as samples. For a sampled set $L$, $W_L=\{w:|G_w(L)|>0\}$, and $J_i=\{j:|W_{L_j}|>0\}$ indexes the samples of clip $i$ that can serve as references, mirroring the metric's exclusion of unevaluable references. The expected precision and recall of \S\ref{sec:crowd} average over the samples in $J_i$ for which $w\in W_{L_j}$. The per-clip objective of MBR and \textsc{Clip-F}, written $\bar F_i$ in \S\ref{sec:crowd}, is the empirical expected F-score
 \begin{equation}
 \begin{split}
 \R_i(Y)=\frac{1}{|J_i|}\sum_{j\in J_i}&\frac{1}{|W_{L_j}|}\sum_{w\in W_{L_j}}\\
@@ -135,6 +135,16 @@ Hybrid $-$ MBR & +3.82 & +2.50 & +1.69 & +1.03 & +4.89 & +2.90 & +2.42 & +0.91 \
 \label{tab:rq2}
 \end{table}
 
+\section{Evidence at the Group Level}
+\label{app:evidence}
+\begin{figure*}[h]
+\centering
+\includegraphics[width=\textwidth]{fig_rq1.pdf}
+\caption{\textbf{The inner crowd carries usable uncertainty at the group level.} Share of candidate words whose emotion group is in the reference, against the share of answers naming that group (dotted: perfect calibration; first sampling run, main backbone). Inset: AUROC of group frequency (of exact-word frequency in parentheses) and expected calibration error (ECE).}
+\label{fig:rq1}
+\end{figure*}
+Group support is close to calibrated on the three MER sets (ECE 0.055--0.094) and over-confident where references are sparse (EmoS-MELD, 0.160).
+
 \section{Crowd Disagreement and Per-Clip Accuracy}
 \label{app:entropy}
 \begin{figure}[H]
@@ -146,6 +156,17 @@ Hybrid $-$ MBR & +3.82 & +2.50 & +1.69 & +1.03 & +4.89 & +2.90 & +2.42 & +0.91 \
 
 \input{app_trained}
 
-\section{Selection of the Case-Study Clip}
+\section{Case Study}
+\label{app:case}
+\InputIfFileExists{fig1_data}{}{\input{fig1_data_placeholder}}
+\begin{figure*}[h]
+\centering
+\input{fig1_tikz}
+\caption{\FOcaption}
+\label{fig:case}
+\end{figure*}
+% NOTE (2026-12-21): the case-study content still shows the Clip-F decision; to be regenerated for BALANCE.
+
+\subsection{Selection of the Case-Study Clip}
 \label{app:fig1}
 The clip was chosen by a rule fixed before looking at per-clip outputs: among OV-MERD+ clips whose \textsc{Clip-F} set matches no answer and where \textsc{Clip-F} scores above MBR on the clip, keep those with at most four reference words and a subtitle of at most 25 words, then take the clip whose gain over MBR is closest to the median gain. After seeing the first selected clip, on which the single greedy answer scored highest, we added the condition that \textsc{Clip-F} is not below greedy decoding on the clip (29 of 156 novel clips qualify). The answers shown are the MBR answer and, for each constructed word, the first answer that contains it.
