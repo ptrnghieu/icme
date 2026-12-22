@@ -101,29 +101,32 @@ $\mathcal D_i$ contains all sets of at most $M$ words drawn from the $K$ words t
 
 \begin{table}[t]
 \centering\small
-\setlength{\tabcolsep}{3pt}
-\begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{l l l l}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lll@{}}
 \toprule
-Family & Decoder & Output & Objective \\
+Decoder & Output & Size determined by \\
 \midrule
-Frequency & Top-$k$, Majority & subset & word counts \\
- & Group Top-$k$, Group majority & subset & group counts \\
- & Agent-MER, MultiMER & subset & word counts \\
-LLM & USC & one answer & LLM judgment \\
- & LLM fusion & any words & LLM judgment \\
-Utility & MBR & one answer & per-clip EW-F \\
- & \textsc{Clip-F} & subset & per-clip EW-F \\
-\midrule
-Ours & \balance{} & subset & corpus-level EW-F \\
+\multicolumn{3}{@{}l}{\emph{Frequency-based}} \\
+\quad Top-$k$ & combination & median answer length \\
+\quad Majority & combination & half of the answers \\
+\quad Agent-MER & combination & minimum count $k$ \\
+\quad MultiMER & combination & vote threshold $\tau$ \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{LLM-based}} \\
+\quad USC & one answer & selected answer \\
+\quad LLM fusion & free text & LLM \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Utility-based}} \\
+\quad MBR & one answer & selected answer \\
+\quad \textsc{Clip-F} & combination & F-score of the clip \\
+\quad \balance{} (ours) & combination & rate shared by all clips \\
 \bottomrule
 \end{tabular}
-\end{adjustbox}
-\caption{Decoders that combine sampled answers. ``Subset'': any set of words taken from the answers; ``one answer'': one of the sampled sets; ``any words'': words written by an LLM.}
+\caption{Decoders for sampled answers. Combination: words taken from several answers. Group voting applies the first two rules to groups.}
 \label{tab:decoders}
 \end{table}
 
-Table~\ref{tab:decoders} lists decoders by what they can output and what they optimize. \emph{Frequency-based} decoders determine the size of a prediction by a cutoff on counts or votes, and \emph{LLM-based} decoders leave it to the judgment of an LLM. \emph{Utility-based} decoders maximize the expected F-score of a clip,
+Table~\ref{tab:decoders} lists decoders by what they can output and what determines the size of a prediction. \emph{Frequency-based} decoders apply a cutoff to counts or votes, and \emph{LLM-based} decoders leave the decision to an LLM. \emph{Utility-based} decoders maximize the expected F-score of a clip,
 \begin{equation}
 \bar F_i(Y)=\tfrac1N\textstyle\sum_{j=1}^{N}F\big(P(Y,L_{ij}),R(Y,L_{ij})\big).
 \label{eq:clipf}
