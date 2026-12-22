@@ -1,0 +1,34 @@
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l cccc}
+\toprule
+& MER25 & MER26 & OV & EmoS \\
+\midrule
+\multicolumn{5}{l}{\emph{Qwen2.5-Omni-7B}} \\
+Clips with a new set (\%) & 41.8 & 30.6 & 31.6 & 40.3 \\
+$\Delta$, new sets & +5.86 & +3.10 & +2.23 & $-$0.09 \\
+$\Delta$, other clips & +0.13 & +0.00 & +0.08 & $-$0.04 \\
+$\Delta$, all clips & +3.88 & +2.52 & +1.75 & +1.01 \\
+Hybrid $-$ MBR & +3.82 & +2.50 & +1.69 & +1.03 \\
+\midrule
+\multicolumn{5}{l}{\emph{MiniCPM-o-2.6}} \\
+Clips with a new set (\%) & 56.1 & 42.9 & 48.3 & 68.2 \\
+$\Delta$, new sets & +6.77 & +6.00 & +4.70 & +0.61 \\
+$\Delta$, other clips & $-$0.17 & $-$0.18 & $-$0.31 & +0.53 \\
+$\Delta$, all clips & +4.77 & +3.67 & +2.72 & +1.22 \\
+Hybrid $-$ MBR & +4.82 & +3.73 & +2.88 & +1.07 \\
+\midrule
+\multicolumn{5}{l}{\emph{Qwen2.5-Omni-3B}} \\
+Clips with a new set (\%) & 52.0 & 37.5 & 37.4 & 45.0 \\
+$\Delta$, new sets & +6.33 & +3.59 & +4.22 & $-$0.85 \\
+$\Delta$, other clips & +0.31 & +0.00 & +0.19 & +0.10 \\
+$\Delta$, all clips & +5.00 & +2.93 & +2.51 & +0.98 \\
+Hybrid $-$ MBR & +4.89 & +2.90 & +2.42 & +0.91 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{Clips for which \balance{} returns a new set. $\Delta$: EW-F of \balance{} minus EW-F of MBR, computed on the clips with a new set, on the other clips, and on all clips. EW-F is not additive over clips, so the first two do not average to the third; on EmoS-MELD with the main backbone, both are slightly negative although the difference over all clips is positive. Hybrid: \balance{} on clips with a new set and MBR elsewhere, scored on all clips.}
+\label{tab:novel}
+\end{table}

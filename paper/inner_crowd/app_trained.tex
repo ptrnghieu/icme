@@ -1,31 +1,28 @@
-\section{Construction on Fine-Tuned and RL-Trained Models}
+\section{Decoding Trained Models}
 \label{app:trained}
-Construction only needs repeated answers, so it also applies to trained OV-MER models. The runs in this appendix were scored with \textsc{Clip-F}, the per-clip expected-F construction of \S\ref{sec:decoders}. We test the two public checkpoints of the AffectGPT family: AffectGPT \citep{lian2025affectgpt}, trained with supervised fine-tuning (SFT), and AffectGPT-RL \citep{lian2026affectgptrl}, which adds reinforcement learning (RL) on top of SFT. Both run with the official inference code, prompt, and sampling (top-$p$ 0.9, temperature 1), so a single official answer is one sample and \textsc{Clip-F} changes only the number of samples (16 instead of 1).
+Combining sampled answers only requires a model that can be sampled, so it also applies to models trained for OV-MER. This appendix considers the two public checkpoints of the AffectGPT family: AffectGPT \citep{lian2025affectgpt}, trained with supervised fine-tuning (SFT), and AffectGPT-RL \citep{lian2026affectgptrl}, which adds reinforcement learning (RL). Both use the official inference code, prompt, and sampling settings (top-$p$ 0.9, temperature 1). The subsets in this appendix were computed with \textsc{Clip-F}, not with \balance{}.
 
-\paragraph{Crowd diversity.}
-Table~\ref{tab:trained_probe} measures, without reference labels, how much the 16 answers disagree. The SFT crowd is at least as diverse as that of our frozen Qwen2.5-Omni-7B backbone: construction yields a new group signature on a third of the clips. The RL crowd has nearly collapsed: on a third of the clips all 16 answers share one group signature, and construction yields a new set on only one clip in 48. Since the gains of construction concentrate on clips where answers disagree (\S\ref{sec:analysis}), RL leaves construction little to work with, and we therefore do not run it on AffectGPT-RL.
+\paragraph{Diversity of the answers.}
+Table~\ref{tab:trained_probe} measures, without reference labels, how much 16 answers differ. The answers of the SFT model are at least as diverse as those of the frozen Qwen2.5-Omni-7B, and combining them gives a new set on a third of the clips. After RL, the answers are nearly identical: on a third of the clips, all 16 cover the same groups, and only one clip in 48 receives a new set. Since the benefit of combining answers is concentrated on such clips (\S\ref{sec:selection}), little can be gained for AffectGPT-RL, and only the SFT model is evaluated further.
 
 \begin{table}[H]
 \centering\small
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{2.4pt}
 \begin{tabular}{l l c c c}
 \toprule
-Model & Training & Groups & Identical & Novel \\
+Model & Training & Groups & Identical & New set \\
 \midrule
-Qwen2.5-Omni-7B & none & 3.25 & 0.0\% & 18.8\% \\
-AffectGPT & SFT & 3.88 & 0.0\% & 33.3\% \\
+Qwen2.5-Omni-7B & none & 3.25 & \phantom{0}0.0\% & 18.8\% \\
+AffectGPT & SFT & 3.88 & \phantom{0}0.0\% & 33.3\% \\
 AffectGPT-RL & SFT + RL & 2.12 & 33.3\% & \phantom{0}2.1\% \\
 \bottomrule
 \end{tabular}
-\caption{\textbf{Diversity of the inner crowd after fine-tuning.} Sixteen answers per clip on 48 OV-MERD+ clips; no reference labels are used. Groups: distinct wheel-1 groups among the answers; Identical: clips whose 16 answers share one group signature; Novel: clips where the constructed set matches no answer.}
+\caption{Diversity of 16 sampled answers on 48 clips of OV-MERD+. Groups: average number of distinct groups on the first wheel. Identical: clips on which all answers cover the same groups. New set: clips on which \textsc{Clip-F} returns a set whose groups match those of no answer.}
 \label{tab:trained_probe}
 \end{table}
 
-\paragraph{Construction on the SFT model.}
-On all 532 OV-MERD+ clips (Table~\ref{tab:trained_ewf}), \textsc{Clip-F} raises AffectGPT from 59.86 to 66.03 EW-F (+6.17, 95\% CI [4.33, 8.03]) while predicting fewer words (2.51 vs.\ 2.99), a gain comparable to that over greedy decoding on Qwen2.5-Omni-7B (+6.63). As on Qwen2.5-Omni-7B, the margin over MBR is small (+0.43, [$-$0.13, 0.92]).
-
-\paragraph{Reproduced scores.}
-All scores in Table~\ref{tab:trained_ewf} are our runs of the public checkpoints in our environment, not published numbers. For AffectGPT-RL, our single-answer run reproduces the published score (67.96 vs.\ 68.05). For AffectGPT, the public checkpoint matching the official configuration (MER-Caption+ with face input, epoch 35) scores 59.86, below the published 62.52. Treating each answer position as one independent official run, the 16 single-answer runs score 60.63 on average (SD 0.74, best 61.88), so sampling variation alone does not close the gap; the AffectGPT paper does not state which epoch is reported. We therefore compare \textsc{Clip-F} with the single answer of the same checkpoint in the same pipeline, not with the published score.
+\paragraph{Results for the SFT model.}
+On the 532 clips of OV-MERD+, \textsc{Clip-F} raises the score of AffectGPT from 59.86 to 66.03 (+6.17, 95\% confidence interval [4.33, 8.03]) while predicting fewer words (Table~\ref{tab:trained_ewf}). The gain is close to the one that \textsc{Clip-F} obtains over greedy decoding with Qwen2.5-Omni-7B (+6.63, first sampling run). The difference to MBR is small (+0.43, [$-$0.13, 0.92]).
 
 \begin{table}[H]
 \centering\small
@@ -34,14 +31,16 @@ All scores in Table~\ref{tab:trained_ewf} are our runs of the public checkpoints
 \toprule
 Model & Decoder & EW-F & Words \\
 \midrule
-AffectGPT$^\star$ & single answer & 59.86 & 2.99 \\
-(SFT) & MBR & 65.60 & 3.16 \\
+AffectGPT & single answer & 59.86 & 2.99 \\
+ & MBR & 65.60 & 3.16 \\
  & \textsc{Clip-F} & \textbf{66.03} & 2.51 \\
 \midrule
-AffectGPT-RL$^\star$ & single answer & 67.96 & 2.70 \\
-(SFT + RL) & & & \\
+AffectGPT-RL & single answer & 67.96 & 2.70 \\
 \bottomrule
 \end{tabular}
-\caption{\textbf{Construction on a fine-tuned model} (OV-MERD+, audio, video, and text). $^\star$Scores reproduced from the public checkpoint with the official inference code in our environment (published: 62.52 for AffectGPT, 68.05 for AffectGPT-RL). MBR and \textsc{Clip-F} use 16 sampled answers per clip. Words: mean words per prediction.}
+\caption{Decoding trained models on OV-MERD+ with audio, video, and text. All scores are reproduced from the public checkpoints (published: 62.52 for AffectGPT and 68.05 for AffectGPT-RL). MBR and \textsc{Clip-F} use 16 sampled answers. Words: average number of words per prediction.}
 \label{tab:trained_ewf}
 \end{table}
+
+\paragraph{Reproduction.}
+The single-answer score of AffectGPT-RL matches the published one (67.96 against 68.05). For AffectGPT, the public checkpoint that corresponds to the official configuration (epoch 35) scores 59.86, below the published 62.52. Across 16 independent single-answer runs, the average is 60.63 with a standard deviation of 0.74 and a maximum of 61.88, so sampling variation does not fully explain the difference; the original paper does not state which epoch it reports. The comparison above is therefore made between decoders applied to the same checkpoint.

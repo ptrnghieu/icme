@@ -1,34 +1,32 @@
-%=====================================================================
-\section{The Enumeration Problem as a Decision Problem}
+\section{Method}
 \label{sec:method}
-%=====================================================================
 
-\subsection{OV-MER and the Corpus-Level EW-F}
+\subsection{Task and Metric}
 \label{sec:task}
 
-For each clip $i=1,\ldots,n$, a system predicts a set $\hat Y_i$ of emotion words, and annotators provide a reference set $Y_i$ \citep{lian2024ovmer}. Evaluation maps words to emotion groups with five emotion wheels \citep{lian2025affectgpt} (Figure~\ref{fig:wheel}). On one wheel, let $G(\cdot)$ map a set of words to its set of groups. A clip's precision and recall are
+For each clip $i=1,\ldots,n$, a system predicts a set $\hat Y_i$ of emotion words, which is compared with a set $Y_i$ provided by annotators \citep{lian2024ovmer}. Since different words can name the same emotion, the comparison is made on groups of related emotions, defined by five emotion wheels \citep{lian2025affectgpt} (Figure~\ref{fig:wheel}). On one wheel, let $G(\cdot)$ map a set of words to the groups it covers. The precision and recall of a prediction are
 \begin{align*}
 P(\hat Y,Y)&=|G(\hat Y)\cap G(Y)|\,/\,|G(\hat Y)|,\\
 R(\hat Y,Y)&=|G(\hat Y)\cap G(Y)|\,/\,|G(Y)|.
 \end{align*}
-The emotion-wheel F-score (EW-F) averages them over the corpus and only then combines them:
+The emotion-wheel F-score (EW-F) first averages each quantity over the clips and then combines the two averages:
 \begin{equation}
 \EWF=F(\bar P,\bar R),\qquad F(p,r)=\frac{2pr}{p+r},
 \label{eq:ewf}
 \end{equation}
-where $\bar P$ and $\bar R$ are the means of $P(\hat Y_i,Y_i)$ and $R(\hat Y_i,Y_i)$ over the $n$ clips, and the score is averaged over the five wheels. EW-F is therefore a \emph{corpus-level} metric: it is not the mean of per-clip F-scores, and whether a label helps one clip depends on the precision and recall of all other clips. We write one wheel in the main text; every statement holds wheel by wheel (Appendix~\ref{app:formulas}).
+where $\bar P$ and $\bar R$ are the means of $P(\hat Y_i,Y_i)$ and $R(\hat Y_i,Y_i)$ over all $n$ clips. The reported score is the mean over the five wheels; for readability, the main text considers a single wheel, and Appendix~\ref{app:formulas} gives the full definition. EW-F is thus a \emph{corpus-level} metric rather than a mean of per-clip F-scores. A label affects it only through $\bar P$ and $\bar R$, so the value of that label also depends on the predictions for the other clips.
 
 \begin{figure}[t]
 \centering
 \input{fig_wheel_tikz}
-\caption{\textbf{Emotion-wheel F-score (EW-F).} \ding{172} Words are mapped to level-1 groups on each of five wheels (wheel~1 shown), so synonyms such as \textit{anxious} and \textit{worried} share a group. \ding{173} Precision and recall compare the group sets of the prediction $\hat Y$ and the reference $Y$. \ding{174} Both are averaged over clips, combined into an F-score per wheel, and averaged over wheels. The example is illustrative.}
+\caption{\textbf{Emotion-wheel F-score (EW-F).} \ding{172} Words are mapped to level-1 groups on each of five wheels (wheel~1 shown), so synonyms such as \textit{anxious} and \textit{worried} share a group. \ding{173} Precision and recall compare the groups of the prediction $\hat Y$ with those of the reference $Y$. \ding{174} Both are averaged over clips, combined into an F-score per wheel, and averaged over wheels.}
 \label{fig:wheel}
 \end{figure}
 
-\subsection{The Inner Crowd}
-\label{sec:crowd}
+\subsection{Expected Precision and Recall}
+\label{sec:expected}
 
-For each clip, we sample a frozen MLLM $N$ times with the official OV-MER description prompt, and the official extractor turns every description into a set of emotion words \citep{lian2026affectgptrl}. We call the resulting sets $L_{i1},\ldots,L_{iN}$ the model's \emph{inner crowd} and treat them as draws from its predictive distribution. A candidate set $Y$ then has an expected precision, an expected recall, and an expected per-clip F-score:
+References are not available at decoding time, so answers sampled from the model take their place. For each clip, a frozen MLLM is sampled $N$ times with the official OV-MER prompt, and the official extractor converts every description into a set of emotion words \citep{lian2026affectgptrl}. The resulting sets $L_{i1},\ldots,L_{iN}$ are treated as equally plausible references for the clip. A candidate set $Y$ then has an expected precision, an expected recall, and an expected F-score on that clip:
 \begin{equation}
 \begin{split}
 p_i(Y)&=\tfrac1N\textstyle\sum_{j}P(Y,L_{ij}),\\
@@ -37,14 +35,15 @@ r_i(Y)&=\tfrac1N\textstyle\sum_{j}R(Y,L_{ij}),\\
 \end{split}
 \label{eq:pr}
 \end{equation}
-Replacing the references by the crowd in Eq.~\ref{eq:ewf} gives the corpus-level EW-F a decoder can optimize without labels, $J=F(\bar p,\bar r)$ with $\bar p=\frac1n\sum_i p_i(\hat Y_i)$ and $\bar r=\frac1n\sum_i r_i(\hat Y_i)$.
+Substituting the first two into Eq.~\ref{eq:ewf} yields an objective that can be computed without labels:
+\begin{equation}
+J=F(\bar p,\bar r),
+\label{eq:obj}
+\end{equation}
+where $\bar p$ and $\bar r$ are the means of $p_i(\hat Y_i)$ and $r_i(\hat Y_i)$ over the clips.
 
-\subsection{Decoders over the Inner Crowd}
+\subsection{Existing Decoders}
 \label{sec:decoders}
-
-Decoders that aggregate the inner crowd fall into three families (Table~\ref{tab:decoders}). \emph{Frequency-based} decoders keep words by how many answers name them: the most frequent words, the words named by at least half of the answers \citep{wang2023selfconsistency}, by at least $k$ answers \citep{lai2025agentmer}, or with a rank-weighted vote above a threshold \citep{bao2026multimer}. \emph{LLM-based} decoders ask an LLM to pick the most consistent answer \citep{chen2023usc}. \emph{Utility-based} decoders maximize an expected utility: MBR selects the answer with the highest $\bar F_i$ \citep{freitag2022mbr}, and \textsc{Clip-F} constructs the subset of crowd words with the highest $\bar F_i$.
-
-The three families set the number of predicted words in different ways. Frequency-based decoders fix the number of words through a count or threshold, LLM-based and selection decoders inherit the length of one sampled answer, and utility-based decoders keep a label when it raises the expected F-score of its own clip. Utility-based decoders are closest to the metric, but their utility is the EW-F of a single clip, whereas the reported EW-F is computed on the corpus: $\bar F_i$ rewards a label by its effect on the clip's own F-score, while EW-F rewards it by its effect on the corpus averages. The rest of this section derives how many labels the corpus-level EW-F asks of each clip.
 
 \begin{table}[t]
 \centering\small
@@ -64,41 +63,48 @@ Ours & \balance{} & subset & corpus-level EW-F \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Decoders over the inner crowd. ``Subset'': any set of words from the answers; ``one answer'': one sampled set. \balance{} optimizes the first-order form of the corpus-level EW-F (Eq.~\ref{eq:balance}).}
+\caption{Decoders that combine sampled answers. ``Subset'': any set of words taken from the answers; ``one answer'': one of the sampled sets. \balance{} optimizes the corpus-level EW-F to first order (Eq.~\ref{eq:balance}).}
 \label{tab:decoders}
 \end{table}
 
-\subsection{A Shared Precision--Recall Rate}
+Decoders that combine sampled answers differ in what they can output and in what they optimize (Table~\ref{tab:decoders}). \emph{Frequency-based} decoders keep words according to the number of answers that contain them: the most frequent words, those in at least half of the answers \citep{wang2023selfconsistency}, those in at least $k$ answers \citep{lai2025agentmer}, or those whose weighted vote exceeds a threshold \citep{bao2026multimer}. \emph{LLM-based} decoders such as USC ask an LLM for the most consistent answer \citep{chen2023usc}. \emph{Utility-based} decoders maximize an expected score. MBR returns the answer with the highest $\bar F_i$ \citep{freitag2022mbr}, and \textsc{Clip-F}, a variant included here for comparison, returns the subset of sampled words with the highest $\bar F_i$.
+
+These families also determine the size of a prediction differently. Frequency-based decoders fix it through a count or a threshold, decoders that select an answer inherit the size of that answer, and \textsc{Clip-F} adds words as long as the expected F-score of the clip improves. None of these criteria refers to the averages $\bar p$ and $\bar r$, on which the corpus-level EW-F depends.
+
+\subsection{First-Order Analysis of EW-F}
 \label{sec:decision}
 
-Choosing the number of predicted emotions amounts to deciding, for each clip, whether an additional label is worth its cost in precision. Maximizing $J$ jointly over all clips is a combinatorial problem, but it becomes a per-clip problem because one clip has little weight in the corpus averages.
+Maximizing $J$ over the predictions for all clips jointly is a combinatorial problem. It simplifies because a single clip has little influence on the averages.
 
 \begin{proposition}[informal; Appendix~\ref{app:v1proof}]\label{prop:main}
-Fix the predictions of all clips except $i$. Replacing $\hat Y_i$ by another set changes $J$ by
+Fix the predictions for all clips except $i$. Replacing $\hat Y_i$ by another set changes $J$ by
 \[
 \Delta J=\frac1n\big(a\,\Delta p_i+b\,\Delta r_i\big)+O(1/n^2),
 \]
-where $\Delta p_i$ and $\Delta r_i$ are the changes in the clip's expected precision and recall, and $a=\frac{2\bar r^2}{(\bar p+\bar r)^2}$ and $b=\frac{2\bar p^2}{(\bar p+\bar r)^2}$ are the partial derivatives of $F$ at the corpus operating point $(\bar p,\bar r)$.
+where $\Delta p_i$ and $\Delta r_i$ are the changes in the expected precision and recall of the clip, and $a=\frac{2\bar r^2}{(\bar p+\bar r)^2}$ and $b=\frac{2\bar p^2}{(\bar p+\bar r)^2}$ are the partial derivatives of $F$ at $(\bar p,\bar r)$.
 \end{proposition}
 
-Hence the best set for clip $i$ maximizes
+To first order, the best set for clip $i$ therefore maximizes
 \begin{equation}
 p_i(Y)+\lambda\,r_i(Y),\qquad \lambda=\frac ba=\Big(\frac{\bar p}{\bar r}\Big)^2.
 \label{eq:rule}
 \end{equation}
-At the level of a single clip, a label is therefore kept when the expected recall it adds, weighted by $\lambda$, exceeds the expected precision it removes. Every clip trades precision for recall at the \emph{same} rate $\lambda$, and this rate depends only on the corpus operating point: when predictions are precise but miss reference groups ($\bar p>\bar r$), recall is worth more ($\lambda>1$), and vice versa. On OV-MERD+ ($n=532$) the approximation error is at most about 0.015 EW-F points per clip. The same first-order structure underlies MBR under corpus BLEU \citep{tromble-etal-2008-lattice} and plug-in rules for non-decomposable multi-label metrics \citep{koyejo2015consistent,schultheis2024consistent}.
+The rate $\lambda$ specifies how much expected precision may be given up for one unit of expected recall. It depends on the averages $\bar p$ and $\bar r$ but not on the clip, so all clips share the same rate. When predictions are precise on average but miss groups in the references ($\bar p>\bar r$), $\lambda$ exceeds one and recall is worth more; the opposite holds when $\bar p<\bar r$. For a benchmark of $n=532$ clips, the size of OV-MERD+, the set chosen by Eq.~\ref{eq:rule} is within about 0.005 EW-F points of the best one (Appendix~\ref{app:v1proof}). The argument is analogous to linearizations of corpus-level BLEU \citep{tromble-etal-2008-lattice} and of multi-label metrics \citep{koyejo2015consistent,schultheis2024consistent}.
 
-\subsection{Rates Implied by Per-Clip Utilities}
-\label{sec:mismatch}
-
-Linearizing the per-clip utility $\bar F_i$ in the same way gives a rate set by the clip itself, roughly $(p_i/r_i)^2$, so per-clip utilities trade precision for recall at a different rate on every clip, whereas Eq.~\ref{eq:rule} uses one rate. The difference depends on the crowd: on clips where the answers spread over several groups, expected precision is below expected recall, so the per-clip rate is below one and gives recall less weight than the shared rate, and the decoder keeps fewer labels. With the main backbone, the per-clip rate of \textsc{Clip-F} is 1.03--1.08 on the fifth of clips with the most consistent crowd and 0.42--0.54 on the fifth with the least consistent one (Appendix~\ref{app:cliprate}).
+\paragraph{Per-clip objectives.}
+\phantomsection\label{sec:mismatch}
+The same expansion applied to $\bar F_i$, the objective of MBR and \textsc{Clip-F}, gives a rate of approximately $(p_i/r_i)^2$, which varies from clip to clip (Appendix~\ref{app:cliprate}). When the answers spread over several groups, $p_i$ falls below $r_i$ and this rate drops below one. Per-clip objectives thus assign less weight to recall on the clips where the answers disagree, whereas Eq.~\ref{eq:rule} assigns the same weight everywhere.
 
 \subsection{\balance{}}
 \label{sec:balance}
 
-\balance{} applies Eq.~\ref{eq:rule} with one rate for all clips. The corpus operating point is unknown before decoding, and $F$ treats precision and recall symmetrically, so \balance{} uses the rate of the balanced point $\bar p=\bar r$, $\lambda=1$ (\S\ref{sec:rq4} shows that the true rate follows the density of each benchmark's references):
+\balance{} applies Eq.~\ref{eq:rule} with a fixed rate. The averages $\bar p$ and $\bar r$ are unknown before decoding, and estimating them from the sampled answers does not recover the rate implied by the references (\S\ref{sec:density}). \balance{} therefore adopts the rate of the balanced case $\bar p=\bar r$, that is, $\lambda=1$:
 \begin{equation}
-\hat Y_i=\arg\max_{Y\in\mathcal D_i}\; p_i(Y)+r_i(Y).
+\hat Y_i=\arg\max_{Y\in\mathcal D_i}\; p_i(Y)+r_i(Y),
 \label{eq:balance}
 \end{equation}
-A label is kept whenever the expected recall it adds exceeds the expected precision it costs, on every clip alike. The candidate family $\mathcal D_i$ contains every set of at most $M$ words, with distinct group signatures, among the $K$ words named most often by the crowd, and we search it exhaustively. We fix $N=16$, $K=12$, and $M=6$ for all benchmarks; \balance{} uses no reference label, needs no training, and decides each clip independently (Appendix~\ref{app:algorithm}).
+summed over the five wheels. In words, enlarging a set is worthwhile whenever the expected gain in recall exceeds the expected loss in precision.
+
+As an example, suppose that 11 of 16 answers for a clip say only \textit{happy} and the other 5 say only \textit{nervous}. Predicting \textit{happy} alone gives $p_i=r_i=0.69$, and adding \textit{nervous} changes these values to 0.50 and 1.00. The expected F-score of the clip falls from 0.69 to 0.67, so \textsc{Clip-F} keeps only \textit{happy}. The sum $p_i+r_i$ rises from 1.38 to 1.50, so \balance{} predicts both emotions.
+
+The candidate family $\mathcal D_i$ contains all sets of at most $M$ words drawn from the $K$ words that appear in the most answers, where no two words of a set belong to the same groups on all five wheels. It is small enough to be searched exhaustively. All experiments use $N=16$, $K=12$, and $M=6$. \balance{} requires neither training nor reference labels and decides each clip independently of the others (Appendix~\ref{app:algorithm}).

@@ -29,16 +29,10 @@
 \newtheorem{proposition}{Proposition}
 \newtheorem{lemma}{Lemma}
 \newtheorem{corollary}{Corollary}
-\newcommand{\tbd}[1]{\textcolor{red}{[pending\ifx&#1&\else: #1\fi]}}
 \newcommand{\EWF}{\mathrm{EW\text{-}F}}
-\newcommand{\balance}{\textsc{Balance}}
+\DeclareRobustCommand{\balance}{\textsc{Balance}}
 \newcommand{\sd}[1]{{\scriptsize$\pm$#1}}
 \newcommand{\ci}[3]{#1{\scriptsize\,[#2, #3]}}
-\newcommand{\R}{\hat{R}}
-\newcommand{\PLUGWORDS}{2.4 to 2.6}
-\newcommand{\THINSEVEN}{7B: from +4.09 to $-$0.75}
-\newcommand{\NFOURSEVEN}{66.51}
-\newcommand{\NEIGHTSEVEN}{68.19}
 \title{Mixed Feelings: Deciding How Many Emotions to Predict in\\Open-Vocabulary Multimodal Emotion Recognition}
 \author{Anonymous ACL submission}
 \begin{document}
@@ -52,7 +46,7 @@ Human emotions are often expressed and perceived in ways that a single label rar
 \input{sec_related}
 \input{sec_method}
 \input{sec_experiments}
-% \input{sec_ablation}  % ablation study temporarily commented out (2026-12-09)
+\input{sec_analysis}
 \input{sec_conclusion}
 \bibliography{refs}
 \input{sec_appendix}

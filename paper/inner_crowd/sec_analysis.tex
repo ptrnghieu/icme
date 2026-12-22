@@ -1,0 +1,144 @@
+%=====================================================================
+\section{Analysis}
+\label{sec:analysis}
+%=====================================================================
+
+This section examines what the sampled answers agree on, whether one of them is sufficient, how many emotions are kept, and how these choices depend on annotation density. All analyses use the first sampling run.
+
+\subsection{Agreement among Sampled Answers}
+\label{sec:agreement}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_agreement.pdf}
+\caption{Agreement among the 16 sampled answers. Top: share of candidate words whose group is in the reference, against the share of answers that name the group (group support); the dotted line marks perfect calibration. Bottom: mean per-clip F-score of \balance{} for clips sorted into quintiles by the disagreement of their answers, from most consistent (1) to least consistent (5).}
+\label{fig:agreement}
+\end{figure*}
+
+\paragraph{Words and groups.}
+The sampled answers agree on groups of emotions far more than on words. Taken together, the 16 answers of the main backbone contain only 20--44\% of the reference words but cover 86--91\% of the reference groups. The same contrast holds for individual candidates. If a candidate word is counted as correct when its group appears in the reference, the share of answers that name the \emph{group} separates correct from incorrect candidates with an AUROC of 0.76--0.83, whereas the share that name the \emph{word} reaches only 0.58--0.62. MiniCPM-o-2.6 shows the same pattern (0.72--0.83 against 0.54--0.60; Appendix~\ref{app:agreement}). Decoders that count words therefore discard most of the evidence that the answers provide.
+
+\paragraph{Calibration.}
+Group support also approximates the probability that a group is correct (Figure~\ref{fig:agreement}, top). The expected calibration error is 0.07--0.13 on the three MER sets for both model families, and 0.18--0.19 on EmoS-MELD. The direction of the error follows the density of the annotations. On MER2025-FG, whose references are the most extensive, groups named by few answers are correct more often than their support suggests; on EmoS-MELD, even groups named by nearly all answers are correct only about 70\% of the time.
+
+\paragraph{Disagreement.}
+Clips on which the answers disagree are also the clips on which predictions are less accurate. Disagreement is measured by the entropy of the group votes, averaged over the five wheels. Between the most consistent and the least consistent fifth of clips, the per-clip F-score of \balance{} with the main backbone falls from 79 to 51 on OV-MERD+ and from 70 to 37 on EmoS-MELD, and by 9 and 18 points on MER2025-FG and MER2026-FG (Figure~\ref{fig:agreement}, bottom). The entropy requires no labels and could thus serve to flag uncertain predictions.
+
+\subsection{Selection versus Combination}
+\label{sec:selection}
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3.2pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l l cccc}
+\toprule
+Output & Objective & MER25 & MER26 & OV & EmoS \\
+\midrule
+\multicolumn{6}{l}{\emph{Qwen2.5-Omni-7B}} \\
+one answer & per-clip EW-F (MBR) & 63.03 & 70.98 & 68.21 & 59.07 \\
+one answer & $p_i+r_i$ & 63.35 & 71.47 & 68.38 & 59.24 \\
+subset & per-clip EW-F (\textsc{Clip-F}) & 64.67 & 72.13 & 68.52 & 59.99 \\
+subset & $p_i+r_i$ (\balance{}) & \textbf{66.91} & \textbf{73.50} & \textbf{69.97} & \textbf{60.08} \\
+\midrule
+\multicolumn{6}{l}{\emph{MiniCPM-o-2.6}} \\
+one answer & per-clip EW-F (MBR) & 60.75 & 67.46 & 60.35 & 47.63 \\
+one answer & $p_i+r_i$ & 61.94 & 67.82 & 60.68 & 47.46 \\
+subset & per-clip EW-F (\textsc{Clip-F}) & 62.68 & 69.81 & 62.13 & 48.54 \\
+subset & $p_i+r_i$ (\balance{}) & \textbf{65.52} & \textbf{71.13} & \textbf{63.07} & \textbf{48.85} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{EW-F for each combination of output space and objective (first sampling run). ``One answer'': one of the sampled answers or the greedy answer; ``subset'': a set of words taken from the sampled answers.}
+\label{tab:grid}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_novel.pdf}
+\caption{Predictions of \balance{} for clips sorted into quintiles by the diversity of their sampled answers, from least diverse (1) to most diverse (5). Top: share of clips with a new set, whose groups match those of no sampled answer. Bottom: mean gain in per-clip F-score over MBR.}
+\label{fig:novel}
+\end{figure*}
+
+\paragraph{Upper bounds.}
+The sampled words contain better predictions than any single answer. An oracle that picks, for each clip, the sampled or greedy answer closest to the human reference reaches 80.5, 88.6, 85.5, and 84.3 EW-F on MER2025-FG, MER2026-FG, OV-MERD+, and EmoS-MELD (main backbone). An oracle that assembles up to six words from all answers reaches 88.7, 93.3, 90.7, and 91.6. Selecting one answer thus gives up between 4.7 and 8.3 points of attainable score, and the distance of both bounds from the label-free results shows how much depends on identifying the correct words.
+
+\paragraph{Output space and objective.}
+Table~\ref{tab:grid} crosses the two choices that distinguish MBR from \balance{}. Allowing any subset improves on selecting one answer under either objective. The objective matters mainly in the larger space. Replacing the per-clip objective by $p_i+r_i$ changes the score by $-0.2$ to $+1.2$ points when one answer is selected, but adds 0.9--2.8 points on the MER sets when words can be combined. This is expected, because a selected answer arrives with its size fixed, whereas a subset can be enlarged or reduced one word at a time. On EmoS-MELD, where references contain 1.3 words, the objective has little effect in either space.
+
+\paragraph{New sets.}
+On 31--42\% of clips with the main backbone, and 43--68\% with MiniCPM-o-2.6, \balance{} returns a \emph{new} set, one whose groups differ from those of every sampled answer. These clips account for its advantage: a hybrid that uses \balance{} on them and MBR elsewhere retains 97--102\% of the gain over MBR with the main backbone (Appendix~\ref{app:novel}). New sets are almost absent when the answers are similar and become the rule when they are diverse, with 85--96\% of clips in the most diverse quintile, and on the MER sets the gain over MBR is largest there (Figure~\ref{fig:novel}). EmoS-MELD illustrates the difference between per-clip and corpus-level evaluation. With the main backbone, the mean per-clip gain is close to zero in every quintile, yet EW-F increases by 1.0 point, because \balance{} exchanges precision for recall at a rate that a per-clip average does not reward.
+
+\subsection{Number of Predicted Emotions}
+\label{sec:number}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_frontier.pdf}
+\caption{EW-F against the average number of words per prediction. Each curve varies one decoder's hyperparameter; the star marks \balance{} with $\lambda=1$ (first sampling run).}
+\label{fig:frontier}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_size.pdf}
+\caption{Average number of words predicted by \balance{} and \textsc{Clip-F} for clips sorted into quintiles by the disagreement of their answers (main backbone).}
+\label{fig:size}
+\end{figure*}
+
+\paragraph{Decoders at equal size.}
+Decoders that predict different numbers of words are difficult to compare by EW-F alone. Figure~\ref{fig:frontier} therefore traces the score of each decoder as its hyperparameter changes the size of its predictions. At the size chosen by \balance{} with $\lambda=1$, the word-counting rules Agent-MER and Top-$k$ score 2.8--7.2 points lower with the main backbone and 4.3--12.7 points lower with MiniCPM-o-2.6. This difference reflects which words are kept, not how many. MultiMER, which merges synonyms before voting and always returns three to six words, is closer. Over the range that both curves cover, it is 1.4 and 0.5 points above \balance{} on MER2026-FG with the two backbones, level with it on EmoS-MELD with the main backbone, and 1.6--3.4 points below it elsewhere.
+
+\textsc{Clip-F}, which draws on the same candidates, nearly coincides with \balance{} when its size is controlled: at equal size, the two differ by less than 0.9 points in all eight cases. The advantage of \balance{} over \textsc{Clip-F} in Table~\ref{tab:main} thus comes mainly from the number of words it keeps, which follows from its objective rather than from a tuned hyperparameter.
+
+\paragraph{Size and disagreement.}
+Figure~\ref{fig:size} shows where the two decoders diverge. When the answers are consistent, both predict 1.3--1.8 words. As disagreement grows, \balance{} adds words faster and reaches 4.1--5.0 words in the last quintile, against 2.9--3.6 for \textsc{Clip-F}. This is the behavior described in \S\ref{sec:mismatch}. The rate implied by the per-clip objective is close to one on consistent clips but falls to 0.4--0.6 on the least consistent ones (Appendix~\ref{app:cliprate}), so recall is given less weight precisely where several emotions are plausible.
+
+\paragraph{The rate $\lambda=1$.}
+The fixed rate of \balance{} is not optimal on every benchmark. The best rate in hindsight improves EW-F by 0.3--2.4 points across the eight combinations of set and backbone. It yields larger sets than $\lambda=1$ on the three MER sets and smaller ones on EmoS-MELD, which suggests that the appropriate size depends on the benchmark as well as on the clip.
+
+\subsection{Annotation Density}
+\label{sec:density}
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l cccc}
+\toprule
+& MER25 & MER26 & OV & EmoS \\
+\midrule
+Words per reference & 6.2 & 5.1 & 3.8 & 1.3 \\
+\midrule
+\multicolumn{5}{l}{\emph{Qwen2.5-Omni-7B}} \\
+$\lambda_{\text{ref}}$ (references) & 1.29 & 1.16 & 0.91 & 0.43 \\
+$\lambda_{\text{ans}}$ (sampled answers) & 0.69 & 0.83 & 0.76 & 0.71 \\
+$\lambda^\star$ (best on the set) & 2.0 & 1.5 & 1.5 & 0.8 \\
+\midrule
+\multicolumn{5}{l}{\emph{MiniCPM-o-2.6}} \\
+$\lambda_{\text{ref}}$ (references) & 1.20 & 0.98 & 0.82 & 0.29 \\
+$\lambda_{\text{ans}}$ (sampled answers) & 0.65 & 0.75 & 0.71 & 0.53 \\
+$\lambda^\star$ (best on the set) & 2.0 & 1.25 & 1.5 & 0.8 \\
+\bottomrule
+\end{tabular}
+\caption{The rate $(\bar p/\bar r)^2$ of Eq.~\ref{eq:rule} at the predictions of \balance{}, computed against the human references ($\lambda_{\text{ref}}$) or against the sampled answers ($\lambda_{\text{ans}}$) and averaged over the five wheels, and the rate that maximizes EW-F on each set ($\lambda^\star$). First sampling run.}
+\label{tab:lambda}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{fig_density.pdf}
+\caption{Hyperparameters selected by maximum EW-F against annotation density: the rate $\lambda$ of \balance{} (left) and the threshold $\tau$ of MultiMER (right). Diamonds: the four benchmarks. Lines: MER2025-FG with its references thinned to at most $k=1,\ldots,6$ words (mean over 20 random draws). Main backbone.}
+\label{fig:density}
+\end{figure*}
+
+\paragraph{Density and the best rate.}
+Eq.~\ref{eq:rule} predicts that recall is worth more when predictions miss many groups of the references, as happens when the references are extensive. Table~\ref{tab:lambda} confirms this. Measured against the references, the rate decreases with density from 1.2--1.3 on MER2025-FG to 0.3--0.4 on EmoS-MELD. The rate that maximizes EW-F follows the same trend, from 2.0 to 0.8, with one exception (MiniCPM-o-2.6 on MER2026-FG). It amounts to 1.3--2.8 times $\lambda_{\text{ref}}$, since the decoder applies its rate to precision and recall measured against sampled answers, which contain fewer words than the references of the MER sets.
+
+\paragraph{What the answers reveal.}
+A label-free decoder observes only $\lambda_{\text{ans}}$, which remains between 0.53 and 0.83 and does not follow density. The model describes a clip in much the same way whatever the annotation guidelines: its answers contain 2.4--2.6 words on every set. The sampled answers can therefore indicate which emotions are plausible and on which clips more of them are needed, but not how many a particular benchmark expects. In the absence of this information, $\lambda=1$ treats precision and recall symmetrically. Compared with the best label-informed decoder on each set, it gives up 2.1, 1.8, 0.9, and 0.3 points, from the densest set to the sparsest (Table~\ref{tab:main}, main backbone).
+
+\paragraph{Thinned references.}
+The four benchmarks also differ in source, language, and annotation procedure. To isolate density, the references of MER2025-FG are thinned to at most $k$ words while the clips and answers stay the same (Figure~\ref{fig:density}). As the average falls from 5.4 words to one, the selected $\lambda$ decreases from 2.0 to 0.93 and the selected $\tau$ rises from 0.12 to 0.48. The benefit of selecting $\lambda$ rather than using $\lambda=1$ shrinks from 1.9 to 0.3 points. Density alone is thus sufficient to change which setting is best.
+
+\paragraph{Transfer across benchmarks.}
+A setting selected on one benchmark can be harmful on another (Appendix~\ref{app:lobo}). With the main backbone, a rate selected on any of the three MER sets lowers the score of \balance{} on EmoS-MELD by 1.4--2.5 points relative to $\lambda=1$, and a transferred threshold leaves MultiMER 2.4--5.0 points below label-free \balance{} there. Two practical consequences follow. A tuned cutoff should be accompanied by the density of the set on which it was selected, and OV-MER results are easier to interpret when the average numbers of words per reference and per prediction are reported (Table~\ref{tab:words}).

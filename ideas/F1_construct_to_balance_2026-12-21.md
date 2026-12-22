@@ -157,7 +157,7 @@ $$
 |\text{phần dư}| \;\le\; \frac{1}{2}\cdot\frac{4}{\kappa}\cdot\Big(\frac{2}{n}\Big)^2 = \frac{8}{\kappa n^2}.
 $$
 
-So hai ứng viên thì sai số gấp đôi. Với $n = 532$, $\kappa = 1{,}5$, và hệ số $c = 0{,}9$ cho phần clip có nhóm hợp lệ, sai số là $1{,}5\times10^{-4}$, tức **0,015 điểm EW-F**. Chứng minh đầy đủ: `paper/inner_crowd/app_v1_proof.tex`.
+So hai ứng viên thì sai số gấp đôi. Với $n = 532$, $\kappa = 1{,}5$, và hệ số $c = 0{,}9$ cho phần clip có nhóm hợp lệ, sai số là $4{,}7\times10^{-5}$, tức **0,005 điểm EW-F**. Chứng minh đầy đủ: `paper/inner_crowd/app_v1_proof.tex`.
 
 **Bước 4: so hai ứng viên chỉ còn là so một tổng có trọng số.** Theo bước 2, $Y'$ tốt hơn $Y$ khi và chỉ khi
 
@@ -165,7 +165,7 @@ $$
 a\,p_i(Y') + b\,r_i(Y') \;>\; a\,p_i(Y) + b\,r_i(Y)
 $$
 
-(sai khác trong phạm vi 0,015 điểm). Chia cho $a > 0$, quyết định tốt nhất của clip $i$ là
+(sai khác trong phạm vi 0,005 điểm). Chia cho $a > 0$, quyết định tốt nhất của clip $i$ là
 
 $$
 \boxed{\;\max_{Y}\; p_i(Y) + \lambda\, r_i(Y),
@@ -370,7 +370,7 @@ Mọi thứ CC làm được (tối ưu theo cả tập), BALANCE làm được 
 
 ## 7. Những gì tài liệu này không claim
 
-- BALANCE không đạt cực đại toàn cục của $J$. Mục 3 chỉ nói về quyết định của **một clip** tại một điểm hoạt động cố định, sai số tối đa 0,015 điểm ở $n = 532$.
+- BALANCE không đạt cực đại toàn cục của $J$. Mục 3 chỉ nói về quyết định của **một clip** tại một điểm hoạt động cố định, sai số tối đa 0,005 điểm ở $n = 532$.
 - $\lambda = 1$ không phải $\lambda$ tối ưu của từng tập; $\lambda$ tối ưu (dùng nhãn) là 2,0 / 1,5 / 1,5 / 0,8. BALANCE chọn 1 vì không có thông tin nhãn, và vì F đối xứng.
 - Trên EmoS-MELD, BALANCE ngang CONSTRUCT (+0,32 [−0,01; +0,65]) và ngang CC (−0,14 [−0,41; +0,11]). Tập này có tham chiếu thưa (1,3 từ), $\lambda$ thật 0,43.
 - Mọi kết quả ở đây là thăm dò, không đăng ký trước. User đã quyết không chạy lượt xác nhận cho BALANCE.

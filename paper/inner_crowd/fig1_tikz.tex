@@ -30,7 +30,7 @@
 \begin{tikzpicture}[x=1cm, y=1cm]
 % ================= Inner crowd
 \draw[ppanel] (0,0) rectangle (7.9,4.75);
-\node[pttl] at (0.12,4.65) {\textbf{Inner crowd} (one frozen MLLM, 16 answers)};
+\node[pttl] at (0.12,4.65) {\textbf{Sampled answers} (one frozen MLLM, 16 answers)};
 \foreach \i/\x/\y in {1/0.15/4.15,2/1.32/4.15,3/0.15/3.45,4/1.32/3.45}{\IfFileExists{fig1_frames/f\i.jpg}
   {\node[inner sep=0, anchor=north west] at (\x,\y) {\includegraphics[width=1.12cm]{fig1_frames/f\i.jpg}};}
   {\fill[pGrey!40] (\x,\y) rectangle ++(1.12,-0.63);}}
@@ -48,14 +48,14 @@
 \draw[pVerm, line width=1.3pt, rounded corners=5pt] ($(b1.north west)+(-0.04,0.04)$) rectangle ($(b1.south east)+(0.04,-0.04)$);
 % ================= Select
 \draw[ppanel] (8.4,3.4) rectangle (16.0,4.75);
-\node[pttl] at (8.52,4.65) {\textbf{Select} (MBR, USC: keep one answer)};
+\node[pttl] at (8.52,4.65) {\textbf{MBR} (returns one answer)};
 \draw[parr, draw=pVerm!80] ($(b1.east)+(0.06,0)$) to[out=0,in=180] (11.25,3.9);
 \node[anchor=west, inner sep=0] at (11.35,3.9) {\FOselset};
 \node[font=\pt\bfseries, text=pVerm, anchor=east] at (15.9,3.9) {\FOscsel};
 % ================= BALANCE (constructed set)
 \draw[ppanel] (8.4,0) rectangle (16.0,3.15);
 \node[pttl] at (8.52,3.05) {\textbf{\balance{}} (group support on the emotion wheel)};
-\coordinate (W) at (10.4,1.74);
+\coordinate (W) at (10.62,1.74);
 \foreach \g/\n/\u [count=\i] in \FOwheel {
   \pgfmathsetmacro{\aa}{120-60*(\i-1)}\pgfmathsetmacro{\ab}{\aa-60}\pgfmathsetmacro{\am}{\aa-30}
   \pgfmathsetmacro{\op}{0.12+0.88*\n/8}
@@ -67,9 +67,9 @@
   \ifnum\side=1 \node[font=\pf, text=pSub, anchor=west] at ($(W)+(\am:0.84)$) {\g};\fi
   \ifnum\side=-1 \node[font=\pf, text=pSub, anchor=east] at ($(W)+(\am:0.84)$) {\g};\fi
   \ifnum\side=0 \node[font=\pf, text=pSub] at ($(W)+(\am:0.9)$) {\g};\fi}
-\draw[parr] (7.95,1.74) -- (9.45,1.74);
-\draw[parr] (11.35,1.74) -- (12.35,1.74);
-\node[anchor=west, inner sep=0, text width=3.5cm] at (12.45,1.74) {\FOconset};
+\draw[parr] (7.95,1.74) -- (9.67,1.74);
+\draw[parr] (11.75,1.74) -- (12.68,1.74);
+\node[anchor=west, inner sep=0, text width=3.1cm] at (12.8,1.74) {\FOconset};
 \node[font=\pt\bfseries, text=pBlue, anchor=north east] at (15.9,3.0) {\FOsccon};
 \draw[pSub!35, line width=0.5pt] (8.55,0.52) -- (15.85,0.52);
 \node[anchor=west, inner sep=0, text width=7.3cm, font=\pf, text=pSub] at (8.55,0.27) {reference\enspace\FOref};

@@ -16,7 +16,7 @@
   & OV & 0.35 & $-$0.62 & +1.40 & \textcolor{gray}{$-$1.27} & $-$2.40 \\
   & EmoS & 0.45 & $-$1.29 & +1.43 & $-$1.51 & \textcolor{gray}{$-$2.34} \\
 \midrule
-7B \balance{}-$\lambda$ & MER25 & 2 & \textcolor{gray}{+2.38} & +0.69 & +0.37 & $-$2.54 \\
+7B \balance{} & MER25 & 2 & \textcolor{gray}{+2.38} & +0.69 & +0.37 & $-$2.54 \\
   & MER26 & 1.5 & +1.73 & \textcolor{gray}{+0.90} & +1.02 & $-$1.39 \\
   & OV & 1.5 & +1.73 & +0.90 & \textcolor{gray}{+1.02} & $-$1.39 \\
   & EmoS & 0.8 & $-$0.89 & $-$0.55 & $-$0.63 & \textcolor{gray}{+0.45} \\
@@ -31,13 +31,13 @@
   & OV & 0.35 & $-$1.69 & +1.26 & \textcolor{gray}{$-$1.70} & $-$1.96 \\
   & EmoS & 0.35 & $-$1.69 & +1.26 & $-$1.70 & \textcolor{gray}{$-$1.96} \\
 \midrule
-3B \balance{}-$\lambda$ & MER25 & 2 & \textcolor{gray}{+0.92} & +0.01 & $-$0.35 & $-$2.64 \\
+3B \balance{} & MER25 & 2 & \textcolor{gray}{+0.92} & +0.01 & $-$0.35 & $-$2.64 \\
   & MER26 & 1.5 & +0.68 & \textcolor{gray}{+0.54} & +0.39 & $-$1.16 \\
   & OV & 1.5 & +0.68 & +0.54 & \textcolor{gray}{+0.39} & $-$1.16 \\
   & EmoS & 0.7 & $-$1.99 & $-$0.90 & $-$0.58 & \textcolor{gray}{+0.77} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{EW-F of each label-informed decoder minus label-free \balance{} ($\lambda=1$) when its hyperparameter is selected on the set in the row and applied to the set in the column (grids as in \S\ref{sec:setup}). Gray: selected on the evaluated set itself, as in the label-informed block of Table~\ref{tab:main}.}
+\caption{EW-F of each label-informed decoder minus EW-F of label-free \balance{} when its hyperparameter is selected on the set in the row and applied to the set in the column (first sampling run). 7B and 3B: Qwen2.5-Omni backbones. Gray: selected on the evaluated set itself.}
 \label{tab:lobo}
 \end{table}

@@ -216,7 +216,7 @@ $$
 \frac12\cdot\frac{4}{\kappa}\cdot\Big(\frac{2}{n}\Big)^2 = \frac{8}{\kappa n^2}.
 $$
 
-**Bước 5. So sánh hai ứng viên.** Tổng hai phần dư không quá $16/(\kappa n^2)$. Với $n = 532$, $\kappa = 1{,}5$ và hệ số $c = 0{,}9$ cho tỉ lệ clip có nhóm hợp lệ, sai số là $1{,}5\times 10^{-4}$, tức **0,015 điểm EW-F**. Chia cho $a > 0$ được quy tắc $p_i + \lambda r_i$.
+**Bước 5. So sánh hai ứng viên.** Tổng hai phần dư không quá $16/(\kappa n^2)$. Với $n = 532$, $\kappa = 1{,}5$ và hệ số $c = 0{,}9$ cho tỉ lệ clip có nhóm hợp lệ, sai số là $4{,}7\times 10^{-5}$, tức **0,005 điểm EW-F**. Chia cho $a > 0$ được quy tắc $p_i + \lambda r_i$.
 
 **Chọn $\lambda = 1$.** Operating point $(\bar p, \bar r)$ chưa biết trước khi decode. F đối xứng giữa $p$ và $r$; tại điểm cân bằng $\bar p = \bar r$ thì $a = b = \tfrac12$, tức $\lambda = 1$. Đó là BALANCE.
 
