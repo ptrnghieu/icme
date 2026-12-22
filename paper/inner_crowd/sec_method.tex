@@ -13,88 +13,64 @@
 \label{fig:method}
 \end{figure*}
 
-\balance{} samples several answers from a frozen MLLM and combines their words into one set of emotions per clip (Figure~\ref{fig:method}). The decoder follows from three steps: a label-free objective built from the sampled answers, a characterization of the predictions that maximize it, and a decision rule for each clip.
+\balance{} combines the words of several answers sampled from a frozen MLLM into one set of emotions per clip, without training or labels. Figure~\ref{fig:method} traces the steps on one clip, chosen by a fixed rule (Appendix~\ref{app:case}).
 
 \subsection{Problem Formulation}
 \label{sec:task}
 
-For each clip $i=1,\ldots,n$, a system predicts a set $\hat Y_i$ of emotion words, which is compared with a reference set $Y_i$ provided by annotators \citep{lian2024ovmer}. Since different words can name the same emotion, the comparison is made on groups of related emotions, defined by five emotion wheels \citep{lian2025affectgpt} (Figure~\ref{fig:method}b). On one wheel, let $G(Y)$ be the set of groups covered by the words in $Y$. Precision and recall are
-\begin{align*}
-P(\hat Y,Y)&=|G(\hat Y)\cap G(Y)|\,/\,|G(\hat Y)|,\\
-R(\hat Y,Y)&=|G(\hat Y)\cap G(Y)|\,/\,|G(Y)|.
-\end{align*}
-The emotion-wheel F-score (EW-F) combines the averages of the two over all clips:
+For each clip $i=1,\ldots,n$, a system predicts a set $\hat Y_i$ of emotion words, which is compared with a reference set $Y_i$ \citep{lian2024ovmer}. Since different words can name the same emotion, sets are compared through the groups $G(\cdot)$ of related emotions that their words cover on an emotion wheel \citep{lian2025affectgpt}. Precision is $P(\hat Y,Y)=|G(\hat Y)\cap G(Y)|/|G(\hat Y)|$, and recall $R(\hat Y,Y)$ divides by $|G(Y)|$ instead. The emotion-wheel F-score (EW-F) averages both over the clips before combining them:
 \begin{equation}
 \EWF=F(\bar P,\bar R),\qquad F(x,y)=\frac{2xy}{x+y},
 \label{eq:ewf}
 \end{equation}
-where $\bar P$ and $\bar R$ are the means of $P(\hat Y_i,Y_i)$ and $R(\hat Y_i,Y_i)$ over the $n$ clips. The reported score is the mean over the five wheels. The derivation below is given for one wheel; Appendix~\ref{app:formulas} contains the full definition with an example.
-
-EW-F is a \emph{corpus-level} metric rather than a mean of per-clip F-scores. A prediction affects it only through $\bar P$ and $\bar R$, so whether an additional emotion is worth predicting depends on the predictions for all clips.
+where $\bar P$ and $\bar R$ are the means of $P(\hat Y_i,Y_i)$ and $R(\hat Y_i,Y_i)$. EW-F is thus a \emph{corpus-level} metric: a prediction affects it only through $\bar P$ and $\bar R$, so the value of an additional emotion depends on the predictions for all clips. The reported score is the mean over five wheels; a single wheel is considered below, and Appendix~\ref{app:formulas} gives the full definition.
 
 \subsection{Label-Free Objective}
 \label{sec:expected}
 
-At decoding time, sampled answers take the place of the unknown references. For each clip, a frozen MLLM is sampled $N$ times with the official OV-MER prompt, and the official extractor converts every description into a set of emotion words \citep{lian2026affectgptrl}. The resulting sets $L_{i1},\ldots,L_{iN}$ are treated as equally plausible references, which gives a candidate set $Y$ the expected precision and recall
+At decoding time, sampled answers take the place of the unknown references. A frozen MLLM is sampled $N=16$ times per clip with the official OV-MER prompt, and the official extractor \citep{lian2026affectgptrl} converts the descriptions into sets of emotion words $L_{i1},\ldots,L_{iN}$. With $L$ drawn uniformly from these sets, a candidate set $Y$ has the expected precision and recall
 \begin{equation}
-\begin{split}
-p_i(Y)&=\tfrac1N\textstyle\sum_{j=1}^{N}P(Y,L_{ij}),\\
-r_i(Y)&=\tfrac1N\textstyle\sum_{j=1}^{N}R(Y,L_{ij}).
-\end{split}
+p_i(Y)=\mathbb{E}[P(Y,L)],\;\; r_i(Y)=\mathbb{E}[R(Y,L)].
 \label{eq:pr}
 \end{equation}
-Both depend on words only through their groups, so answers that name the same emotion in different words support each other. Replacing the averages in Eq.~\ref{eq:ewf} by their expected values yields the objective
-\begin{equation}
-J=F(\bar p,\bar r),
-\label{eq:obj}
-\end{equation}
-where $\bar p$ and $\bar r$ are the means of $p_i(\hat Y_i)$ and $r_i(\hat Y_i)$ over the $n$ clips. $J$ requires no labels; how closely the answers match human annotations is examined in \S\ref{sec:agreement} and \S\ref{sec:density}.
+Both depend only on groups, so answers that name the same emotion in different words support each other. The label-free counterpart of EW-F is $J=F(\bar p,\bar r)$, where $\bar p$ and $\bar r$ are the means of $p_i(\hat Y_i)$ and $r_i(\hat Y_i)$ over the clips.
 
 \subsection{Optimal Decisions}
 \label{sec:decision}
 
-The objective couples all clips, because the value of a word in one clip depends on the averages over the others. This coupling reduces to a single number.
+$J$ couples the decisions for all clips, but only through one number, the rate $\lambda$ at which expected precision may be exchanged for expected recall.
 
 \begin{proposition}\label{prop:main}
 Let $\mathcal D_i$ be the candidate sets of clip $i$, and let $\hat Y_1,\ldots,\hat Y_n$ be predictions with averages $\bar p,\bar r>0$. If every $\hat Y_i$ maximizes
 \begin{equation}
-p_i(Y)+\lambda\,r_i(Y),\qquad \lambda=\Big(\frac{\bar p}{\bar r}\Big)^2,
+p_i(Y)+\lambda\,r_i(Y),\qquad \lambda=(\bar p/\bar r)^2,
 \label{eq:rule}
 \end{equation}
-over $Y\in\mathcal D_i$, then the predictions jointly maximize $J$. Conversely, if the predictions jointly maximize $J$, every $\hat Y_i$ maximizes Eq.~\ref{eq:rule} up to a term of order $1/n$.
+over $Y\in\mathcal D_i$, the predictions jointly maximize $J$. Conversely, if they jointly maximize $J$, every $\hat Y_i$ maximizes Eq.~\ref{eq:rule} up to a term of order $1/n$.
 \end{proposition}
 
-The proof (Appendix~\ref{app:v1proof}) bounds $F(x,y)$ from above by its tangent plane $a\,x+b\,y$ at $(\bar p,\bar r)$, whose weights $a$ and $b$ are proportional to $\bar r^2$ and $\bar p^2$. The plane is linear in the averages and can therefore be maximized for each clip separately, with $\lambda=b/a$. Similar linearizations are known for corpus-level BLEU \citep{tromble-etal-2008-lattice} and for multi-label metrics \citep{koyejo2015consistent,schultheis2024consistent}.
-
-The rate $\lambda$ specifies how much expected precision may be given up for one unit of expected recall. It is the same for all clips, whether their answers agree or not. When predictions are more precise than complete ($\bar p>\bar r$), $\lambda$ exceeds one and recall is worth more; the opposite holds when $\bar p<\bar r$.
+The proof (Appendix~\ref{app:v1proof}) replaces $F$ by its tangent plane at $(\bar p,\bar r)$, an upper bound that can be maximized for each clip separately. The best rate is thus the same for all clips, whether their answers agree or not. Similar linearizations are known for corpus-level BLEU \citep{tromble-etal-2008-lattice} and multi-label metrics \citep{koyejo2015consistent,schultheis2024consistent}.
 
 \subsection{\balance{}}
 \label{sec:balance}
 
-\paragraph{Decision rule.}
-The averages in Eq.~\ref{eq:rule} are known only after all clips have been decoded, and their values under the sampled answers do not recover the rate implied by the references (\S\ref{sec:density}). \balance{} therefore adopts the rate of the balanced case $\bar p=\bar r$, that is, $\lambda=1$, and sums over the wheels:
+The averages in Eq.~\ref{eq:rule} are known only after all clips have been decoded, and the sampled answers do not recover the rate implied by the references (\S\ref{sec:density}). \balance{} therefore adopts the rate of the balanced case $\bar p=\bar r$, that is, $\lambda=1$, and sums over the five wheels $w$:
 \begin{equation}
-\hat Y_i=\arg\max_{Y\in\mathcal D_i}\;\sum_{w=1}^{5}\big[p_{i,w}(Y)+r_{i,w}(Y)\big],
+\hat Y_i=\arg\max_{Y\in\mathcal D_i}\;\sum_{w=1}^{5}\big[p_{i,w}(Y)+r_{i,w}(Y)\big].
 \label{eq:balance}
 \end{equation}
-where $p_{i,w}$ and $r_{i,w}$ are the expected precision and recall on wheel $w$. A larger set is thus preferred when the expected recall it gains exceeds the expected precision it loses.
+A larger set is preferred when the expected recall it gains exceeds the expected precision it loses. The sets in $\mathcal D_i$ contain up to $M=6$ of the $K=12$ words that appear in the most answers, and no two words with the same groups on all wheels. This leaves at most 2{,}509 sets per clip, all of which are evaluated (Appendix~\ref{app:algorithm}).
 
-As an example, suppose that 11 of 16 answers for a clip say only \textit{happy} and the other 5 say only \textit{nervous}. Predicting \textit{happy} alone gives $p_i=r_i=0.69$, and adding \textit{nervous} changes these values to 0.50 and 1.00. The sum rises from 1.38 to 1.50, so \balance{} predicts both emotions.
-
-\paragraph{Effect of the fixed rate.}
-$J$ is the harmonic mean of $\bar p$ and $\bar r$, whereas \balance{} maximizes their arithmetic mean. The difference between the two means limits what the fixed rate can lose.
+With a fixed rate, each clip is decided independently. The cost in terms of $J$ is bounded, because $J$ is the harmonic mean of $\bar p$ and $\bar r$, while \balance{} maximizes their arithmetic mean.
 
 \begin{proposition}\label{prop:gap}
-Let $\bar p$ and $\bar r$ be the averages of the predictions of \textup{\balance{}} on one wheel, and let $J^\star$ be the maximum of $J$ over all choices of candidate sets. Then
+Let $J^\star$ be the maximum of $J$ over all choices of candidate sets. With a single wheel, the predictions of \textup{\balance{}} satisfy
 \[
 J^\star-J\;\le\;\frac{(\bar p-\bar r)^2}{2(\bar p+\bar r)}.
 \]
 \end{proposition}
 
-The bound can be evaluated without labels. On the sets of \S\ref{sec:setup}, the loss $J^\star-J$ over five wheels is at most 0.2 points with the main backbone and 0.7 with the second one (Appendix~\ref{app:v1proof}), so deciding all clips jointly would add little to the objective. How the best rate changes under human references is studied in \S\ref{sec:density}.
-
-\paragraph{Candidate sets.}
-$\mathcal D_i$ contains all sets of at most $M$ words drawn from the $K$ words that appear in the most answers, where no two words of a set belong to the same groups on all five wheels. All experiments use $N=16$, $K=12$, and $M=6$, which gives at most 2{,}509 sets per clip, and Eq.~\ref{eq:balance} is solved by exhaustive search (Appendix~\ref{app:algorithm}). \balance{} requires neither training nor reference labels and decides each clip independently of the others. Figure~\ref{fig:method} traces the steps on one clip, chosen by a fixed rule (Appendix~\ref{app:case}).
+With five wheels, the loss $J^\star-J$ on the four evaluation sets is at most 0.23 points with the main backbone and 0.74 with the second one (Appendix~\ref{app:v1proof}). The effect of the rate on EW-F is studied in \S\ref{sec:density}.
 
 \subsection{Relation to Existing Decoders}
 \label{sec:decoders}
@@ -126,12 +102,12 @@ Decoder & Output & Size determined by \\
 \label{tab:decoders}
 \end{table}
 
-Table~\ref{tab:decoders} lists decoders by what they can output and what determines the size of a prediction. \emph{Frequency-based} decoders apply a cutoff to counts or votes, and \emph{LLM-based} decoders leave the decision to an LLM. \emph{Utility-based} decoders maximize the expected F-score of a clip,
+Existing decoders (Table~\ref{tab:decoders}) determine the size of a prediction by a cutoff on counts or votes (\emph{frequency-based}), by the judgment of an LLM (\emph{LLM-based}), or by the expected F-score of a clip (\emph{utility-based}),
 \begin{equation}
-\bar F_i(Y)=\tfrac1N\textstyle\sum_{j=1}^{N}F\big(P(Y,L_{ij}),R(Y,L_{ij})\big).
+\bar F_i(Y)=\mathbb{E}\big[F\big(P(Y,L),R(Y,L)\big)\big].
 \label{eq:clipf}
 \end{equation}
-MBR returns the answer with the highest $\bar F_i$ \citep{freitag2022mbr}, and \textsc{Clip-F}, a variant included here for comparison, returns the subset of sampled words with the highest $\bar F_i$.
+MBR selects the answer with the highest $\bar F_i$ \citep{freitag2022mbr}, and \textsc{Clip-F}, a variant included here for comparison, combines sampled words into the set with the highest $\bar F_i$.
 
 \phantomsection\label{sec:mismatch}%
-Per-clip objectives trade precision for recall at a rate that varies between clips. Linearizing $\bar F_i$ as in \S\ref{sec:decision} gives a rate of approximately $(p_i/r_i)^2$ (Appendix~\ref{app:cliprate}). When the answers spread over several groups, $p_i$ falls below $r_i$ and this rate drops below one, so recall counts less on the clips where the answers disagree. Proposition~\ref{prop:main} calls for the same rate on every clip. In the example above, the expected F-score falls from 0.69 to 0.67 when \textit{nervous} is added, and \textsc{Clip-F} predicts only \textit{happy}.
+Maximizing $\bar F_i$ trades precision for recall at a rate of approximately $(p_i/r_i)^2$, which differs between clips (Appendix~\ref{app:cliprate}). When the answers spread over several groups, $p_i$ falls below $r_i$ and recall counts less, whereas Proposition~\ref{prop:main} calls for the same rate on every clip. Suppose, for example, that 11 of 16 answers say only \textit{happy} and 5 say only \textit{nervous}. Adding \textit{nervous} to \textit{happy} changes $(p_i,r_i)$ from $(0.69,0.69)$ to $(0.50,1.00)$. Their sum rises from 1.38 to 1.50, so \balance{} predicts both emotions, whereas $\bar F_i$ falls from 0.69 to 0.67, and \textsc{Clip-F} predicts only \textit{happy}.

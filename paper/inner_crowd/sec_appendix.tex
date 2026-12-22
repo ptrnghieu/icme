@@ -18,7 +18,7 @@ and $P_{i,w}=R_{i,w}=0$ when the prediction covers no group. A clip whose refere
 \]
 The F-score is thus computed from averaged precision and recall, one of two common definitions of a macro F-score \citep{opitz2019macro}. Figure~\ref{fig:wheel} gives an example.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering
 \includegraphics{fig_wheel.pdf}
 \caption{\textbf{Emotion-wheel F-score (EW-F).} \ding{172} Words are mapped to level-1 groups on each of five wheels (wheel~1 shown), so synonyms such as \textit{anxious} and \textit{worried} share a group. \ding{173} Precision and recall compare the groups of the prediction $\hat Y$ with those of the reference $Y$. \ding{174} Both are averaged over clips, combined into an F-score per wheel, and averaged over wheels.}
@@ -82,7 +82,7 @@ Table~\ref{tab:data} summarizes the four sets. MER2025-FG, MER2026-FG, and OV-ME
 \paragraph{Overlap.}
 MER2025-FG, MER2026-FG, and OV-MERD+ share no clip name; 200 clips that an earlier version of MER2025-FG shared with OV-MERD+ were removed by its distributors \citep[App.~J.3]{lian2026affectgptrl}. MELD is an English television series and does not overlap with the MER sets. Overlap at the level of episodes or frames was not checked.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \centering\small
 \setlength{\tabcolsep}{3pt}
 \begin{adjustbox}{max width=\linewidth}
