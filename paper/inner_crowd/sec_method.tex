@@ -75,34 +75,7 @@ With five wheels, the loss $J^\star-J$ on the four evaluation sets is at most 0.
 \subsection{Relation to Existing Decoders}
 \label{sec:decoders}
 
-\begin{table}[t]
-\centering\small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lll@{}}
-\toprule
-Decoder & Output & Size determined by \\
-\midrule
-\multicolumn{3}{@{}l}{\emph{Frequency-based}} \\
-\quad Top-$k$ & combination & median answer length \\
-\quad Majority & combination & half of the answers \\
-\quad Agent-MER & combination & minimum count $k$ \\
-\quad MultiMER & combination & vote threshold $\tau$ \\
-\addlinespace
-\multicolumn{3}{@{}l}{\emph{LLM-based}} \\
-\quad USC & one answer & selected answer \\
-\quad LLM fusion & free text & LLM \\
-\addlinespace
-\multicolumn{3}{@{}l}{\emph{Utility-based}} \\
-\quad MBR & one answer & selected answer \\
-\quad \textsc{Clip-F} & combination & F-score of the clip \\
-\quad \balance{} (ours) & combination & rate shared by all clips \\
-\bottomrule
-\end{tabular}
-\caption{Decoders for sampled answers. Combination: words taken from several answers. Group voting applies the first two rules to groups.}
-\label{tab:decoders}
-\end{table}
-
-Existing decoders (Table~\ref{tab:decoders}) determine the size of a prediction by a cutoff on counts or votes (\emph{frequency-based}), by the judgment of an LLM (\emph{LLM-based}), or by the expected F-score of a clip (\emph{utility-based}),
+Existing decoders determine the size of a prediction by a cutoff on counts or votes (\emph{frequency-based}; \citealp{wang2023selfconsistency,lai2025agentmer,bao2026multimer}), by the judgment of an LLM (\emph{LLM-based}; \citealp{chen2023usc}), or by the expected F-score of a clip (\emph{utility-based}),
 \begin{equation}
 \bar F_i(Y)=\mathbb{E}\big[F\big(P(Y,L),R(Y,L)\big)\big].
 \label{eq:clipf}

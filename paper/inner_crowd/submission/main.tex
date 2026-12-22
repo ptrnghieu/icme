@@ -147,34 +147,7 @@ With five wheels, the loss $J^\star-J$ on the four evaluation sets is at most 0.
 \subsection{Relation to Existing Decoders}
 \label{sec:decoders}
 
-\begin{table}[t]
-\centering\small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lll@{}}
-\toprule
-Decoder & Output & Size determined by \\
-\midrule
-\multicolumn{3}{@{}l}{\emph{Frequency-based}} \\
-\quad Top-$k$ & combination & median answer length \\
-\quad Majority & combination & half of the answers \\
-\quad Agent-MER & combination & minimum count $k$ \\
-\quad MultiMER & combination & vote threshold $\tau$ \\
-\addlinespace
-\multicolumn{3}{@{}l}{\emph{LLM-based}} \\
-\quad USC & one answer & selected answer \\
-\quad LLM fusion & free text & LLM \\
-\addlinespace
-\multicolumn{3}{@{}l}{\emph{Utility-based}} \\
-\quad MBR & one answer & selected answer \\
-\quad \textsc{Clip-F} & combination & F-score of the clip \\
-\quad \balance{} (ours) & combination & rate shared by all clips \\
-\bottomrule
-\end{tabular}
-\caption{Decoders for sampled answers. Combination: words taken from several answers. Group voting applies the first two rules to groups.}
-\label{tab:decoders}
-\end{table}
-
-Existing decoders (Table~\ref{tab:decoders}) determine the size of a prediction by a cutoff on counts or votes (\emph{frequency-based}), by the judgment of an LLM (\emph{LLM-based}), or by the expected F-score of a clip (\emph{utility-based}),
+Existing decoders determine the size of a prediction by a cutoff on counts or votes (\emph{frequency-based}; \citealp{wang2023selfconsistency,lai2025agentmer,bao2026multimer}), by the judgment of an LLM (\emph{LLM-based}; \citealp{chen2023usc}), or by the expected F-score of a clip (\emph{utility-based}),
 \begin{equation}
 \bar F_i(Y)=\mathbb{E}\big[F\big(P(Y,L),R(Y,L)\big)\big].
 \label{eq:clipf}
@@ -196,7 +169,7 @@ The evaluation uses four human-annotated OV-MER sets whose references differ in 
 The main backbone is a frozen Qwen2.5-Omni-7B \citep{xu2025qwenomni}. MiniCPM-o-2.6 \citep{yao2024minicpmv} serves as a second model family, and Appendix~\ref{app:3b} reports a smaller backbone. Every model receives the video frames, the audio track, and the English subtitle. For each clip, 16 descriptions are sampled with the official OV-MER prompt at temperature 1.0 and min-$p$ 0.05 \citep{nguyen2025minp}, and one more is decoded greedily. The official extractor, Qwen2.5-7B-Instruct \citep{qwen2024qwen25}, converts each description into emotion words \citep{lian2026affectgptrl}. The sampling settings were fixed in preliminary experiments on MER2025-FG with the smaller backbone. They and the constants of \balance{} ($N=16$, $K=12$, $M=6$) are the same for every set and backbone (Appendix~\ref{app:data}).
 
 \paragraph{Baselines.}
-All decoders operate on the same sampled answers, so differences between them are due to decoding alone. Besides greedy decoding, the \emph{label-free} baselines cover the three families of Table~\ref{tab:decoders}. Top-$k$ voting keeps the $k$ most frequent words, with $k$ the median length of the answers, and majority voting \citep{wang2023selfconsistency} keeps the words named by at least half of the answers. Group Top-$k$ and group majority apply the same rules to groups, so that synonyms support each other. USC \citep{chen2023usc} uses either the backbone or a text-only LLM as the selector, and LLM fusion passes the 16 descriptions to the extractor LLM, which writes one list of emotions. MBR \citep{freitag2022mbr} and \textsc{Clip-F} maximize the expected F-score of a clip (Eq.~\ref{eq:clipf}).
+All decoders operate on the same sampled answers, so differences between them are due to decoding alone. Besides greedy decoding, the \emph{label-free} baselines cover the three families of \S\ref{sec:decoders}. Top-$k$ voting keeps the $k$ most frequent words, with $k$ the median length of the answers, and majority voting \citep{wang2023selfconsistency} keeps the words named by at least half of the answers. Group Top-$k$ and group majority apply the same rules to groups, so that synonyms support each other. USC \citep{chen2023usc} uses either the backbone or a text-only LLM as the selector, and LLM fusion passes the 16 descriptions to the extractor LLM, which writes one list of emotions. MBR \citep{freitag2022mbr} and \textsc{Clip-F} maximize the expected F-score of a clip (Eq.~\ref{eq:clipf}).
 
 The \emph{label-informed} baselines are the voting rules of two OV-MER systems, Agent-MER with a minimum count $k$ \citep{lai2025agentmer} and MultiMER with a vote threshold $\tau$ \citep{bao2026multimer}. Because both cutoffs were originally chosen with labels or leaderboard feedback, each is given its best value on the evaluated set. The corresponding variant of \balance{} selects $\lambda$ in Eq.~\ref{eq:rule} in the same way. These results are upper bounds for all three methods rather than deployable settings.
 
