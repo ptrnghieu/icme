@@ -1,44 +1,77 @@
-\subsection{Proof of Proposition~\ref{prop:main}}
+\subsection{Proofs}
 \label{app:v1proof}
 
 \paragraph{Setting.}
-The argument is given for one wheel; EW-F is the mean over five wheels, so the statement and the bound carry over by averaging. As described above, answers that cover no group on the wheel contribute zero to $p_i$ and $r_i$, which are therefore bounded by the share $m_i\in[0,1]$ of the remaining answers. The metric averages over evaluable clips only, so the averages are normalized by $S=\sum_i m_i$, the expected number of evaluable clips:
+Answers that cover no group on wheel $w$ contribute zero to $p_{i,w}$ and $r_{i,w}$, and the metric averages only over clips whose reference covers a group. Let $m_{i,w}$ be the share of answers for clip $i$ that cover a group on wheel $w$, and let $S_w=\sum_i m_{i,w}$ be the expected number of evaluable clips. Then
 \begin{align*}
-J&=F(\bar p,\bar r),\\
-\bar p&=\tfrac1S\textstyle\sum_{i}p_i(\hat Y_i),\qquad \bar r=\tfrac1S\textstyle\sum_{i}r_i(\hat Y_i).
+J&=\tfrac15\textstyle\sum_{w}F(\bar p_w,\bar r_w),\\
+\bar p_w&=\tfrac1{S_w}\textstyle\sum_{i}p_{i,w}(\hat Y_i),\quad \bar r_w=\tfrac1{S_w}\textstyle\sum_{i}r_{i,w}(\hat Y_i).
 \end{align*}
-$S$ does not depend on the predictions, and $S=n$ when every answer covers a group. Since $0\le p_i,r_i\le1$, changing $\hat Y_i$ moves $\bar p$ and $\bar r$ by at most $1/S$ each.
+$S_w$ does not depend on the predictions. The main text considers one wheel on which every answer covers a group, so that $S_w=n$.
 
-\paragraph{Assumptions.}
-(A1) $S\ge c\,n$ for some $c>0$. (A2) $\bar p+\bar r\ge\kappa+2/S$ for some $\kappa>0$; that is, the averages are bounded away from zero.
-
-\begin{lemma}\label{lem:hess}
-For $p,r\ge0$ with $p+r>0$, $\partial_pF=\frac{2r^2}{(p+r)^2}$, $\partial_rF=\frac{2p^2}{(p+r)^2}$, and every second partial derivative of $F$ is at most $4/(p+r)$ in absolute value.
+\begin{lemma}\label{lem:plane}
+Let $\bar p,\bar r>0$, $a=\frac{2\bar r^2}{(\bar p+\bar r)^2}$, and $b=\frac{2\bar p^2}{(\bar p+\bar r)^2}$. For all $x,y\ge0$ with $x+y>0$,
+\[
+a\,x+b\,y-F(x,y)=\frac{2(\bar r x-\bar p y)^2}{(\bar p+\bar r)^2(x+y)}\ge0,
+\]
+with equality at $(x,y)=(\bar p,\bar r)$.
 \end{lemma}
 \begin{proof}
-$\partial_{pp}F=-\frac{4r^2}{(p+r)^3}$, $\partial_{rr}F=-\frac{4p^2}{(p+r)^3}$, $\partial_{pr}F=\frac{4pr}{(p+r)^3}$, and $r^2$, $p^2$, and $pr$ are at most $(p+r)^2$.
+Multiplying the left-hand side by $\frac12(\bar p+\bar r)^2(x+y)$ gives $(\bar r^2x+\bar p^2y)(x+y)-xy(\bar p+\bar r)^2=\bar r^2x^2+\bar p^2y^2-2\bar p\bar r\,xy$, which is $(\bar r x-\bar p y)^2$.
 \end{proof}
 
-\paragraph{Proposition~\ref{prop:main} (formal).}
-Fix all predictions except that of clip $i$, let $(\bar p,\bar r)$ be the current averages, $a=\partial_pF(\bar p,\bar r)$, and $b=\partial_rF(\bar p,\bar r)$. Under (A2), replacing $\hat Y_i$ by $Y$ changes $J$ by
+\begin{proof}[Proof of Proposition~\ref{prop:main}]
+The first part is shown for five wheels. Let $a_w$ and $b_w$ be the coefficients of Lemma~\ref{lem:plane} at $(\bar p_w,\bar r_w)$, and suppose that every $\hat Y_i$ maximizes $\sum_w\frac1{S_w}\big(a_wp_{i,w}(Y)+b_wr_{i,w}(Y)\big)$ over $\mathcal D_i$. For one wheel, this is Eq.~\ref{eq:rule} multiplied by $a/S$. Consider any other choice $Y'_i\in\mathcal D_i$ with averages $x_w,y_w$ and objective $J'$. Then
+\begin{align*}
+5J'&\le\textstyle\sum_w(a_wx_w+b_wy_w)\\
+&=\textstyle\sum_i\sum_w\frac1{S_w}\big(a_wp_{i,w}(Y'_i)+b_wr_{i,w}(Y'_i)\big)\\
+&\le\textstyle\sum_i\sum_w\frac1{S_w}\big(a_wp_{i,w}(\hat Y_i)+b_wr_{i,w}(\hat Y_i)\big)\\
+&=\textstyle\sum_w(a_w\bar p_w+b_w\bar r_w)=5J,
+\end{align*}
+where the first step and the last equality follow from Lemma~\ref{lem:plane}, and the second inequality from the choice of $\hat Y_i$.
+
+For the converse, consider one wheel, let the predictions maximize $J$, and suppose that replacing $\hat Y_i$ by $Y$ would raise $a\,p_i+b\,r_i$ by $\delta>0$. Let $\Delta p$ and $\Delta r$ be the changes in $p_i$ and $r_i$, both at most one in absolute value, and let $x=\bar p+\Delta p/S$ and $y=\bar r+\Delta r/S$ be the new averages. By Lemma~\ref{lem:plane}, $J$ changes by $\delta/S-\rho$ with
 \[
-\Delta J=\frac1S\big(a\,\Delta p_i+b\,\Delta r_i\big)+\rho,\qquad |\rho|\le\frac{8}{\kappa S^2},
+\rho=\frac{2(\bar r\Delta p-\bar p\Delta r)^2}{S^2(\bar p+\bar r)^2(x+y)}\le\frac{2}{S^2(x+y)}.
 \]
-with $\Delta p_i=p_i(Y)-p_i(\hat Y_i)$ and $\Delta r_i=r_i(Y)-r_i(\hat Y_i)$.
-
-\begin{proof}
-The averages move by $(\Delta p_i,\Delta r_i)/S$, at most $1/S$ per coordinate, so $\bar p+\bar r$ changes by at most $2/S$ and remains at least $\kappa$ along the way by (A2). Taylor's theorem with the Lagrange remainder and Lemma~\ref{lem:hess} bound the second-order term by $\frac12\cdot\frac4\kappa\cdot(2/S)^2=8/(\kappa S^2)$.
+Since $J$ is maximal, $\delta/S\le\rho$ and thus $\delta\le\frac{2}{S(x+y)}$, which is of order $1/n$. On OV-MERD+ ($n=532$), $\rho$ is below 0.001 EW-F points.
 \end{proof}
 
-\paragraph{Corollary.}
-Let $\mathcal D_i$ be a finite family of candidate sets and let $Y^{\mathrm{lin}}_i$ maximize $a\,p_i(Y)+b\,r_i(Y)$ over $\mathcal D_i$, which is Eq.~\ref{eq:rule} with $\lambda=b/a$. Under (A1) and (A2), the value of $J$ obtained with $Y^{\mathrm{lin}}_i$ is within $16/(\kappa c^2n^2)$ of the best value obtainable by changing the prediction of clip $i$, because comparing two candidates through the proposition involves two remainders of at most $8/(\kappa S^2)$ each. On OV-MERD+ ($n=532$), the predictions of \balance{} with the main backbone satisfy the assumptions with $c=0.9$ and $\kappa=1.5$ on every wheel, and the bound is $4.7\times10^{-5}$, or about 0.005 EW-F points.
+\begin{proof}[Proof of Proposition~\ref{prop:gap}]
+The harmonic mean of two numbers does not exceed their arithmetic mean. For any choice of candidate sets with averages $x$ and $y$, $F(x,y)\le\frac{x+y}2\le\frac{\bar p+\bar r}2$, where the second step holds because \balance{} maximizes $p_i+r_i$ for every clip. Hence $J^\star-J\le\frac{\bar p+\bar r}2-\frac{2\bar p\bar r}{\bar p+\bar r}=\frac{(\bar p-\bar r)^2}{2(\bar p+\bar r)}$.
+\end{proof}
+
+\paragraph{Five wheels.}
+\balance{} weights the wheels equally in Eq.~\ref{eq:balance}, whereas $J$ weights them by $1/S_w$. The difference is small, since $S_w/n$ lies between 0.83 and 0.96. By the same argument as above, $\frac1{10}\sum_i\max_{Y\in\mathcal D_i}\sum_w\frac1{S_w}\big(p_{i,w}(Y)+r_{i,w}(Y)\big)$ is an upper bound on $J^\star$. The value of $J^\star$ itself is found by repeating Proposition~\ref{prop:main}: starting from the predictions of \balance{}, the coefficients $a_w$ and $b_w$ are recomputed from the current averages and all clips are decoded again. By Lemma~\ref{lem:plane}, each step also yields an upper bound on $J^\star$. In all eight cases, this bound and the best value of $J$ agree to within 0.002 points after a few steps, which determines $J^\star$. Table~\ref{tab:optgap} reports the results.
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l cccc}
+\toprule
+& MER25 & MER26 & OV & EmoS \\
+\midrule
+\multicolumn{5}{l}{\emph{Qwen2.5-Omni-7B}} \\
+$J$ of \balance{} & 79.01 & 83.59 & 82.30 & 79.95 \\
+Bound on $J^\star-J$ & 0.71 & 0.20 & 0.40 & 0.60 \\
+$J^\star-J$ & 0.23 & 0.06 & 0.11 & 0.20 \\
+\midrule
+\multicolumn{5}{l}{\emph{MiniCPM-o-2.6}} \\
+$J$ of \balance{} & 77.08 & 80.59 & 79.88 & 73.57 \\
+Bound on $J^\star-J$ & 0.97 & 0.47 & 0.61 & 1.90 \\
+$J^\star-J$ & 0.33 & 0.15 & 0.20 & 0.74 \\
+\bottomrule
+\end{tabular}
+\caption{Label-free objective $J$ (times 100) of the predictions of \balance{}, the upper bound on what any choice of candidate sets could add, and the amount that the optimal choice adds. No reference labels are used. First sampling run.}
+\label{tab:optgap}
+\end{table}
 
 \paragraph{Remarks.}
-(i) The statement concerns one clip at given averages and does not imply that \balance{} attains the global maximum of $J$. (ii) At $\bar p=\bar r$, $a=b=\frac12$ on every wheel, which gives Eq.~\ref{eq:balance}. \balance{} weights the five wheels equally and thus ignores the factor $1/S$, which differs little across wheels. (iii) The analysis is exact for the objective $J$, in which sampled answers replace the references; \S\ref{sec:density} measures how the rate changes when the references are used.
+(i) For finite $n$, the averages change in steps, so predictions that satisfy the condition of Proposition~\ref{prop:main} exactly need not exist. (ii) $J$ evaluates $F$ at expected averages. Because $F$ is concave (Lemma~\ref{lem:plane}), $J$ is an upper bound on the expected EW-F when the reference of each clip is drawn at random from its sampled answers, and the two approach each other as $n$ grows. (iii) All results concern $J$; \S\ref{sec:density} measures how the rate changes when human references are used.
 
 \subsection{Rate Implied by Per-Clip Objectives}
 \label{app:cliprate}
-Linearizing the F-score of one clip at its own expected precision and recall gives the rate $\lambda_i=(p_i/r_i)^2$. This is an approximation for \textsc{Clip-F}, which maximizes the expected F-score rather than the F-score of the expectations. Table~\ref{tab:cliprate} reports $\lambda_i$ at the predictions of \textsc{Clip-F}, computed against the sampled answers and grouped by the disagreement of the answers.
+Applying Lemma~\ref{lem:plane} to a single clip, at its own expected precision and recall, gives the rate $\lambda_i=(p_i/r_i)^2$. This is an approximation for \textsc{Clip-F}, which maximizes the expected F-score rather than the F-score of the expectations. Table~\ref{tab:cliprate} reports $\lambda_i$ at the predictions of \textsc{Clip-F}, computed against the sampled answers and grouped by the disagreement of the answers.
 
 \begin{table}[H]
 \centering\small

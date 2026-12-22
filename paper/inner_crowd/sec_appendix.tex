@@ -27,7 +27,7 @@ The F-score is thus computed from averaged precision and recall, one of two comm
 
 \subsection{MBR and \textsc{Clip-F}}
 \label{app:mbr}
-Both decoders maximize the expected F-score of a clip, written $\bar F_i$ in \S\ref{sec:expected}. Sampled answers are treated in the same way as references in the metric. For an answer $L$, let $W_L$ be the wheels on which it covers at least one group, and let $\mathcal J_i$ index the answers of clip $i$ with $W_{L_{ij}}\neq\emptyset$. Then
+Both decoders maximize the expected F-score of a clip, written $\bar F_i$ in Eq.~\ref{eq:clipf}. Sampled answers are treated in the same way as references in the metric. For an answer $L$, let $W_L$ be the wheels on which it covers at least one group, and let $\mathcal J_i$ index the answers of clip $i$ with $W_{L_{ij}}\neq\emptyset$. Then
 \begin{equation}
 \begin{split}
 \bar F_i(Y)=\frac{1}{|\mathcal J_i|}\sum_{j\in \mathcal J_i}&\frac{1}{|W_{L_{ij}}|}\sum_{w\in W_{L_{ij}}}\\
