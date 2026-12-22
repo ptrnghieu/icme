@@ -203,7 +203,7 @@ A prediction is called new when its groups on the five wheels, taken together, d
 
 \subsection{Words per Prediction}
 \label{app:words}
-Table~\ref{tab:words} reports the average number of words that each decoder predicts. Figure~\ref{fig:frontier} extends Figure~\ref{fig:number} to all sets and both model families, and Figure~\ref{fig:size} shows the size of the predictions for each set. The curves use the hyperparameter grids of Appendix~\ref{app:data}, $k=1,\ldots,8$ for Top-$k$ voting, and, for \textsc{Clip-F}, the weight $\beta\in[0.5,3]$ of an expected $\mathrm{F}_\beta$-score. Comparisons at equal size interpolate each curve linearly at the number of words that \balance{} predicts with $\lambda=1$.
+Table~\ref{tab:words} reports the average number of words that each decoder predicts. Figure~\ref{fig:frontier} extends Figure~\ref{fig:number} to all sets and both model families, and Figure~\ref{fig:size} shows the size of the predictions for each set. The curves use the hyperparameter grids of Appendix~\ref{app:data}, $k=1,\ldots,8$ for Top-$k$ voting, and, for \textsc{Clip-F}, the weight $\beta\in[0.5,3]$ of an expected $\mathrm{F}_\beta$-score. Comparisons at equal size interpolate each curve linearly at the number of words that \balance{} predicts with $\lambda=1$. Figures~\ref{fig:teaser}a and~\ref{fig:teaser}d vary $k$ in the rule of Agent-MER, and Figure~\ref{fig:teaser}c uses the oracles of \S\ref{sec:selection}.
 
 \begin{figure*}[h]
 \centering
