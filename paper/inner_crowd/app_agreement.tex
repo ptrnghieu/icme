@@ -1,4 +1,5 @@
-\begin{table}[H]
+% rows added by make_tables_v4.py
+\begin{table}[!htb]
 \centering\small
 \setlength{\tabcolsep}{4pt}
 \begin{adjustbox}{max width=\linewidth}
@@ -9,21 +10,31 @@
 \multicolumn{5}{l}{\emph{Qwen2.5-Omni-7B}} \\
 AUROC, group support & 0.761 & 0.831 & 0.774 & 0.772 \\
 AUROC, word support & 0.578 & 0.616 & 0.589 & 0.584 \\
+AUROC, each group counted once & 0.749 & 0.809 & 0.783 & 0.777 \\
 ECE, group support & 0.127 & 0.072 & 0.090 & 0.190 \\
+ECE, each group counted once & 0.149 & 0.096 & 0.086 & 0.138 \\
 Reference groups covered (\%) & 86.4 & 90.8 & 89.0 & 90.5 \\
 Reference words covered (\%) & 34.0 & 20.1 & 43.6 & 30.1 \\
 Spearman $\rho$, entropy and F & $-$0.16 & $-$0.29 & $-$0.46 & $-$0.42 \\
+AURC, clips ordered by entropy & 0.362 & 0.277 & 0.267 & 0.377 \\
+AURC, random order & 0.393 & 0.329 & 0.356 & 0.489 \\
+AURC, ordered by F-score & 0.212 & 0.139 & 0.148 & 0.221 \\
 \midrule
 \multicolumn{5}{l}{\emph{MiniCPM-o-2.6}} \\
 AUROC, group support & 0.756 & 0.826 & 0.745 & 0.720 \\
 AUROC, word support & 0.572 & 0.603 & 0.574 & 0.540 \\
+AUROC, each group counted once & 0.737 & 0.794 & 0.735 & 0.707 \\
 ECE, group support & 0.128 & 0.070 & 0.098 & 0.182 \\
+ECE, each group counted once & 0.145 & 0.067 & 0.099 & 0.141 \\
 Reference groups covered (\%) & 85.7 & 89.1 & 86.3 & 86.2 \\
 Reference words covered (\%) & 30.5 & 32.6 & 35.9 & 31.4 \\
 Spearman $\rho$, entropy and F & $-$0.13 & $-$0.32 & $-$0.35 & $-$0.33 \\
+AURC, clips ordered by entropy & 0.379 & 0.293 & 0.359 & 0.487 \\
+AURC, random order & 0.402 & 0.349 & 0.423 & 0.571 \\
+AURC, ordered by F-score & 0.225 & 0.166 & 0.201 & 0.320 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Agreement among the 16 sampled answers (first sampling run). Support: share of answers naming a group or a word. AUROC and ECE are computed over all pairs of a wheel and a candidate word mapped on it; coverage refers to the union of the answers. The last row correlates the entropy of the group votes with the per-clip F-score of \balance{}.}
+\caption{Agreement among the 16 sampled answers (first sampling run). Support: share of answers naming a group or a word. AUROC and ECE are computed over all pairs of a wheel and a candidate word mapped on it; ``each group counted once'' uses the distinct groups of each clip and wheel instead of words. Coverage refers to the union of the answers. The Spearman row correlates the entropy of the group votes with the per-clip F-score of \balance{}. AURC: area under the risk--coverage curve, where the risk is one minus the per-clip F-score (lower is better).}
 \label{tab:agreement}
 \end{table}

@@ -1,18 +1,39 @@
-\begin{table}[t]
+\begin{table}[H]
 \centering\small
 \setlength{\tabcolsep}{3pt}
 \begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{l c ccccc}
+\begin{tabular}{l ccccc cc}
 \toprule
-System & $N$ & Media & Prefill & Decode & Extract & Total \\
+& \multicolumn{5}{c}{Stage (s)} & Latency & GPU \\
+\cmidrule(lr){2-6}
+System & Faces, audio & Media & Prefill & Decode & Extract & (s) & (GPU-s) \\
 \midrule
-AffectGPT-RL & 1 & 0.13 & 0.35 & 1.19 & 0.63 & 2.29 \\
+\multicolumn{8}{l}{\emph{Short-answer prompt of AffectGPT-RL, from the raw video file}} \\
+AffectGPT-RL & 5.62 & 0.09 & 0.44 & 1.08 & 0.52 & 7.75 & 4.07 \\
+Greedy decoding & -- & 0.56 & 3.56 & 1.76 & 0.46 & 6.34 & 11.55 \\
+\balance{}, $N=8$ & -- & 0.56 & 3.56 & 2.91 & 0.84 & 7.87 & 14.60 \\
+\balance{}, $N=16$ & -- & 0.56 & 3.56 & 3.68 & 1.12 & 8.93 & 16.71 \\
 \midrule
-\balance{} & 8 & 0.53 & 3.23 & 2.89 & 0.79 & 7.45 \\
-\balance{} & 16 & 0.53 & 3.23 & 3.59 & 1.09 & 8.44 \\
+\multicolumn{8}{l}{\emph{Description prompt, Qwen2.5-Omni-7B}} \\
+Greedy decoding & -- & 0.54 & 3.24 & 9.67 & 0.50 & 13.96 & 26.83 \\
+\balance{}, $N=4$ & -- & 0.54 & 3.24 & 13.52 & 1.00 & 18.30 & 35.50 \\
+\balance{}, $N=8$ & -- & 0.54 & 3.24 & 14.51 & 1.38 & 19.67 & 38.25 \\
+\balance{}, $N=16$ & -- & 0.54 & 3.24 & 16.03 & 2.28 & 22.09 & 43.09 \\
+LLM fusion & -- & 0.54 & 3.24 & 16.03 & 2.72 & 22.53 & 43.98 \\
+MBR & -- & & & & & 23.23 & 45.36 \\
+USC$^\dagger$ & -- & & & & & 24.43 & 47.76 \\
+USC & -- & & & & & 29.37 & 57.65 \\
+\midrule
+\multicolumn{8}{l}{\emph{Description prompt, MiniCPM-o-2.6}} \\
+Greedy decoding & -- & 0.56 & 0.70 & 7.70 & 0.58 & 9.54 & 17.96 \\
+\balance{}, $N=8$ & -- & 0.56 & 0.70 & 13.35 & 1.39 & 16.00 & 30.87 \\
+\balance{}, $N=16$ & -- & 0.56 & 0.70 & 14.25 & 2.08 & 17.59 & 34.05 \\
+MBR & -- & & & & & 18.29 & 35.46 \\
+USC$^\dagger$ & -- & & & & & 19.69 & 38.26 \\
+USC & -- & & & & & 19.97 & 38.83 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Latency in seconds per clip on OV-MERD+ when both systems use the short-answer prompt of AffectGPT-RL. $N$: sampled answers per clip. Prefill includes the modality encoders. The search over candidate sets adds about 20\,ms on one CPU core.}
+\caption{Latency and GPU time per clip on OV-MERD+ (48 clips, two T4 GPUs, one clip per request). Faces, audio: extraction of face crops with OpenFace (5.48\,s) and of the audio track (0.14\,s) on four CPU cores. Media: reading frames and audio. Prefill includes the modality encoders. Extract: emotion words from the descriptions, or the fusion call. MBR and USC add calls that are not split by stage. The search of \balance{} adds about 20\,ms.}
 \label{tab:cost}
 \end{table}

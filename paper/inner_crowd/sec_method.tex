@@ -1,10 +1,18 @@
 \section{Method}
 \label{sec:method}
 
+\InputIfFileExists{fig1_data}{}{\input{fig1_data_placeholder}}
+\begin{figure*}[t]
+\centering
+\input{fig_method_tikz}
+\caption{\FOcaption}
+\label{fig:method}
+\end{figure*}
+
 \subsection{Task and Metric}
 \label{sec:task}
 
-For each clip $i=1,\ldots,n$, a system predicts a set $\hat Y_i$ of emotion words, which is compared with a set $Y_i$ provided by annotators \citep{lian2024ovmer}. Since different words can name the same emotion, the comparison is made on groups of related emotions, defined by five emotion wheels \citep{lian2025affectgpt} (Figure~\ref{fig:wheel}). On one wheel, let $G(\cdot)$ map a set of words to the groups it covers. The precision and recall of a prediction are
+For each clip $i=1,\ldots,n$, a system predicts a set $\hat Y_i$ of emotion words, which is compared with a set $Y_i$ provided by annotators \citep{lian2024ovmer}. Since different words can name the same emotion, the comparison is made on groups of related emotions, defined by five emotion wheels \citep{lian2025affectgpt} (Figure~\ref{fig:method}b; a worked example of the metric is given in Appendix~\ref{app:formulas}). On one wheel, let $G(\cdot)$ map a set of words to the groups it covers. The precision and recall of a prediction are
 \begin{align*}
 P(\hat Y,Y)&=|G(\hat Y)\cap G(Y)|\,/\,|G(\hat Y)|,\\
 R(\hat Y,Y)&=|G(\hat Y)\cap G(Y)|\,/\,|G(Y)|.
@@ -15,13 +23,6 @@ The emotion-wheel F-score (EW-F) first averages each quantity over the clips and
 \label{eq:ewf}
 \end{equation}
 where $\bar P$ and $\bar R$ are the means of $P(\hat Y_i,Y_i)$ and $R(\hat Y_i,Y_i)$ over all $n$ clips. The reported score is the mean over the five wheels; for readability, the main text considers a single wheel, and Appendix~\ref{app:formulas} gives the full definition. EW-F is thus a \emph{corpus-level} metric rather than a mean of per-clip F-scores. A label affects it only through $\bar P$ and $\bar R$, so the value of that label also depends on the predictions for the other clips.
-
-\begin{figure}[t]
-\centering
-\input{fig_wheel_tikz}
-\caption{\textbf{Emotion-wheel F-score (EW-F).} \ding{172} Words are mapped to level-1 groups on each of five wheels (wheel~1 shown), so synonyms such as \textit{anxious} and \textit{worried} share a group. \ding{173} Precision and recall compare the groups of the prediction $\hat Y$ with those of the reference $Y$. \ding{174} Both are averaged over clips, combined into an F-score per wheel, and averaged over wheels.}
-\label{fig:wheel}
-\end{figure}
 
 \subsection{Expected Precision and Recall}
 \label{sec:expected}
@@ -54,8 +55,10 @@ where $\bar p$ and $\bar r$ are the means of $p_i(\hat Y_i)$ and $r_i(\hat Y_i)$
 Family & Decoder & Output & Objective \\
 \midrule
 Frequency & Top-$k$, Majority & subset & word counts \\
+ & Group Top-$k$, Group majority & subset & group counts \\
  & Agent-MER, MultiMER & subset & word counts \\
 LLM & USC & one answer & LLM judgment \\
+ & LLM fusion & any words & LLM judgment \\
 Utility & MBR & one answer & per-clip EW-F \\
  & \textsc{Clip-F} & subset & per-clip EW-F \\
 \midrule
@@ -63,7 +66,7 @@ Ours & \balance{} & subset & corpus-level EW-F \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Decoders that combine sampled answers. ``Subset'': any set of words taken from the answers; ``one answer'': one of the sampled sets. \balance{} optimizes the corpus-level EW-F to first order (Eq.~\ref{eq:balance}).}
+\caption{Decoders that combine sampled answers. ``Subset'': any set of words taken from the answers; ``one answer'': one of the sampled sets; ``any words'': words written by an LLM. \balance{} optimizes the corpus-level EW-F to first order (Eq.~\ref{eq:balance}).}
 \label{tab:decoders}
 \end{table}
 
@@ -107,4 +110,4 @@ summed over the five wheels. In words, enlarging a set is worthwhile whenever th
 
 As an example, suppose that 11 of 16 answers for a clip say only \textit{happy} and the other 5 say only \textit{nervous}. Predicting \textit{happy} alone gives $p_i=r_i=0.69$, and adding \textit{nervous} changes these values to 0.50 and 1.00. The expected F-score of the clip falls from 0.69 to 0.67, so \textsc{Clip-F} keeps only \textit{happy}. The sum $p_i+r_i$ rises from 1.38 to 1.50, so \balance{} predicts both emotions.
 
-The candidate family $\mathcal D_i$ contains all sets of at most $M$ words drawn from the $K$ words that appear in the most answers, where no two words of a set belong to the same groups on all five wheels. It is small enough to be searched exhaustively. All experiments use $N=16$, $K=12$, and $M=6$. \balance{} requires neither training nor reference labels and decides each clip independently of the others (Appendix~\ref{app:algorithm}).
+The candidate family $\mathcal D_i$ contains all sets of at most $M$ words drawn from the $K$ words that appear in the most answers, where no two words of a set belong to the same groups on all five wheels. It is small enough to be searched exhaustively. All experiments use $N=16$, $K=12$, and $M=6$. \balance{} requires neither training nor reference labels and decides each clip independently of the others (Appendix~\ref{app:algorithm}). Figure~\ref{fig:method} traces these steps on one clip of OV-MERD+, chosen by a fixed rule (Appendix~\ref{app:case}).

@@ -1,0 +1,96 @@
+% Figure 2: BALANCE on one clip. (a) sampling and extraction, (b) mapping to the five emotion wheels, (c) change in expected recall and
+% precision as words are added, (d) selected answer versus combined set. Content macros (\FO...) come from fig1_data.tex (real clip, only in
+% the submitted PDF: MER terms) or fig1_data_placeholder.tex (dummy). Smallest text 8 pt at the ACL text width (16.0 cm).
+\definecolor{pInk}{HTML}{1A1A1A}\definecolor{pSub}{HTML}{4A4A4A}\definecolor{pBlue}{HTML}{257DE0}\definecolor{pOrange}{HTML}{F47230}\definecolor{pGrey}{HTML}{9A9A9A}
+\definecolor{gscared}{HTML}{CC79A7}\definecolor{gsad}{HTML}{56B4E9}\definecolor{gmad}{HTML}{E69F00}\definecolor{ghappy}{HTML}{E8D21D}
+\definecolor{gdisgusted}{HTML}{009E73}\definecolor{gsurprised}{HTML}{8C8C8C}\definecolor{gbad}{HTML}{777777}\definecolor{ggray}{HTML}{BBBBBB}
+\definecolor{gcalm}{HTML}{4DB6AC}\definecolor{gstrong}{HTML}{8E7CC3}
+\providecommand{\pf}{}\renewcommand{\pf}{\fontsize{8}{9.6}\selectfont\sffamily}
+\providecommand{\pt}{}\renewcommand{\pt}{\fontsize{8.5}{10.2}\selectfont\sffamily}
+\tikzset{
+  parr/.style={-{Latex[length=2.2mm,width=1.8mm]}, line width=1pt, draw=pSub},
+  pchip/.style={solid, draw=#1!85!black, fill=#1!28, text=pInk, rounded corners=1.5pt, font=\pf, inner xsep=2pt, inner ysep=1.2pt, line width=0.5pt},
+  pbub/.style={draw=pSub!60, fill=white, rounded corners=3pt, inner sep=2.5pt, line width=0.5pt, text width=2.42cm, align=left},
+  phead/.style={anchor=north west, inner sep=0, font=\pt, text=pInk},
+}
+\newcommand{\chip}[2]{\tikz[baseline=(c.base)]\node[pchip=g#1](c){#2\strut};\hspace{1pt}\allowbreak}
+\newcommand{\chipn}[1]{\tikz[baseline=(c.base)]\node[pchip=ggray, fill=white, draw=pSub, dash pattern=on 1.5pt off 1pt](c){#1\strut};\hspace{1pt}\allowbreak}
+% wheel: centre, radius, content list, size flag (1: with labels)
+\newcommand{\pwheel}[4]{\begin{scope}[shift={#1}]
+  \foreach \fam/\g/\n/\u [count=\i] in #3 {\xdef\pwn{\i}}
+  \pgfmathsetmacro{\st}{360/\pwn}
+  \foreach \fam/\g/\n/\u [count=\i] in #3 {
+    \pgfmathsetmacro{\aa}{90+\st/2-\st*(\i-1)}\pgfmathsetmacro{\ab}{\aa-\st}\pgfmathsetmacro{\am}{\aa-\st/2}\pgfmathsetmacro{\op}{0.10+0.90*\n/9}
+    \fill[g\fam, fill opacity=\op] (0,0) -- (\aa:#2) arc (\aa:\ab:#2) -- cycle;
+    \draw[white, line width=0.6pt] (0,0) -- (\aa:#2);
+    \ifnum#4=1 \node[font=\pf\bfseries, text=pInk] at (\am:#2*0.64) {\n};
+      \pgfmathtruncatemacro{\side}{cos(\am)>0.3 ? 1 : (cos(\am)<-0.3 ? -1 : 0)}
+      \ifnum\side=1 \node[font=\pf, text=pSub, anchor=west, inner sep=1pt] at (\am:#2*1.12) {\g};\fi
+      \ifnum\side=-1 \node[font=\pf, text=pSub, anchor=east, inner sep=1pt] at (\am:#2*1.12) {\g};\fi
+      \ifnum\side=0 \node[font=\pf, text=pSub, inner sep=1pt] at (\am:#2*1.24) {\g};\fi\fi}
+  \foreach \fam/\g/\n/\u [count=\i] in #3 {
+    \pgfmathsetmacro{\aa}{90+\st/2-\st*(\i-1)}\pgfmathsetmacro{\ab}{\aa-\st}
+    \ifnum\u=1 \draw[pInk, line width=1.1pt] (\aa:#2*1.04) arc (\aa:\ab:#2*1.04);\fi}
+  \end{scope}}
+% one row of panel (c): y, chip, change in recall, change in precision, gain, rule above
+\newcommand{\pstep}[5]{%
+  \node[anchor=east, inner sep=0, font=\pf] at (10.66,#1) {#2};
+  \pgfmathsetmacro{\br}{1.65*#3}\pgfmathsetmacro{\bp}{1.65*#4}
+  \fill[pBlue] (11.08,#1+0.02) rectangle ++(\br,0.13);
+  \fill[pOrange] (11.08,#1-0.15) rectangle ++(\bp,0.13);
+  \node[anchor=east, inner sep=0, font=\pf] at (12.84,#1) {#5};}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm, y=1cm]
+\foreach \x in {4.32,8.72,12.98}{\draw[pSub!35, line width=0.5pt] (\x,0) -- (\x,4.95);}
+% ---- (a) sampling and extraction
+\node[phead] at (0,4.95) {\textbf{(a)} Sampling and extraction};
+\foreach \i/\y in {1/4.42,2/3.79}{\IfFileExists{fig1_frames/f\i.jpg}
+  {\node[inner sep=0, anchor=north west] at (0,\y) {\includegraphics[width=1.05cm]{fig1_frames/f\i.jpg}};}
+  {\fill[pGrey!40] (0,\y) rectangle ++(1.05,-0.59);}}
+\draw[pSub, line width=0.6pt] plot[domain=0:1.05, samples=90, smooth] (\x,{3.0+0.09*sin(\x*1900)*sin(\x*171)});
+\node[font=\pf\itshape, text=pInk, anchor=north west, text width=1.25cm, align=left, inner sep=0] at (0,2.8) {``\FOsub''};
+\node[draw=pInk, fill=white, rounded corners=2pt, line width=0.7pt, minimum width=1.05cm, font=\pf, align=center, inner sep=2pt] (mllm) at (0.52,0.58) {frozen\\[-1pt]MLLM};
+\draw[parr] (0.52,1.32) -- (mllm.north);
+\node[pbub, anchor=north west] (b1) at (1.62,4.45) {\FObubblei};
+\node[pbub, anchor=north west] (b2) at ($(b1.south west)+(0,-0.12)$) {\FObubbleii};
+\node[pbub, anchor=north west] (b3) at ($(b2.south west)+(0,-0.12)$) {\FObubbleiii};
+\node[pbub, anchor=north west] (b4) at ($(b3.south west)+(0,-0.12)$) {\FObubbleiv};
+\node[font=\pf, text=pSub, anchor=north west, inner sep=0] (more) at ($(b4.south west)+(0,-0.1)$) {\dots\ 12 more answers};
+\coordinate (t) at (1.36,0);
+\draw[pSub, line width=0.6pt] (mllm.east) -- (mllm.east -| t) -- (b1.west -| t);
+\foreach \b in {b1,b2,b3,b4}{\draw[pSub, line width=0.6pt] (\b.west -| t) -- (\b.west);}
+\node[font=\pf, text=pSub, inner sep=0] at (0.52,0.1) {sampled $\times 16$};
+% ---- (b) five wheels
+\node[phead] at (4.45,4.95) {\textbf{(b)} Groups on five wheels};
+\node[font=\pf, text=pSub, anchor=north west, inner sep=0] at (4.45,4.45) {wheel 1};
+\pwheel{(6.52,3.02)}{0.88}{\FOwheela}{1}
+\pwheel{(4.98,0.92)}{0.42}{\FOwheelb}{0}
+\pwheel{(6.01,0.92)}{0.42}{\FOwheelc}{0}
+\pwheel{(7.04,0.92)}{0.42}{\FOwheeld}{0}
+\pwheel{(8.07,0.92)}{0.42}{\FOwheele}{0}
+\foreach \x/\k in {4.98/2,6.01/3,7.04/4,8.07/5}{\node[font=\pf, text=pSub, inner sep=0] at (\x,0.24) {\k};}
+% ---- (c) expected gain
+\node[phead] at (8.87,4.95) {\textbf{(c)} Expected gain per word};
+\draw[pSub!70, line width=0.5pt] (11.08,1.36) -- (11.08,4.0);
+\fill[pBlue] (8.9,4.25) rectangle ++(0.22,0.13);\node[font=\pf, anchor=west, inner sep=0] at (9.17,4.315) {$\Delta r_i$};
+\fill[pOrange] (9.85,4.25) rectangle ++(0.22,0.13);\node[font=\pf, anchor=west, inner sep=0] at (10.12,4.315) {$\Delta p_i$};
+\node[font=\pf, anchor=east, inner sep=0] at (12.84,4.315) {$\Delta p_i{+}\Delta r_i$};
+\pstep{3.72}{\FOstepa}{\FOdra}{\FOdpa}{\FOgaina}
+\pstep{3.06}{$+$\,\FOstepb}{\FOdrb}{\FOdpb}{\FOgainb}
+\pstep{2.40}{$+$\,\FOstepc}{\FOdrc}{\FOdpc}{\FOgainc}
+\pstep{1.74}{$+$\,\FOstepd}{\FOdrd}{\FOdpd}{\FOgaind}
+\draw[pSub, line width=0.5pt, dash pattern=on 2pt off 1.5pt] (8.87,1.2) -- (12.84,1.2);
+\node[anchor=west, inner sep=0, font=\pf] at (8.9,0.86) {$+$\,\FOstepe};
+\node[anchor=east, inner sep=0, font=\pf] at (12.84,0.86) {\FOgaine};
+\node[font=\pf\bfseries, text=pInk, anchor=west, inner sep=0] at (8.9,0.44) {stop};
+% ---- (d) output
+\node[phead] at (13.12,4.95) {\textbf{(d)} Prediction};
+\node[font=\pf, anchor=north west, inner sep=0] at (13.12,4.48) {\textbf{MBR}: one answer};
+\node[anchor=north west, inner sep=0, text width=2.95cm, align=left] at (13.12,4.12) {\FOmbr};
+\node[font=\pf, text=pSub, anchor=north west, inner sep=0] at (13.12,3.52) {$p_i+r_i=\FOumbr$};
+\node[font=\pf, anchor=north west, inner sep=0] at (13.12,3.02) {\textbf{\balance{}}: a new set};
+\node[anchor=north west, inner sep=0, text width=2.95cm, align=left] at (13.12,2.66) {\FObal};
+\node[font=\pf, text=pSub, anchor=north west, inner sep=0] at (13.12,1.62) {$p_i+r_i=\FOubal$};
+\node[font=\pf, anchor=north west, inner sep=0] at (13.12,1.16) {Human reference};
+\node[anchor=north west, inner sep=0, text width=2.95cm, align=left] at (13.12,0.82) {\FOref};
+\end{tikzpicture}}
