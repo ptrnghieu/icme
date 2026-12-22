@@ -5,9 +5,10 @@
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{l l c cccc cccc cc}
 \toprule
-& & Published & \multicolumn{4}{c}{Reproduced EW-F} & \multicolumn{4}{c}{Diversity of the 16 answers} & \multicolumn{2}{c}{Oracle EW-F} \\
+& & Published & \multicolumn{4}{c}{Reproduced} & \multicolumn{4}{c}{Diversity of the 16 answers} & \multicolumn{2}{c}{Oracle} \\
 \cmidrule(lr){3-3}\cmidrule(lr){4-7}\cmidrule(lr){8-11}\cmidrule(lr){12-13}
-Model & Training & One answer & One answer & MBR & \textsc{Clip-F} & \balance{} & Identical (\%) & New sets (\%) & Groups & Coverage (\%) & Best answer & Combination \\
+& & One & One & & & & Same & New & Distinct & Groups & Best & Best \\[-2pt]
+Model & Training & answer & answer & MBR & \textsc{Clip-F} & \balance{} & groups & sets & groups & covered & answer & set \\
 \midrule
 Qwen2.5-Omni-7B & none & -- & 59.60\sd{1.18} & 68.21 & 68.52 & 69.97 & 0.2 & 31.6 & 3.53 & 89.0 & 85.21 & 90.46 \\
 AffectGPT & SFT & 62.52 & 60.63\sd{0.74} & 65.60 & 66.03 & -- & 0.8 & 23.3$^\S$ & 3.49 & 87.0 & 82.23 & 89.54 \\
@@ -15,6 +16,6 @@ AffectGPT-RL & SFT + RL & 68.05 & 67.86\sd{0.41} & 68.29 & 68.35 & 68.69 & 36.1 
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Decoding frozen and trained models on OV-MERD+ (532 clips, 16 sampled answers, no greedy answer). One answer: mean \sd{SD} over the 16 answers. Identical: clips on which all answers cover the same groups. Groups: distinct groups per wheel in the 16 answers. Coverage: share of reference groups named by any answer. $^\S$With \textsc{Clip-F}; \balance{} was not run for AffectGPT.}
+\caption{EW-F of frozen and trained models on OV-MERD+ (532 clips, 16 sampled answers, no greedy answer). One answer: mean \sd{SD} over the 16 answers. Same groups, new sets: clips (\%) whose answers all cover the same groups, and clips whose prediction matches no answer. Distinct groups: per wheel in the 16 answers. Groups covered: reference groups (\%) named by any answer. $^\S$With \textsc{Clip-F}. --: not evaluated.}
 \label{tab:trained}
 \end{table*}

@@ -5,6 +5,7 @@
 \toprule
 $K$ & $M$ & MER25 & MER26 & OV & EmoS \\
 \midrule
+\multicolumn{6}{l}{\emph{Qwen2.5-Omni-7B}} \\
 12 & 6 & 66.91 & 73.50 & 69.97 & 60.08 \\
 \midrule
 4 & 6 & $-$3.67 & $-$0.95 & $-$1.51 & $-$0.70 \\
@@ -15,8 +16,20 @@ $K$ & $M$ & MER25 & MER26 & OV & EmoS \\
 12 & 3 & $-$1.72 & $-$0.51 & $-$1.18 & $-$0.22 \\
 12 & 4 & $-$0.55 & $-$0.08 & $-$0.12 & $-$0.06 \\
 12 & 8 & +0.09 & $-$0.02 & +0.05 & +0.01 \\
+\midrule
+\multicolumn{6}{l}{\emph{MiniCPM-o-2.6}} \\
+12 & 6 & 65.52 & 71.13 & 63.07 & 48.85 \\
+\midrule
+4 & 6 & $-$5.69 & $-$4.08 & $-$2.96 & $-$2.24 \\
+8 & 6 & $-$1.04 & $-$0.27 & $-$0.08 & $-$0.27 \\
+16 & 6 & +0.41 & +0.01 & +0.20 & +0.07 \\
+\midrule
+12 & 2 & $-$6.41 & $-$2.85 & $-$4.09 & $-$2.11 \\
+12 & 3 & $-$2.45 & $-$1.37 & $-$1.16 & $-$0.37 \\
+12 & 4 & $-$0.94 & $-$0.46 & $-$0.40 & $-$0.11 \\
+12 & 8 & +0.06 & +0.05 & +0.14 & +0.01 \\
 \bottomrule
 \end{tabular}
-\caption{Sensitivity of \balance{} to the number of candidate words $K$ and the maximum set size $M$ (main backbone, first sampling run). Top row: EW-F; other rows: change from the top row.}
+\caption{Sensitivity of \balance{} to the number of candidate words $K$ and the maximum set size $M$ (first sampling run). First row of each block: EW-F; other rows: change from it.}
 \label{tab:sens}
 \end{table}

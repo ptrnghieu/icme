@@ -1,4 +1,4 @@
-\begin{table}[!htb]
+\begin{table*}[!htb]
 \centering\small
 \setlength{\tabcolsep}{4pt}
 \begin{adjustbox}{max width=\linewidth}
@@ -9,14 +9,14 @@ Decoder & MER2025-FG & MER2026-FG & OV-MERD+ & EmoS-MELD \\
 Greedy decoding & 52.00 & 60.93 & 62.16 & 54.34 \\
 \midrule
 Top-$k$ voting & 57.51 & 66.80 & 63.57 & 56.73 \\
-Majority voting \citep{wang2023selfconsistency} & 46.97 & 58.52 & 57.65 & 52.30 \\
+Majority voting & 46.97 & 58.52 & 57.65 & 52.30 \\
 Group Top-$k$ & 51.00 & 61.54 & 58.79 & 54.87 \\
 Group majority & 58.70 & 66.34 & 62.62 & 53.92 \\
 \midrule
-USC \citep{chen2023usc} & 53.68 & 58.85 & 58.33 & 52.39 \\
-USC$^\dagger$ \citep{chen2023usc} & 53.36 & 61.86 & 58.94 & 52.75 \\
+USC & 53.68 & 58.85 & 58.33 & 52.39 \\
+USC$^\dagger$ & 53.36 & 61.86 & 58.94 & 52.75 \\
 \midrule
-MBR \citep{freitag2022mbr} & 63.36 & 70.54 & 66.57 & 58.52 \\
+MBR & 63.36 & 70.54 & 66.57 & 58.52 \\
 \textsc{Clip-F} & \underline{65.25} & \underline{72.37} & \underline{67.65} & \textbf{59.50} \\
 \balance{} (ours) & \textbf{68.37} & \textbf{73.48} & \textbf{69.09} & \underline{59.49} \\
 \bottomrule
@@ -24,7 +24,7 @@ MBR \citep{freitag2022mbr} & 63.36 & 70.54 & 66.57 & 58.52 \\
 \end{adjustbox}
 \caption{EW-F of label-free decoders with the smaller backbone (one run), as in Table~\ref{tab:main}.}
 \label{tab:main3b}
-\end{table}
+\end{table*}
 
 \begin{table}[!htb]
 \centering\small
@@ -32,7 +32,7 @@ MBR \citep{freitag2022mbr} & 63.36 & 70.54 & 66.57 & 58.52 \\
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{l ccc}
 \toprule
-Dataset & \begin{tabular}[c]{@{}c@{}}Agent-MER\\\citep{lai2025agentmer}\end{tabular} & \begin{tabular}[c]{@{}c@{}}MultiMER\\\citep{bao2026multimer}\end{tabular} & \begin{tabular}[c]{@{}c@{}}\balance{}\\(ours)\end{tabular} \\
+Benchmark & Agent-MER ($k$) & MultiMER ($\tau$) & \balance{} ($\lambda$) \\
 \midrule
 MER2025-FG & 68.02 (2) & \underline{68.56} (0.15) & \textbf{69.28} (2.0) \\
 MER2026-FG & 73.01 (3) & \textbf{74.80} (0.3) & \underline{74.02} (1.5) \\

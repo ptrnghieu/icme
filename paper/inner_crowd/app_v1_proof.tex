@@ -67,25 +67,4 @@ $J^\star-J$ & 0.33 & 0.15 & 0.20 & 0.74 \\
 \end{table}
 
 \paragraph{Remarks.}
-(i) For finite $n$, the averages change in steps, so predictions that satisfy the condition of Proposition~\ref{prop:main} exactly need not exist. (ii) $J$ evaluates $F$ at expected averages. Because $F$ is concave (Lemma~\ref{lem:plane}), $J$ is an upper bound on the expected EW-F when the reference of each clip is drawn at random from its sampled answers, and the two approach each other as $n$ grows. (iii) All results concern $J$; \S\ref{sec:density} measures how the rate changes when human references are used.
-
-\subsection{Rate Implied by Per-Clip Objectives}
-\label{app:cliprate}
-Applying Lemma~\ref{lem:plane} to a single clip, at its own expected precision and recall, gives the rate $\lambda_i=(p_i/r_i)^2$. This is an approximation for \textsc{Clip-F}, which maximizes the expected F-score rather than the F-score of the expectations. Table~\ref{tab:cliprate} reports $\lambda_i$ at the predictions of \textsc{Clip-F}, computed against the sampled answers and grouped by the disagreement of the answers.
-
-\begin{table}[!htb]
-\centering\small
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{l c ccccc}
-\toprule
-Set & All & Q1 & Q2 & Q3 & Q4 & Q5 \\
-\midrule
-MER2025-FG & 0.88 & 1.09 & 1.05 & 0.89 & 0.68 & 0.44 \\
-MER2026-FG & 1.01 & 1.09 & 1.12 & 1.07 & 0.86 & 0.60 \\
-OV-MERD+ & 0.92 & 1.05 & 1.00 & 0.98 & 0.77 & 0.55 \\
-EmoS-MELD & 0.89 & 1.00 & 1.00 & 0.95 & 0.73 & 0.46 \\
-\bottomrule
-\end{tabular}
-\caption{Median rate $\lambda_i=(p_i/r_i)^2$ at the predictions of \textsc{Clip-F}, over all clips and by quintile of disagreement, from most consistent (Q1) to least consistent (Q5). Main backbone, first sampling run.}
-\label{tab:cliprate}
-\end{table}
+(i) The condition of Proposition~\ref{prop:main} is sufficient. For finite $n$, the averages change in steps, and $J^\star$ is located by the iteration described above. (ii) $J$ evaluates $F$ at expected averages. Because $F$ is concave (Lemma~\ref{lem:plane}), $J$ is an upper bound on the expected EW-F when the reference of each clip is drawn at random from its sampled answers, and the two approach each other as $n$ grows. (iii) The propositions are stated for $J$; \S\ref{sec:density} reports the rates measured against human references.

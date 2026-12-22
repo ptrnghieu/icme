@@ -1,5 +1,6 @@
 """Tables that use data/analyses_v49.json (aggregate): tab_main (label-free block extended, averages), tab_ablation, tab_trained, and the appendix
-tables app_extraction, app_regret, app_density, plus added rows of app_3b, app_ci, app_words, app_agreement. Seeds: data/seeds.json (v43, v34).
+tables app_extraction, app_regret, app_density, app_threshold (data/theta_self_v52.json), plus added rows of app_3b, app_ci, app_words (USC: data/usc_words.json),
+app_agreement. Seeds: data/seeds.json (v43, v34).
 Usage: python make_tables_v4.py"""
 import json, re
 import numpy as np
@@ -17,7 +18,13 @@ def out(name, t):
 
 # ---------------------------------------------------------------- Table: decoders
 def main_table():
-    cite = {"MBR": "MBR \\citep{freitag2022mbr}", "USC": "USC \\citep{chen2023usc}", "USCT": "USC$^\\dagger$ \\citep{chen2023usc}", "VOTE": "Majority voting \\citep{wang2023selfconsistency}"}
+    cite = {"MBR": "MBR", "USC": "USC", "USCT": "USC$^\\dagger$", "VOTE": "Majority voting"}; wd = {}
+    for line in open("app_words.tex").read().splitlines():  # average over the four benchmarks of the words per prediction in app_words.tex
+        c = [x.strip() for x in line.replace("\\\\", "").split("&")]
+        if len(c) == 9 and re.match(r"[\d-]", c[1]):
+            wd[c[0]] = [None if "--" in c[i:i + 4] else float(np.mean([float(x) for x in c[i:i + 4]])) for i in (1, 5)]
+    WK = {"GREEDY": "Greedy decoding", "TOPK": "Top-$k$ voting", "VOTE": "Majority voting", "GTOPK": "Group Top-$k$", "GMAJ": "Group majority", "USC": "USC", "USCT": "USC$^\\dagger$", "FUSE": "LLM fusion", "MBR": "MBR", "CLIP-F": "\\textsc{Clip-F}",
+          "BALANCE": "\\balance{}", "KOFN*": "Agent-MER$^\\star$", "THR*": "MultiMER$^\\star$", "BALANCE-lambda*": "\\balance{}$^\\star$"}
     MCV = {"GREEDY": (50.72, 57.64, 53.61, 40.80), "MBR": (60.75, 67.46, 60.35, 47.63), "USC": (50.34, 54.57, 50.14, 39.18), "USCT": (51.15, 56.51, 49.87, 42.53), "TOPK": (52.97, 59.95, 55.08, 43.31), "VOTE": (37.55, 46.65, 41.68, 30.63),
            "CLIP-F": (62.68, 69.81, 62.13, 48.54), "BALANCE": (65.52, 71.13, 63.07, 48.85), "KOFN*": (64.60, 67.26, 62.08, 45.45), "THR*": (64.89, 70.80, 61.80, 45.58), "BALANCE-lambda*": (67.17, 71.41, 64.35, 49.27)}
     for k, m in (("GTOPK", "GROUP-TOPK"), ("GMAJ", "GROUP-MAJ")):
@@ -30,7 +37,7 @@ def main_table():
     rows7["FUSE"] = ([*fus, float(np.mean(fus))], None); rowsM = {k: [*v, float(np.mean(v))] for k, v in MCV.items()}
     blocks = [("", [("GREEDY", "Greedy decoding")]), ("Frequency", [("TOPK", "Top-$k$ voting"), ("VOTE", cite["VOTE"]), ("GTOPK", "Group Top-$k$"), ("GMAJ", "Group majority")]),
               ("LLM", [("USC", cite["USC"]), ("USCT", cite["USCT"]), ("FUSE", "LLM fusion$^\\ddagger$")]), ("Utility", [("MBR", cite["MBR"]), ("CLIP-F", "\\textsc{Clip-F}"), ("BALANCE", "\\balance{} (ours)")])]
-    star = [("KOFN*", "Agent-MER ($k$) \\citep{lai2025agentmer}"), ("THR*", "MultiMER ($\\tau$) \\citep{bao2026multimer}"), ("BALANCE-lambda*", "\\balance{} ($\\lambda$, ours)")]
+    star = [("KOFN*", "Agent-MER ($k$)"), ("THR*", "MultiMER ($\\tau$)"), ("BALANCE-lambda*", "\\balance{} ($\\lambda$, ours)")]
 
     def fmt(keys):
         L = {}
@@ -41,13 +48,15 @@ def main_table():
                     L.setdefault(k, []).append("--"); continue
                 t = f"{v[k]:.2f}"; t = "\\textbf{%s}" % t if round(v[k], 2) == o[0] else "\\underline{%s}" % t if round(v[k], 2) == o[1] else t
                 L.setdefault(k, []).append(t + ("\\sd{%.2f}" % rows7[k][1][col] if col < 5 and rows7[k][1] else ""))
+        for k in keys:
+            a, b = (("--" if x is None else f"{x:.1f}") for x in wd[WK[k]]); L[k] = L[k][:5] + [a] + L[k][5:] + [b]
         return L
-    free = fmt([k for _, b in blocks for k, _ in b]); lab = fmt([k for k, _ in star]); body = ["\\multicolumn{12}{l}{\\emph{Label-free}} \\\\"]
+    free = fmt([k for _, b in blocks for k, _ in b]); lab = fmt([k for k, _ in star]); body = ["\\multicolumn{14}{l}{\\emph{Label-free}} \\\\"]
     for i, (n, b) in enumerate(blocks):
         for j, (k, nm) in enumerate(b):
             body.append(f"{n if j == 0 else ''} & {nm} & " + " & ".join(free[k]) + " \\\\")
-        body.append("\\midrule" if i == len(blocks) - 1 else "\\cmidrule(l){2-12}")
-    body.append("\\multicolumn{12}{l}{\\emph{Label-informed: one hyperparameter selected on the evaluated set$^\\star$}} \\\\")
+        body.append("\\midrule" if i == len(blocks) - 1 else "\\cmidrule(l){2-14}")
+    body.append("\\multicolumn{14}{l}{\\emph{Label-informed: one hyperparameter selected on the evaluated benchmark$^\\star$}} \\\\")
     for j, (k, nm) in enumerate(star):
         body.append(f"{'Frequency' if j == 0 else 'Utility' if j == 2 else ''} & {nm} & " + " & ".join(lab[k]) + " \\\\")
     out("tab_main.tex", r"""
@@ -55,17 +64,17 @@ def main_table():
 \centering\small
 \setlength{\tabcolsep}{3pt}
 \begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{l l ccccc ccccc}
+\begin{tabular}{l l cccccc cccccc}
 \toprule
-& & \multicolumn{5}{c}{Qwen2.5-Omni-7B (mean \sd{SD} over three sampling runs)} & \multicolumn{5}{c}{MiniCPM-o-2.6 (one run)} \\
-\cmidrule(lr){3-7}\cmidrule(lr){8-12}
-Family & Decoder & MER25 & MER26 & OV & EmoS & Avg. & MER25 & MER26 & OV & EmoS & Avg. \\
+& & \multicolumn{6}{c}{Qwen2.5-Omni-7B (mean \sd{SD} over three sampling runs)} & \multicolumn{6}{c}{MiniCPM-o-2.6 (one run)} \\
+\cmidrule(lr){3-8}\cmidrule(lr){9-14}
+Family & Decoder & MER25 & MER26 & OV & EmoS & Avg. & Words & MER25 & MER26 & OV & EmoS & Avg. & Words \\
 \midrule
 """ + "\n".join(body) + r"""
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{EW-F of decoders applied to the same 16 sampled answers. MER25: MER2025-FG; MER26: MER2026-FG; OV: OV-MERD+; EmoS: EmoS-MELD; Avg.: unweighted mean of the four sets. $^\dagger$USC with a text-only LLM as the selector. $^\ddagger$First sampling run only, not run with MiniCPM-o-2.6. $^\star$Upper bounds rather than deployable settings. Appendix~\ref{app:ci} gives paired confidence intervals. Best in \textbf{bold} and second best \underline{underlined} within each block.}
+\caption{EW-F of decoders applied to the same 16 sampled answers. MER25: MER2025-FG; MER26: MER2026-FG; OV: OV-MERD+; EmoS: EmoS-MELD; Avg.: mean of the four benchmarks; Words: average number of words per prediction (references: 4.1; first sampling run). $^\dagger$Text-only LLM as the selector. $^\ddagger$First sampling run. $^\star$Upper bounds: hyperparameter selected on the evaluated benchmark. --: not evaluated. Best in \textbf{bold} and second best \underline{underlined} within each block.}
 \label{tab:main}
 \end{table*}
 """)
@@ -79,7 +88,7 @@ def ablation():
         bal = [g(b, s)["A"]["balance"] for s in S]; body.append("\\multicolumn{5}{l}{\\emph{%s}} \\\\" % nm); row = lambda n, v: body.append(n + " & " + " & ".join(f"{x:.2f}" for x in v) + " \\\\")  # noqa: E731
         body.append("\\balance{} & " + " & ".join("\\textbf{%.2f}" % x for x in bal) + " \\\\"); body.append("\\cmidrule(l){1-5}")
         dr = lambda n, v: body.append("\\quad " + n + " & " + " & ".join(sg(x - y) for x, y in zip(v, bal)) + " \\\\")  # noqa: E731
-        dr("per-clip EW-F as objective (\\textsc{Clip-F})", grid[b][2]); dr("one sampled answer as output", grid[b][1]); dr("both (MBR)", grid[b][0])
+        ex = lambda k: [A8[f"{b}/{s}/seed1"][k] for s in S]; dr("per-clip EW-F as objective (\\textsc{Clip-F})", ex("ewf_clipf")); dr("one sampled answer as output", grid[b][1]); dr("both (MBR)", ex("ewf_mbr"))  # noqa: E731
         body.append("\\cmidrule(l){1-5}")
         for k, n in (("word", "words instead of groups"), ("independent", "groups treated as independent"), ("greedy_search", "greedy instead of exhaustive search")):
             dr(n, [g(b, s)["A"]["rows"][k]["ewf"] for s in S])
@@ -115,15 +124,16 @@ def trained():
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{l l c cccc cccc cc}
 \toprule
-& & Published & \multicolumn{4}{c}{Reproduced EW-F} & \multicolumn{4}{c}{Diversity of the 16 answers} & \multicolumn{2}{c}{Oracle EW-F} \\
+& & Published & \multicolumn{4}{c}{Reproduced} & \multicolumn{4}{c}{Diversity of the 16 answers} & \multicolumn{2}{c}{Oracle} \\
 \cmidrule(lr){3-3}\cmidrule(lr){4-7}\cmidrule(lr){8-11}\cmidrule(lr){12-13}
-Model & Training & One answer & One answer & MBR & \textsc{Clip-F} & \balance{} & Identical (\%) & New sets (\%) & Groups & Coverage (\%) & Best answer & Combination \\
+& & One & One & & & & Same & New & Distinct & Groups & Best & Best \\[-2pt]
+Model & Training & answer & answer & MBR & \textsc{Clip-F} & \balance{} & groups & sets & groups & covered & answer & set \\
 \midrule
 """ + "\n".join(body) + r"""
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Decoding frozen and trained models on OV-MERD+ (532 clips, 16 sampled answers, no greedy answer). One answer: mean \sd{SD} over the 16 answers. Identical: clips on which all answers cover the same groups. Groups: distinct groups per wheel in the 16 answers. Coverage: share of reference groups named by any answer. $^\S$With \textsc{Clip-F}; \balance{} was not run for AffectGPT.}
+\caption{EW-F of frozen and trained models on OV-MERD+ (532 clips, 16 sampled answers, no greedy answer). One answer: mean \sd{SD} over the 16 answers. Same groups, new sets: clips (\%) whose answers all cover the same groups, and clips whose prediction matches no answer. Distinct groups: per wheel in the 16 answers. Groups covered: reference groups (\%) named by any answer. $^\S$With \textsc{Clip-F}. --: not evaluated.}
 \label{tab:trained}
 \end{table*}
 """)
@@ -153,7 +163,7 @@ Extraction & \balance{} & MBR & best $\lambda$ & answer & answers (\%) & (\%) & 
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Extraction settings with the same descriptions (main backbone, first sampling run). The main setting and the greedy extraction use the official prompt with its limit of four labels. ``Best $\lambda$'': EW-F with the rate selected on the set, which is given in parentheses. Identical answers: clips on which all 16 answers cover the same groups.}
+\caption{Extraction settings with the same descriptions (main backbone, first sampling run). The main setting and the greedy extraction use the official prompt with its limit of four labels. Best $\lambda$: EW-F with the rate selected on the benchmark (in parentheses). Identical answers: clips whose 16 answers all cover the same groups.}
 \label{tab:extraction}
 \end{table*}
 """)
@@ -166,13 +176,14 @@ def regret():
         for N in (2, 4, 8, 16):
             body.append(f"Selection regret, $N={N}$ & " + " & ".join(f"{g(b, s)['R'][str(N)]['sel']:.2f}" for s in S) + " \\\\")
         body.append("Search regret, $N=16$ & " + " & ".join(f"{g(b, s)['R']['16']['opt']:.3f}" for s in S) + " \\\\"); body.append("\\midrule")
+        for k, n in (("sel", "EW-F of the best answer (oracle)"), ("con", "EW-F of the best combination (oracle)")):
+            body.append(f"{n} & " + " & ".join(f"{g(b, s)['O'][k]:.2f}" for s in S) + " \\\\")
         for k, n in (("headroom_clips", "Best combination above best answer (\\%)"), ("fail", "\\quad and \\balance{} not above MBR (\\%)"), ("changed", "\\balance{} differs from MBR (\\%)"), ("better", "\\quad closer to the reference (\\%)"), ("worse", "\\quad further from the reference (\\%)")):
             body.append(f"{n} & " + " & ".join(f"{100 * g(b, s)['O'][k]:.1f}" for s in S) + " \\\\")
         body.append("Spearman $\\rho$, expected and actual gain & " + " & ".join(f"{g(b, s)['O']['spearman_gain']:.2f}" for s in S) + " \\\\")
         if b == "7B":
             body.append("\\midrule")
     out("app_regret.tex", r"""
-\begin{table}[!htb]
 \centering\small
 \setlength{\tabcolsep}{3pt}
 \begin{adjustbox}{max width=\linewidth}
@@ -186,7 +197,6 @@ def regret():
 \end{adjustbox}
 \caption{Regret on the objective of \balance{} (in points of $100\cdot\frac12(p_i+r_i)$, averaged over wheels and clips) and outcomes per clip (first sampling run). The rows ``closer'' and ``further'' are shares of the clips on which the groups predicted by \balance{} and MBR differ, measured by $P+R$ against the human reference; the remaining clips are ties. The last row is computed on the same clips.}
 \label{tab:regret}
-\end{table}
 """)
 
 
@@ -223,7 +233,7 @@ def density():
         body.append("\\cmidrule(l){1-5}")
         for k, n in (("answer", "groups per answer"), ("union", "groups in all answers"), ("entropy", "entropy of the votes")):
             body.append(f"$\\rho$ with references, {n} & " + " & ".join(sg(H[b][s]["spearman"][k]) for s in S) + " \\\\")
-        body.append("Groups predicted from the other sets & " + " & ".join(f"{x:.2f}" for x in pred[b][0]) + " \\\\"); body.append("\\quad $R^2$ over clips & " + " & ".join(sg(x) for x in pred[b][1]) + " \\\\")
+        body.append("Groups predicted by regression & " + " & ".join(f"{x:.2f}" for x in pred[b][0]) + " \\\\"); body.append("\\quad $R^2$ over clips & " + " & ".join(sg(x) for x in pred[b][1]) + " \\\\")
     t2 = r"""
 \begin{table}[!htb]
 \centering\small
@@ -237,7 +247,7 @@ def density():
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Average number of groups per wheel, and how well the sampled answers indicate the number of groups in the reference (first sampling run). $\rho$: Spearman correlation over the clips of a set. ``Predicted from the other sets'': mean prediction of a linear regression on the three quantities above it, fitted on the other three sets.}
+\caption{Average number of groups per wheel, and how well the sampled answers indicate the number of groups in the reference (first sampling run). $\rho$: Spearman correlation over the clips of a benchmark. Predicted by regression: mean prediction of a linear regression on the three quantities above it, fitted on the other three benchmarks.}
 \label{tab:cardinality}
 \end{table}
 """
@@ -259,7 +269,8 @@ Kept per reference & Words & Groups & $\lambda$ & $\tau$ & Gain \\
 \label{tab:thin}
 \end{table}
 """
-    out("app_density.tex", t2 + t1 + t3)
+    out("app_lamsweep.tex", t1); half = lambda t: "\\begin{minipage}[t]{0.485\\textwidth}\n" + t.strip().replace("\\begin{table}[!htb]\n", "").replace("\\end{table}", "").strip() + "\n\\end{minipage}"  # noqa: E731
+    out("app_density.tex", "\\begin{table*}[!htb]\n" + half(t2) + "\\hfill\n" + half(t3) + "\n\\end{table*}")
 
 
 def agreement():
@@ -282,6 +293,10 @@ def extra_rows():
     if "Group Top" not in t:
         a = t.index("\\textsc{Clip-F}"); w = lambda k: " & ".join(f"{g(b, s)['T']['words'][k]:.2f}" for b in ("7B", "MC") for s in S)  # noqa: E731
         fu = " & ".join(f"{g('7B', s)['F']['words']:.2f}" for s in S) + " & -- & -- & -- & --"; t = t[:a] + f"Group Top-$k$ & {w('GROUP-TOPK')} \\\\\nGroup majority & {w('GROUP-MAJ')} \\\\\nLLM fusion & {fu} \\\\\n" + t[a:]; open("app_words.tex", "w").write(t)
+    t = open("app_words.tex").read()
+    if "USC" not in t:
+        U = json.load(open("data/usc_words.json")); a = t.index("LLM fusion"); w = lambda k: " & ".join(f"{U[f'{b}/{s}/{k}'][2]:.2f}" for b in ("7B", "MC") for s in S)  # noqa: E731
+        t = t[:a] + f"USC & {w('self')} \\\\\nUSC$^\\dagger$ & {w('text')} \\\\\n" + t[a:]; open("app_words.tex", "w").write(t)
     body = []
     for b, nm in (("7B", "Qwen2.5-Omni-7B"), ("MC", "MiniCPM-o-2.6"), ("3B", "Qwen2.5-Omni-3B")):
         body.append("\\multicolumn{5}{l}{\\emph{%s}} \\\\" % nm)
@@ -310,7 +325,34 @@ Comparison & MER2025-FG & MER2026-FG & OV-MERD+ & EmoS-MELD \\
 """)
 
 
+def threshold():
+    """Label-free threshold of Kotte (2026) on the shares of answers that name a word or a group (explore/ovmer/v52_theta_self.py)."""
+    T = json.load(open("data/theta_self_v52.json")); body = []
+    for b, nm in (("7B", "Qwen2.5-Omni-7B (mean of three runs)"), ("MC", "MiniCPM-o-2.6"), ("3B", "Qwen2.5-Omni-3B")):
+        body.append("\\multicolumn{5}{l}{\\emph{%s}} \\\\" % nm)
+        for k, n in (("WORD", "Threshold on words"), ("GROUP", "Threshold on groups"), ("BALANCE", "\\balance{}")):
+            body.append(f"{n} & " + " & ".join(("\\textbf{%.2f}" if k == "BALANCE" else "%.2f") % T[s][b]["ewf"][k] for s in S) + " \\\\")
+        if b != "3B":
+            body.append("\\midrule")
+    assert all(T[s][b]["ci"][k][1] > 0 for s in S for b in ("7B", "MC", "3B") for k in ("WORD", "GROUP"))
+    out("app_threshold.tex", r"""
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l cccc}
+\toprule
+& MER25 & MER26 & OV & EmoS \\
+\midrule
+""" + "\n".join(body) + r"""
+\bottomrule
+\end{tabular}
+\caption{EW-F of the label-free threshold of \citet{kotte2026frequencies}, applied to the share of answers that name a word or a group.}
+\label{tab:threshold}
+\end{table}
+""")
+
+
 if __name__ == "__main__":
-    r7, rm = main_table(); ablation(); trained(); extraction(); regret(); density(); agreement(); extra_rows()
+    extra_rows(); r7, rm = main_table(); ablation(); trained(); extraction(); regret(); density(); agreement(); threshold()
     for k, v in r7.items():
         print(k, [round(x, 2) for x in v[0]], [round(x, 2) for x in v[1]] if v[1] else "", [round(x, 2) for x in rm.get(k, [])])

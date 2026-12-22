@@ -1,8 +1,10 @@
 %=====================================================================
 \appendix
 \raggedbottom
+\renewcommand{\topfraction}{0.95}\renewcommand{\dbltopfraction}{0.95}\renewcommand{\textfraction}{0.05}\renewcommand{\floatpagefraction}{0.8}\renewcommand{\dblfloatpagefraction}{0.8}
+\setcounter{topnumber}{4}\setcounter{dbltopnumber}{4}\setcounter{totalnumber}{6}
 %=====================================================================
-\section{Decoding Algorithms}
+\section{Method Details}
 \label{app:algorithm}
 
 \subsection{Emotion-Wheel F-Score}
@@ -21,12 +23,28 @@ The F-score is thus computed from averaged precision and recall, one of two comm
 \begin{figure}[!htb]
 \centering
 \includegraphics{fig_wheel.pdf}
-\caption{\textbf{Emotion-wheel F-score (EW-F).} \ding{172} Words are mapped to level-1 groups on each of five wheels (wheel~1 shown), so synonyms such as \textit{anxious} and \textit{worried} share a group. \ding{173} Precision and recall compare the groups of the prediction $\hat Y$ with those of the reference $Y$. \ding{174} Both are averaged over clips, combined into an F-score per wheel, and averaged over wheels.}
+\caption{Computation of EW-F. \ding{172} Words are mapped to level-1 groups on each of five wheels (wheel~1 shown), so synonyms such as \textit{anxious} and \textit{worried} share a group. \ding{173} Precision and recall compare the groups of the prediction $\hat Y$ with those of the reference $Y$. \ding{174} Both are averaged over clips, combined into an F-score per wheel, and averaged over wheels.}
 \label{fig:wheel}
 \end{figure}
 
-\subsection{MBR and \textsc{Clip-F}}
-\label{app:mbr}
+\input{app_v1_proof}
+
+\subsection{Decoding Algorithms}
+\label{app:balancealg}
+
+\paragraph{\balance{}.}
+The signature of a candidate word $y$ consists of the groups that it covers on the five wheels, $\sigma(y)=(G_1(\{y\}),\ldots,G_5(\{y\}))$. Words with the same signature are interchangeable for EW-F, so only the most frequent one is kept. The objective of Eq.~\ref{eq:balance} is then evaluated on every subset of at most $M$ remaining words (Algorithm~\ref{alg:balance}). On each wheel, $p_{i,w}$ and $r_{i,w}$ sum over the answers that cover a group on that wheel and are divided by $N$. With $K=12$ there are at most $\sum_{m=1}^{6}\binom{12}{m}=2{,}509$ subsets per clip.
+
+\begin{algorithm}[h]
+\caption{\balance{}}
+\label{alg:balance}
+\KwIn{answers $L_{i1},\ldots,L_{iN}$; $K$; $M$}
+$C \leftarrow$ the $K$ mapped words contained in the most answers\;
+$B \leftarrow$ the most frequent word of each signature in $C$\;
+\Return $\arg\max_{Y\subseteq B,\,1\le|Y|\le M}\ \sum_{w=1}^{5}\big(p_{i,w}(Y)+r_{i,w}(Y)\big)$
+\end{algorithm}
+
+\paragraph{MBR and \textsc{Clip-F}.}
 Both decoders maximize the expected F-score of a clip, written $\bar F_i$ in Eq.~\ref{eq:clipf}. Sampled answers are treated in the same way as references in the metric. For an answer $L$, let $W_L$ be the wheels on which it covers at least one group, and let $\mathcal J_i$ index the answers of clip $i$ with $W_{L_{ij}}\neq\emptyset$. Then
 \begin{equation}
 \begin{split}
@@ -35,7 +53,7 @@ Both decoders maximize the expected F-score of a clip, written $\bar F_i$ in Eq.
 \end{split}
 \label{eq:rhat}
 \end{equation}
-MBR evaluates $\bar F_i$ on the sampled answers and the greedy answer and returns the best one. \textsc{Clip-F} builds a set word by word (Algorithm~\ref{alg:construct}). It starts from the empty set and adds the candidate that increases $\bar F_i$ the most, until no candidate increases it or the set contains $M$ words. An exhaustive search over the same candidates changes EW-F by at most 0.07 points.
+MBR evaluates $\bar F_i$ on the sampled answers and the greedy answer and returns the best one. \textsc{Clip-F} builds a set word by word (Algorithm~\ref{alg:construct}). It starts from the empty set and adds the candidate that increases $\bar F_i$ the most, until no candidate increases it or the set contains $M$ words. An exhaustive search over the same candidates changes EW-F by at most 0.08 points with the main backbone and 0.60 with MiniCPM-o-2.6.
 
 \begin{algorithm}[h]
 \caption{\textsc{Clip-F}}
@@ -51,36 +69,18 @@ $Y \leftarrow \emptyset$\;
 \Return $Y$
 \end{algorithm}
 
-Every sampled answer, restricted to mapped words, is itself a subset of the sampled words. For any objective, the maximum over subsets is therefore at least as high as the maximum over the answers. This holds for the exact maximum. With a limited number of candidates and a greedy search, \textsc{Clip-F} returns a set with a lower $\bar F_i$ than the MBR answer on 0.8--2.1\% of clips.
+\input{app_rate}
 
-\subsection{\balance{}}
-\label{app:balancealg}
-\balance{} represents each candidate word by its signature $\sigma(y)=(G_1(\{y\}),\ldots,G_5(\{y\}))$. Words with the same signature are interchangeable for EW-F, so only the most frequent one is kept. The objective of Eq.~\ref{eq:balance} is then evaluated on every subset of at most $M$ remaining words (Algorithm~\ref{alg:balance}). On each wheel, $p_{i,w}$ and $r_{i,w}$ sum over the answers that cover a group on that wheel and are divided by $N$. With $K=12$ there are at most $\sum_{m=1}^{6}\binom{12}{m}=2{,}509$ subsets per clip.
-
-\begin{algorithm}[h]
-\caption{\balance{}}
-\label{alg:balance}
-\KwIn{answers $L_{i1},\ldots,L_{iN}$; $K$; $M$}
-$C \leftarrow$ the $K$ mapped words contained in the most answers\;
-$B \leftarrow$ the most frequent word of each signature in $C$\;
-\Return $\arg\max_{Y\subseteq B,\,1\le|Y|\le M}\ \sum_{w=1}^{5}\big(p_{i,w}(Y)+r_{i,w}(Y)\big)$
-\end{algorithm}
-
-\paragraph{Sensitivity to $K$ and $M$.}
-Table~\ref{tab:sens} varies the two constants. Four candidate words, or a limit of two or three words per set, lower EW-F by 0.2--4.8 points. Eight candidates or a limit of four words cost at most 0.6 points, and larger values change the score by at most 0.2. MiniCPM-o-2.6 behaves similarly: $K=16$ and $M=8$ change EW-F by at most 0.41 points. The answers of a clip contain more than 12 distinct mapped words on 59--97\% of clips, depending on the set and backbone, and the limit of six words is reached on 4--17\% of clips.
-
-\input{app_sens}
-
-\input{app_v1_proof}
+\subsection{Example Clip}
+\label{app:case}
+Figure~\ref{fig:method} illustrates the steps of \balance{} on one clip of OV-MERD+ with the answers of the smaller backbone. The figure displays the MBR answer and three of the other answers. The predicted set has four words and matches none of the 16 answers. \balance{} searches over all candidate sets; panel (c) adds its words one at a time, in the order in which they increase the objective most, to show the contribution of each. Its values are averaged over the wheels.
 
 \section{Experimental Details}
 \label{app:data}
 
-\paragraph{Datasets.}
-Table~\ref{tab:data} summarizes the four sets. MER2025-FG, MER2026-FG, and OV-MERD+ are distributed under the terms of the MER challenges, which allow academic research and forbid redistribution; only code and aggregate results are released with this paper. The annotators of MER2025-FG selected or added words starting from the merged outputs of earlier challenge systems, and a second round kept the words chosen by at least two annotators \citep{lian2025mer}. MER2026-FG is the test set of Track~2 of the MER2026 challenge and follows the same protocol \citep{lian2026mer}; 997 of its 998 clips have a non-empty reference. EmoS \citep{guo2026emos} re-annotates 5{,}000 clips of MELD with the 28 GoEmotions categories (27 emotions and \textit{neutral}) and an additional \textit{unsure}, using three annotators per clip. We use commit \texttt{4fd2d8c} of its release and keep the categories chosen by at least two annotators, excluding \textit{neutral} and \textit{unsure}. Of the 2{,}732 clips with a non-empty reference, 800 randomly drawn clips were used in preliminary experiments and are excluded, which leaves 1{,}932 clips; the prompt of one of them exceeds the context length of the main backbone. The identifiers of the EmoS-MELD clips are released with the code.
-
-\paragraph{Overlap.}
-MER2025-FG, MER2026-FG, and OV-MERD+ share no clip name; 200 clips that an earlier version of MER2025-FG shared with OV-MERD+ were removed by its distributors \citep[App.~J.3]{lian2026affectgptrl}. MELD is an English television series and does not overlap with the MER sets. Overlap at the level of episodes or frames was not checked.
+\subsection{Benchmarks}
+\label{app:datasets}
+Table~\ref{tab:data} summarizes the four benchmarks. MER2025-FG, MER2026-FG, and OV-MERD+ are distributed under the terms of the MER challenges, which allow academic research and forbid redistribution; apart from the example in Figure~\ref{fig:method}, only code and aggregate results are released with this paper. MELD is distributed under GPL-3.0, and the EmoS annotations may be used for academic, non-commercial research. The annotators of MER2025-FG selected or added words starting from the merged outputs of earlier challenge systems, and a second round kept the words chosen by at least two annotators \citep{lian2025mer}. MER2026-FG is the test set of Track~2 of the MER2026 challenge and follows the same protocol \citep{lian2026mer}; 997 of its 998 clips have a non-empty reference. EmoS \citep{guo2026emos} re-annotates 5{,}000 clips of MELD with the 28 GoEmotions categories (27 emotions and \textit{neutral}) and an additional \textit{unsure}, using three annotators per clip. We use commit \texttt{4fd2d8c} of its release and keep the categories chosen by at least two annotators, excluding \textit{neutral} and \textit{unsure}. Of the 2{,}732 clips with a non-empty reference, 800 randomly drawn clips were used in preliminary experiments and are excluded, which leaves 1{,}932 clips; the prompt of one of them exceeds the context length of the main backbone. The identifiers of the EmoS-MELD clips are released with the code.
 
 \begin{table}[!htb]
 \centering\small
@@ -107,15 +107,23 @@ Clips excluded on all wheels & 2 & 2 & 1 & 12 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Statistics of the four sets. Empty answers are not counted in the words per sampled answer. A clip is excluded on a wheel when its reference covers no group of that wheel. MiniCPM-o-2.6 is scored on all 1{,}932 clips of EmoS-MELD.}
+\caption{Statistics of the four benchmarks. Empty answers are not counted in the words per sampled answer. A clip is excluded on a wheel when its reference covers no group of that wheel. MiniCPM-o-2.6 is scored on all 1{,}932 clips of EmoS-MELD.}
 \label{tab:data}
 \end{table}
 
+MER2025-FG, MER2026-FG, and OV-MERD+ share no clip name; 200 clips that an earlier version of MER2025-FG shared with OV-MERD+ were removed by its distributors \citep[App.~J.3]{lian2026affectgptrl}. MELD is an English television series and does not overlap with the MER benchmarks.
+
+\subsection{Models and Extraction}
+\label{app:models}
+
 \paragraph{Models.}
-The Qwen2.5-Omni models (thinker only) run in fp16 with vLLM 0.34 \citep{kwon2023vllm}, the 7B model on two T4 GPUs with tensor parallelism. They receive frames sampled at the default rate and size of \texttt{qwen-omni-utils} (median of 4 frames on the MER sets and 6 on EmoS-MELD, at most 44; 560$\times$1008 pixels for 16:9 video), the audio track at 16\,kHz, and the English subtitle, which is the released translation for the MER sets and the original utterance for MELD. MiniCPM-o-2.6 (revision \texttt{cf0b69a}, vLLM 0.34, two T4 GPUs) receives the same frames, uniformly subsampled to at most 16 as required by its implementation, the same audio and subtitle, and the same prompt in its own chat template. One MER2026-FG clip with a prompt longer than 16{,}384 tokens is processed with a context of 24{,}576 tokens. Sampling uses temperature 1.0 and min-$p$ 0.05 with a fixed seed per request, and the greedy answer is generated separately. The sampling settings were selected on MER2025-FG with Qwen2.5-Omni-3B and then applied unchanged.
+The Qwen2.5-Omni models (thinker only) run in fp16 with vLLM 0.34 \citep{kwon2023vllm}, the 7B model on two T4 GPUs with tensor parallelism. They receive frames sampled at the default rate and size of \texttt{qwen-omni-utils} (median of 4 frames on the MER benchmarks and 6 on EmoS-MELD, at most 44; 560$\times$1008 pixels for 16:9 video), the audio track at 16\,kHz, and the English subtitle, which is the released translation for the MER benchmarks and the original utterance for MELD. MiniCPM-o-2.6 (revision \texttt{cf0b69a}, vLLM 0.34, two T4 GPUs) receives the same frames, uniformly subsampled to at most 16 as required by its implementation, the same audio and subtitle, and the same prompt in its own chat template. One MER2026-FG clip with a prompt longer than 16{,}384 tokens is processed with a context of 24{,}576 tokens. Sampling uses temperature 1.0 and min-$p$ 0.05 with a fixed seed per request, and the greedy answer is generated separately. The sampling settings were selected on MER2025-FG with Qwen2.5-Omni-3B and then applied unchanged. For the A+T and V+T rows of Table~\ref{tab:published}, the video frames or the audio track are omitted, and A+T uses the official prompt for audio input. Qwen2.5-Omni-7B, MiniCPM-o-2.6, and Qwen2.5-7B-Instruct are released under Apache~2.0, and Qwen2.5-Omni-3B under the Qwen Research License.
 
 \paragraph{Extraction and scoring.}
 Qwen2.5-7B-Instruct converts each description into words with the official extraction prompt and sampling settings (temperature 0.7, top-$p$ 0.8, repetition penalty 1.05) and a fixed seed. Before extraction, any further dialogue turn that the model generates after its description is removed; this is the only deviation from the official evaluation code. The scorer is a line-by-line re-implementation of the official EW-F code with the official mapping file. The scores of published systems in Table~\ref{tab:published} are copied from the cited papers.
+
+\subsection{Decoders}
+\label{app:decoders}
 
 \paragraph{Baselines.}
 MBR scores the 16 sampled answers and the greedy answer with Eq.~\ref{eq:rhat}. Top-$k$ voting sets $k$ to the median length of the non-empty answers. Majority voting returns at most six words. For the two group-voting rules, a word is supported by an answer on a wheel if the answer names its group, and its support is the share of answers that support it, averaged over the wheels on which the word is mapped. Among words that share their groups on all wheels, only the most frequent is kept. Group majority returns the words with a support of at least one half, and Group Top-$k$ the $k$ words with the highest support, with $k$ the median number of distinct emotions per answer; both return the best-supported word if no word qualifies. LLM fusion gives the 16 descriptions to Qwen2.5-7B-Instruct, which writes one list with greedy decoding; 2--3\% of its words appear in none of the 16 answers. Agent-MER uses $k\in\{1,\ldots,16\}$ \citep{lai2025agentmer}. MultiMER follows its released code \citep{bao2026multimer}: words are normalized with its rules, each answer casts votes that decay with rank, the words whose vote is at least $\tau$ times the highest vote are kept, and the output is clipped to three to six words, with $\tau\in\{0.05,0.10,\ldots,1.00\}$. The label-informed variant of \balance{} uses $\lambda\in\{0.25,\allowbreak 0.5,\allowbreak 0.6,\allowbreak 0.7,\allowbreak 0.8,\allowbreak 0.9,\allowbreak 1.0,\allowbreak 1.1,\allowbreak 1.25,\allowbreak 1.5,\allowbreak 1.75,\allowbreak 2,\allowbreak 2.5,\allowbreak 3,\allowbreak 4\}$. USC numbers the 16 descriptions and asks the backbone, together with the clip, or Qwen2.5-7B-Instruct without the clip, to choose one with greedy decoding. The prediction is the word set extracted from the chosen description; the first description is used when no valid choice can be parsed or the prompt is too long.
@@ -123,7 +131,10 @@ MBR scores the 16 sampled answers and the greedy answer with Eq.~\ref{eq:rhat}. 
 \paragraph{Variants of \balance{}.}
 The variants in Table~\ref{tab:grid} use the same candidates and limits as \balance{}. ``Words instead of groups'' computes precision and recall between sets of words, without the emotion wheels. ``Groups treated as independent'' depends on the answers only through the support of each group: expected precision is unchanged, and expected recall is computed as if groups occurred independently with these supports. ``Greedy search'' adds the word that increases the objective most until no word increases it.
 
-\paragraph{Prompts.}
+\input{tab_cost}
+
+\subsection{Prompts}
+\label{app:prompts}
 \emph{System prompt of Qwen2.5-Omni:} ``You are Qwen, a virtual human developed by the Qwen Team, Alibaba Group, capable of perceiving auditory and visual inputs, as well as generating text and speech.''
 
 \noindent\emph{Description prompt (official OV-MER prompt):} ``Subtitle content of the video: \{subtitle\} As an expert in the field of emotions, please focus on the facial expressions, body movements, environment, subtitle content, etc., in the video to discern clues related to the emotions of the individual. Please provide a detailed description and ultimately predict the emotional state of the individual in the video.''
@@ -139,39 +150,62 @@ The variants in Table~\ref{tab:grid} use the same candidates and limits as \bala
 Latency is measured on 48 clips drawn at random from OV-MERD+, on two T4 GPUs, with one clip per request after a warm-up request (Table~\ref{tab:cost}). The prefix and multimodal caches are cleared before every timed request, so no request reuses the work of another, while the $N$ answers of one request share the multimodal prefill. Prefill is the time of a request that generates one token, and decoding is the remaining time of the request with $N$ answers. GPU time counts both GPUs for as long as a stage occupies them.
 
 \paragraph{Comparison with AffectGPT-RL.}
-Both systems start from the raw video file and receive the subtitle and question of the AffectGPT-RL prompt (``The subtitle of this video is: <Subtitle>\{subtitle\}</Subtitle>. Now, please answer my question based on all the provided information. Please recognize all possible emotional states of the character.''). Qwen2.5-Omni-7B is also given the answer form on which AffectGPT-RL is trained (``Answer in one sentence of the form: The character's emotional state is <comma-separated emotion words>.''), with at most 64 new tokens. AffectGPT-RL runs with its released checkpoint and official inference code (eight face crops, audio, and subtitle; top-$p$ 0.9, temperature 1), except that the language model runs in fp16 and is split over the two GPUs, because the T4 does not support bfloat16 and cannot hold a 7B model on one card. Its input requires face crops, which are extracted with OpenFace on four CPU cores (Intel Xeon, 2.0\,GHz). This step grows with the length of the clip and takes 5.5\,s on average and 4.0\,s in the median. The freshly extracted crops have the same number of frames as the released ones on all timed clips. If the crops and the audio track were available in advance, AffectGPT-RL would take 2.1\,s per clip.
+Both systems start from the raw video file and receive the subtitle and question of the AffectGPT-RL prompt (``The subtitle of this video is: <Subtitle>\{subtitle\}</Subtitle>. Now, please answer my question based on all the provided information. Please recognize all possible emotional states of the character.''). Qwen2.5-Omni-7B is also given the answer form on which AffectGPT-RL is trained (``Answer in one sentence of the form: The character's emotional state is <comma-separated emotion words>.''), with at most 64 new tokens. AffectGPT-RL runs with its released checkpoint and official inference code (eight face crops, audio, and subtitle; top-$p$ 0.9, temperature 1), except that the language model runs in fp16 and is split over the two GPUs, because the T4 does not support bfloat16 and cannot hold a 7B model on one card. Its input requires face crops, which are extracted with OpenFace on four CPU cores (Intel Xeon, 2.0\,GHz). This step grows with the length of the clip and takes 5.5\,s on average and 4.0\,s in the median. The freshly extracted crops have the same number of frames as the released ones on all timed clips.
 
 \paragraph{Description prompt.}
-The short-answer prompt is used only to compare latency under equal conditions. All other experiments use the description prompt, whose longer answers account for the higher latency in the lower blocks of Table~\ref{tab:cost}. The two prompts also differ in accuracy: with 16 answers and \textsc{Clip-F}, the short-answer prompt obtains 66.58 on OV-MERD+, compared with 68.52 for the description prompt.
+The short-answer prompt is used only to compare latency under equal conditions. All other experiments use the description prompt, whose longer answers account for the higher latency in the lower blocks of Table~\ref{tab:cost}. With 16 answers and \textsc{Clip-F}, EW-F on OV-MERD+ is 66.58 with the short-answer prompt and 68.52 with the description prompt.
 
-\input{tab_cost}
+\section{Additional Experimental Results}
+\label{app:results}
 
-\input{app_ci}
-\input{app_ci2}
-
-\section{Number of Sampled Answers}
+\subsection{Number of Sampled Answers}
 \label{app:ncurve}
-Tables~\ref{tab:ncurve7} and~\ref{tab:ncurve3} list the results per set that Figure~\ref{fig:efficiency}a averages, and those for the smaller backbone. \balance{} is above MBR for every $N\ge2$ on all sets and with both backbones, by 1.0--6.4 points. With one answer, all decoders that use only the sampled answers reduce to that answer, whereas MBR can also return the greedy answer and is slightly ahead. For the main backbone, the share of reference groups covered by the answers rises from 45--56\% with one answer to 86--91\% with 16.
+Tables~\ref{tab:ncurve7} and~\ref{tab:ncurve3} list the results per benchmark that Figure~\ref{fig:efficiency}a averages, and those for the smaller backbone. \balance{} is above MBR for every $N\ge2$ on all benchmarks and with both backbones, by 1.0--6.4 points. With one answer, all decoders that use only the sampled answers reduce to that answer, whereas MBR can also return the greedy answer and is slightly ahead. For the main backbone, the share of reference groups covered by the answers rises from 45--56\% with one answer to 86--91\% with 16.
 
 \input{app_ncurve}
 
-\section{Results with a Smaller Backbone}
+\subsection{Smaller Backbone}
 \label{app:3b}
-Tables~\ref{tab:main3b} and~\ref{tab:tuned3b} repeat the comparison of Table~\ref{tab:main} with Qwen2.5-Omni-3B under the same settings. \balance{} is the best label-free decoder on the three MER sets and ties with \textsc{Clip-F} on EmoS-MELD (59.49 against 59.50). It exceeds MBR by 1.0--5.0 points. With one hyperparameter selected on each set, \balance{} is highest on MER2025-FG, OV-MERD+, and EmoS-MELD, and MultiMER on MER2026-FG.
+Tables~\ref{tab:main3b} and~\ref{tab:tuned3b} repeat the comparison of Table~\ref{tab:main} with Qwen2.5-Omni-3B under the same settings. \balance{} is the best label-free decoder on the three MER benchmarks and ties with \textsc{Clip-F} on EmoS-MELD (59.49 against 59.50). It exceeds MBR by 1.0--5.0 points. With one hyperparameter selected on each benchmark, \balance{} is highest on MER2025-FG, OV-MERD+, and EmoS-MELD, and MultiMER on MER2026-FG.
 
 \input{app_3b}
 
-\section{Additional Results for the Analysis}
+\subsection{Sensitivity to $K$ and $M$}
+\label{app:sens}
+Table~\ref{tab:sens} varies the two constants. Four candidate words, or a limit of two or three words per set, lower EW-F by 0.2--4.8 points. Eight candidates or a limit of four words cost at most 0.64 points, and larger values change the score by at most 0.2. MiniCPM-o-2.6 shows the same pattern with larger changes: $K=8$ and $M=4$ cost at most 1.04 points, and $K=16$ and $M=8$ change EW-F by at most 0.41. The answers of a clip contain more than 12 distinct mapped words on 58--97\% of clips, depending on the benchmark and backbone, and the limit of six words is reached on 4--17\% of clips.
+
+\input{app_sens}
+
+\subsection{Label-Free Threshold}
+\label{app:threshold}
+\citet{kotte2026frequencies} combines sampled answers by keeping every candidate whose share of answers reaches a threshold. The threshold is one value per benchmark and is derived from the shares alone for the micro-averaged F1 of the predicted items. Table~\ref{tab:threshold} applies it to the shares of answers that name a word, as published, and to group support, as in Group majority. \balance{} scores 1.9--11.2 points higher in all 24 comparisons, and all paired 95\% confidence intervals exclude zero.
+
+\input{app_threshold}
+
+\input{app_ci}
+\input{app_ci2}
+\input{app_trained}
+
+\FloatBarrier
+\section{Additional Analysis Results}
+\label{app:analysis}
 
 \subsection{Agreement among Sampled Answers}
 \label{app:agreement}
-Table~\ref{tab:agreement} gives the values summarized in \S\ref{sec:agreement}, and Figure~\ref{fig:agreement} shows calibration and disagreement for each set and both model families. All calibration curves use ten equal-width bins of group support. The area under the risk--coverage curve (AURC) averages the risk over all numbers of retained clips. Ordering clips by entropy recovers 17--43\% of the difference between a random order and the ideal order with the main backbone.
+Table~\ref{tab:agreement} gives the values summarized in \S\ref{sec:agreement}, and Figure~\ref{fig:agreement} shows calibration and disagreement for each benchmark and both model families. All calibration curves use ten equal-width bins of group support. The area under the risk--coverage curve (AURC) averages the risk over all numbers of retained clips. Ordering clips by entropy recovers 17--43\% of the difference between a random order and the ideal order with the main backbone.
 
 \begin{figure*}[h]
 \centering
 \includegraphics[width=\textwidth]{fig_agreement.pdf}
-\caption{Agreement among the 16 sampled answers for each set. Top: share of candidate words whose group is in the reference, against the share of answers that name the group (group support); the dotted line marks perfect calibration. Bottom: mean per-clip F-score of \balance{} for clips sorted into quintiles by the disagreement of their answers, from most consistent (1) to least consistent (5).}
+\caption{Agreement among the 16 sampled answers for each benchmark. Top: share of candidate words whose group is in the reference, against the share of answers that name the group (group support); the dotted line marks perfect calibration. Bottom: mean per-clip F-score of \balance{} for clips sorted into quintiles by the disagreement of their answers, from most consistent (1) to least consistent (5).}
 \label{fig:agreement}
+\end{figure*}
+
+\begin{figure*}[h]
+\centering
+\includegraphics[width=\textwidth]{fig_novel.pdf}
+\caption{Predictions of \balance{} for clips sorted into quintiles by the diversity of their sampled answers, from least diverse (1) to most diverse (5). Top: share of clips with a new set, whose groups match those of no sampled answer. Bottom: mean gain in per-clip F-score over MBR.}
+\label{fig:novel}
 \end{figure*}
 
 \input{app_agreement}
@@ -182,33 +216,31 @@ Table~\ref{tab:extraction} separates the two sources of randomness and varies th
 
 \input{app_extraction}
 
-\subsection{Regret and Gains per Clip}
+\subsection{Regret and Outcomes per Clip}
 \label{app:regret}
-The upper rows of each block in Table~\ref{tab:regret} report the regret defined in \S\ref{sec:selection}. The best subset is found by exhaustive search over the $K$ most frequent words and the words of the best single answer, so the single answer is always one of the candidates. The best single answer is chosen among the $N$ sampled answers and the greedy answer. For $N<16$, one random subset of the answers is drawn per clip. The lower rows compare the predictions of \balance{} and MBR with the human reference.
+The upper rows of each block in Table~\ref{tab:regret} report the regret defined in \S\ref{sec:selection}. The best subset is found by exhaustive search over the $K$ most frequent words and the words of the best single answer, so the single answer is always one of the candidates and the regret is never negative. The best single answer is chosen among the $N$ sampled answers and the greedy answer. For $N<16$, one random subset of the answers is drawn per clip. The lower rows compare the predictions of \balance{} and MBR with the human reference. Where their groups differ, \balance{} is closer to the reference on 36--55\% of clips with the main backbone and MBR on 41--47\%, and the Spearman correlation between the expected and the actual gain of a clip is 0.04--0.15.
 
+\begin{table*}[!htb]
+\begin{minipage}[t]{0.485\textwidth}
 \input{app_regret}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\input{app_novel}
+\end{minipage}
+\end{table*}
 
 \subsection{New Sets}
 \label{app:novel}
-A prediction is called new when its groups on the five wheels, taken together, differ from those of each of the 16 sampled answers. Table~\ref{tab:novel} compares \balance{} with MBR on clips with and without a new set. The diversity of a clip in Figures~\ref{fig:combination} and~\ref{fig:novel} is the average Jaccard distance between the groups of two sampled answers, pooled over the five wheels. On the MER sets, the gain over MBR is largest in the most diverse quintile.
-
-\begin{figure*}[h]
-\centering
-\includegraphics[width=\textwidth]{fig_novel.pdf}
-\caption{Predictions of \balance{} for clips sorted into quintiles by the diversity of their sampled answers, from least diverse (1) to most diverse (5). Top: share of clips with a new set, whose groups match those of no sampled answer. Bottom: mean gain in per-clip F-score over MBR.}
-\label{fig:novel}
-\end{figure*}
-
-\input{app_novel}
+A prediction is called new when its groups on the five wheels, taken together, differ from those of each of the 16 sampled answers. Table~\ref{tab:novel} compares \balance{} with MBR on clips with and without a new set. The diversity of a clip in Figures~\ref{fig:combination} and~\ref{fig:novel} is the average Jaccard distance between the groups of two sampled answers, pooled over the five wheels. On the MER benchmarks, the gain over MBR is largest in the most diverse quintile.
 
 \subsection{Words per Prediction}
 \label{app:words}
-Table~\ref{tab:words} reports the average number of words that each decoder predicts. Figure~\ref{fig:frontier} extends Figure~\ref{fig:number} to all sets and both model families, and Figure~\ref{fig:size} shows the size of the predictions for each set. The curves use the hyperparameter grids of Appendix~\ref{app:data}, $k=1,\ldots,8$ for Top-$k$ voting, and, for \textsc{Clip-F}, the weight $\beta\in[0.5,3]$ of an expected $\mathrm{F}_\beta$-score. Comparisons at equal size interpolate each curve linearly at the number of words that \balance{} predicts with $\lambda=1$. Figures~\ref{fig:teaser}a and~\ref{fig:teaser}d vary $k$ in the rule of Agent-MER, and Figure~\ref{fig:teaser}c uses the oracles of \S\ref{sec:selection}.
+Table~\ref{tab:words} reports the average number of words that each decoder predicts. Figure~\ref{fig:frontier} extends Figure~\ref{fig:number} to all benchmarks and both model families, and Figure~\ref{fig:size} shows the size of the predictions for each benchmark. The curves use the hyperparameter grids of Appendix~\ref{app:decoders}, $k=1,\ldots,8$ for Top-$k$ voting, and, for \textsc{Clip-F}, the weight $\beta\in[0.5,3]$ of an expected $\mathrm{F}_\beta$-score. Comparisons at equal size interpolate each curve linearly at the number of words that \balance{} predicts with $\lambda=1$. Figures~\ref{fig:teaser}a and~\ref{fig:teaser}d vary $k$ in the rule of Agent-MER, and Figure~\ref{fig:teaser}c uses the oracles of \S\ref{sec:selection}.
 
 \begin{figure*}[h]
 \centering
 \includegraphics[width=\textwidth]{fig_frontier.pdf}
-\caption{EW-F against the average number of words per prediction for each set and model family. Each curve varies one decoder's hyperparameter; the star marks \balance{} with $\lambda=1$ (first sampling run).}
+\caption{EW-F against the average number of words per prediction for each benchmark and model family. Each curve varies one decoder's hyperparameter; the star marks \balance{} with $\lambda=1$ (first sampling run).}
 \label{fig:frontier}
 \end{figure*}
 
@@ -223,18 +255,14 @@ Table~\ref{tab:words} reports the average number of words that each decoder pred
 
 \subsection{Annotation Density}
 \label{app:density}
-Table~\ref{tab:cardinality} compares the number of groups in references, answers, and predictions, and reports how well the answers indicate the number of groups in a reference. Table~\ref{tab:lamsweep} gives the precision and recall behind the choice of $\lambda$, and Table~\ref{tab:thin} the results for thinned references.
+Table~\ref{tab:lamsweep} gives the precision and recall behind the choice of $\lambda$. Table~\ref{tab:cardinality} compares the number of groups in references, answers, and predictions, and reports how well the answers indicate the number of groups in a reference. Table~\ref{tab:thin} gives the results for thinned references. At the density of EmoS-MELD (0.98 groups per wheel), the thinned references favor a rate of about 1.3; the best rate on EmoS-MELD is 0.8.
+
+\input{app_lamsweep}
 
 \input{app_density}
 
 \subsection{Transfer across Benchmarks}
 \label{app:lobo}
-Table~\ref{tab:lobo} selects each hyperparameter on one set and applies it to all four; Figure~\ref{fig:transfer}d shows part of it. Values selected on one of the MER sets often remain useful on the other two but not on EmoS-MELD, where every transferred value of $k$ or $\tau$ and every rate selected on a MER set is 1.2--5.2 points below label-free \balance{}. In the opposite direction, a rate selected on EmoS-MELD lowers \balance{} by 0.6--2.0 points on the MER sets. On MER2026-FG, MultiMER is above label-free \balance{} for every threshold except the one selected on MER2025-FG.
+Table~\ref{tab:lobo} selects each hyperparameter on one benchmark and applies it to all four; Figure~\ref{fig:transfer}d shows part of it. For \balance{}, a rate selected on one of the MER benchmarks changes EW-F by $-0.4$ to $+1.7$ points on the other two. On EmoS-MELD, every transferred value of $k$ or $\tau$ and every rate selected on a MER benchmark is 1.2--5.2 points below label-free \balance{}. In the opposite direction, a rate selected on EmoS-MELD lowers \balance{} by 0.6--2.0 points on the MER benchmarks. On MER2026-FG, MultiMER is above label-free \balance{} for every threshold except the one selected on MER2025-FG.
 
 \input{app_lobo}
-
-\input{app_trained}
-
-\section{Case Study}
-\label{app:case}
-Figure~\ref{fig:method} shows one clip of OV-MERD+ with the answers of the smaller backbone. The clip was chosen by a rule rather than by hand. Among the clips for which \textsc{Clip-F} returns a new set and scores above MBR, at least as high as greedy decoding, and the reference has at most four words and the subtitle at most 25, the rule takes the clip whose gain over MBR is closest to the median. The condition on greedy decoding was added after inspecting the first clip selected, for which greedy decoding scored highest. The rule leaves 30 of 156 clips, three of which tie at the median, and one of these is shown. On this clip, \balance{} predicts a four-word set that matches no answer and obtains a per-clip EW-F of 0.43, compared with 0.27 for greedy decoding, 0.36 for MBR, and 0.49 for \textsc{Clip-F}. The figure displays the MBR answer and three of the other answers. \balance{} searches over all sets; panel (c) adds its words one at a time, in the order in which they increase the objective most, to show the contribution of each; its values are averaged over the wheels.

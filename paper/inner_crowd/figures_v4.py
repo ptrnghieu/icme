@@ -74,12 +74,12 @@ def efficiency():
     N = ncurve(); fig, (a, b, c) = row(TEXT, 2.0, (0.36, 2.02, 4.62), (1.22, 1.62, 1.6))
     for key, k, m in (("\\balance{}", "BALANCE", "o"), ("\\textsc{Clip-F}", "CLIPF", "s"), ("MBR", "MBR", "D"), ("Top-$k$", "TOPK", "^"), ("Majority", "VOTE", "v")):
         a.plot(range(5), np.mean([N[s][key] for s in SETS], 0), color=C[k], ls=LS[k], marker=m, ms=3.4, lw=2 if k == "BALANCE" else 1.3, label=LAB[k], **W)
-    a.set_xticks(range(5)); a.set_xticklabels([1, 2, 4, 8, 16]); a.set_ylim(52, 72.5); a.set_xlabel("Sampled answers $N$", labelpad=2); a.set_ylabel("EW-F", labelpad=1); title(a, "a", "Mean of four sets")
+    a.set_xticks(range(5)); a.set_xticklabels([1, 2, 4, 8, 16]); a.set_ylim(52, 72.5); a.set_xlabel("Sampled answers $N$", labelpad=2); a.set_ylabel("EW-F", labelpad=1); title(a, "a", "Mean of four benchmarks")
     h, l = a.get_legend_handles_labels(); fig.legend(h, l, loc="upper left", ncol=3, bbox_to_anchor=(0.03, 0.0), handlelength=2.2, columnspacing=1.0, handletextpad=0.4, fontsize=7)
     lat = [18.30, 19.67, 22.09]; bal = N["OV-MERD+"]["\\balance{}"][2:]; b.plot(lat, bal, color=C["BALANCE"], marker="o", ms=4.2, lw=2, zorder=4, **W)
     for x, y, n, o, ha in zip(lat, bal, (4, 8, 16), ((-5, -1), (-5, 1), (4, 2)), ("right", "right", "left")):
         b.annotate(f"$N={n}$", (x, y), xytext=o, textcoords="offset points", ha=ha, fontsize=6.5)
-    b.annotate("BALANCE", (lat[2], bal[2]), xytext=(-8, 7), textcoords="offset points", ha="center", fontsize=6.5, fontweight="bold")
+    b.annotate("BALANCE", (lat[2], bal[2]), xytext=(-19, 8), textcoords="offset points", ha="center", fontsize=6.5, fontweight="bold")
     for x, y, k, m, t, o, ha in ((13.96, 61.89, "GREEDY", "o", "Greedy", (0, -9), "center"), (23.23, 68.21, "MBR", "D", "MBR", (5, -1), "left"), (22.13, 64.62, "TOPK", "^", "Top-$k$", (-5, -2.5), "right"),
                                  (22.13, 57.20, "VOTE", "v", "Majority", (-5, -2.5), "right")):
         b.plot([x], [y], m, ms=4.4, color=C[k], **W); b.annotate(t, (x, y), xytext=o, textcoords="offset points", ha=ha, fontsize=6.5)

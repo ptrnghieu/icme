@@ -1,4 +1,4 @@
-\begin{table}[!htb]
+\begin{table*}[!htb]
 \centering\small
 \setlength{\tabcolsep}{3pt}
 \begin{adjustbox}{max width=\linewidth}
@@ -36,4 +36,4 @@ USC & -- & & & & & 19.97 & 38.83 \\
 \end{adjustbox}
 \caption{Latency and GPU time per clip on OV-MERD+ (48 clips, two T4 GPUs, one clip per request). Faces, audio: extraction of face crops with OpenFace (5.48\,s) and of the audio track (0.14\,s) on four CPU cores. Media: reading frames and audio. Prefill includes the modality encoders. Extract: emotion words from the descriptions, or the fusion call. MBR and USC add calls that are not split by stage. The search of \balance{} adds about 20\,ms.}
 \label{tab:cost}
-\end{table}
+\end{table*}

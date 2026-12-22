@@ -1,0 +1,20 @@
+\subsection{Rate Implied by Per-Clip Objectives}
+\label{app:cliprate}
+Applying Lemma~\ref{lem:plane} to a single clip, at its own expected precision and recall, gives the rate $\lambda_i=(p_i/r_i)^2$. This is an approximation for \textsc{Clip-F}, which maximizes the expected F-score rather than the F-score of the expectations. Table~\ref{tab:cliprate} reports $\lambda_i$ at the predictions of \textsc{Clip-F}, computed against the sampled answers and grouped by the disagreement of the answers.
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l c ccccc}
+\toprule
+Benchmark & All & Q1 & Q2 & Q3 & Q4 & Q5 \\
+\midrule
+MER2025-FG & 0.88 & 1.09 & 1.05 & 0.89 & 0.68 & 0.44 \\
+MER2026-FG & 1.01 & 1.09 & 1.12 & 1.07 & 0.86 & 0.60 \\
+OV-MERD+ & 0.92 & 1.05 & 1.00 & 0.98 & 0.77 & 0.55 \\
+EmoS-MELD & 0.89 & 1.00 & 1.00 & 0.95 & 0.73 & 0.46 \\
+\bottomrule
+\end{tabular}
+\caption{Median rate $\lambda_i=(p_i/r_i)^2$ at the predictions of \textsc{Clip-F}, over all clips and by quintile of disagreement, from most consistent (Q1) to least consistent (Q5). Main backbone, first sampling run.}
+\label{tab:cliprate}
+\end{table}
