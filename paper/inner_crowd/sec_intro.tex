@@ -4,7 +4,7 @@
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig_motivation.pdf}
-\caption{The problem in four measurements on 16 answers sampled from a frozen MLLM. (a) Longer predictions raise recall and lower precision (OV-MERD+; words named by at least $k$ answers are kept, for varying $k$). (b) The answers cover most reference groups but few of the exact reference words. (c) The best combination of their words scores higher than the best single answer (oracles). (d) The number of words that maximizes EW-F differs between the benchmarks with the sparsest and the densest references.}
+\caption{Statistics of 16 answers per clip sampled from a frozen MLLM. (a) Precision, recall, and EW-F on OV-MERD+ against the average number of words per prediction, where a prediction keeps the words named by at least $k$ answers and $k$ varies. (b) Share of reference words and reference groups named by at least one answer. (c) EW-F of the best single answer and of the best combination of words, both selected with the reference. (d) EW-F minus its maximum under the rule in (a), for EmoS-MELD (1.3 words per reference) and MER2025-FG (6.2). MER25, MER26, OV, and EmoS denote MER2025-FG, MER2026-FG, OV-MERD+, and EmoS-MELD.}
 \label{fig:teaser}
 \end{figure}
 
