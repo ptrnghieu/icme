@@ -1,11 +1,15 @@
 \section{Method}
 \label{sec:method}
 
-\InputIfFileExists{fig1_data}{}{\input{fig1_data_placeholder}}
 \begin{figure*}[t]
 \centering
-\input{fig_method_tikz}
-\caption{\FOcaption}
+\setlength{\unitlength}{\textwidth}%
+\begin{picture}(1,0.3137)
+\put(0,0){\includegraphics[width=\textwidth]{fig_method.pdf}}
+\IfFileExists{fig1_frames/f1.jpg}{\put(0.01653,0.28071){\raisebox{-\height}{\includegraphics[width=0.06423\textwidth]{fig1_frames/f1.jpg}}}}{}
+\IfFileExists{fig1_frames/f2.jpg}{\put(0.01653,0.24217){\raisebox{-\height}{\includegraphics[width=0.06423\textwidth]{fig1_frames/f2.jpg}}}}{}
+\end{picture}
+\caption{Overview of \balance{} on one OV-MERD+ clip. (a) A frozen MLLM is sampled 16 times, and an extractor turns each description into a set of emotion words (4 of 16 shown; dashed words have no group on the first wheel). (b) Words are mapped to the groups of the five emotion wheels; darker sectors are named by more answers, and outlined sectors are covered by the final prediction. (c) Each row adds the word that yields the best larger set and shows the resulting change in expected recall $r_i$ and expected precision $p_i$, averaged over the wheels. Words are added while the sum is positive. (d) MBR returns one of the sampled answers, whereas \balance{} combines words from several of them.}
 \label{fig:method}
 \end{figure*}
 
