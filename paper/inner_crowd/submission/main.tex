@@ -220,9 +220,9 @@ The evaluation uses four human-annotated OV-MER sets whose references differ in 
 The main backbone is a frozen Qwen2.5-Omni-7B \citep{xu2025qwenomni}. MiniCPM-o-2.6 \citep{yao2024minicpmv} serves as a second model family, and Appendix~\ref{app:3b} reports a smaller backbone. Every model receives the video frames, the audio track, and the English subtitle. For each clip, 16 descriptions are sampled with the official OV-MER prompt at temperature 1.0 and min-$p$ 0.05 \citep{nguyen2025minp}, and one more is decoded greedily. The official extractor, Qwen2.5-7B-Instruct \citep{qwen2024qwen25}, converts each description into emotion words \citep{lian2026affectgptrl}. The sampling settings were fixed in preliminary experiments on MER2025-FG with the smaller backbone. They and the constants of \balance{} ($N=16$, $K=12$, $M=6$) are the same for every set and backbone (Appendix~\ref{app:data}).
 
 \paragraph{Baselines.}
-All decoders operate on the same sampled answers, so differences between them are due to decoding alone. The \emph{label-free} baselines fall into five groups. Greedy decoding, MBR \citep{freitag2022mbr}, and USC \citep{chen2023usc} return a single answer; USC uses either the backbone or a text-only LLM as the selector. Top-$k$ voting and majority voting \citep{wang2023selfconsistency} count \emph{words}: the former keeps the $k$ most frequent words, with $k$ the median length of the answers, and the latter keeps the words named by at least half of the answers. Group Top-$k$ and group majority apply the same two rules to \emph{groups}, so that synonyms support each other. LLM fusion gives the 16 descriptions to the extractor LLM, which writes one list of emotions and may use words that no answer contains. \textsc{Clip-F} (\S\ref{sec:decoders}) maximizes an expected score, as \balance{} does, but separately for each clip.
+All decoders operate on the same sampled answers, so differences between them are due to decoding alone. Besides greedy decoding, the \emph{label-free} baselines cover the three families of Table~\ref{tab:decoders}. Top-$k$ voting keeps the $k$ most frequent words, with $k$ the median length of the answers, and majority voting \citep{wang2023selfconsistency} keeps the words named by at least half of the answers. Group Top-$k$ and group majority apply the same rules to groups, so that synonyms support each other. USC \citep{chen2023usc} uses either the backbone or a text-only LLM as the selector, and LLM fusion passes the 16 descriptions to the extractor LLM, which writes one list of emotions. MBR \citep{freitag2022mbr} and \textsc{Clip-F} maximize the expected F-score of a clip (Eq.~\ref{eq:clipf}).
 
-The \emph{label-informed} baselines are the voting rules of two OV-MER systems. Agent-MER keeps the words named by at least $k$ answers \citep{lai2025agentmer}, and MultiMER keeps the words whose rank-weighted vote reaches a fraction $\tau$ of the highest vote \citep{bao2026multimer}. Because both rules depend on a cutoff that was originally chosen with labels or leaderboard feedback, each is given its best value on the evaluated set. The corresponding variant of \balance{} selects $\lambda$ in Eq.~\ref{eq:rule} in the same way. These results are upper bounds for all three methods rather than deployable settings.
+The \emph{label-informed} baselines are the voting rules of two OV-MER systems, Agent-MER with a minimum count $k$ \citep{lai2025agentmer} and MultiMER with a vote threshold $\tau$ \citep{bao2026multimer}. Because both cutoffs were originally chosen with labels or leaderboard feedback, each is given its best value on the evaluated set. The corresponding variant of \balance{} selects $\lambda$ in Eq.~\ref{eq:rule} in the same way. These results are upper bounds for all three methods rather than deployable settings.
 
 \paragraph{Evaluation.}
 Results are reported in EW-F (0--100), computed with the official word-to-group mapping. For the main backbone, scores are averaged over three independent sampling runs and given with their standard deviation; the other backbones have one run. Paired 95\% confidence intervals come from 2,000 bootstrap resamples of the clips (Appendix~\ref{app:ci}).
@@ -238,29 +238,28 @@ Results are reported in EW-F (0--100), computed with the official word-to-group 
 \toprule
 & & \multicolumn{5}{c}{Qwen2.5-Omni-7B (mean \sd{SD} over three sampling runs)} & \multicolumn{5}{c}{MiniCPM-o-2.6 (one run)} \\
 \cmidrule(lr){3-7}\cmidrule(lr){8-12}
-Based on & Decoder & MER25 & MER26 & OV & EmoS & Avg. & MER25 & MER26 & OV & EmoS & Avg. \\
+Family & Decoder & MER25 & MER26 & OV & EmoS & Avg. & MER25 & MER26 & OV & EmoS & Avg. \\
 \midrule
 \multicolumn{12}{l}{\emph{Label-free}} \\
-Single answer & Greedy decoding & 54.64\sd{0.05} & 62.45\sd{0.01} & 61.75\sd{0.17} & 54.41\sd{0.03} & 58.31\sd{0.03} & 50.72 & 57.64 & 53.61 & 40.80 & 50.69 \\
- & MBR \citep{freitag2022mbr} & 62.71\sd{0.31} & 70.90\sd{0.14} & 68.10\sd{0.13} & 59.41\sd{0.29} & 65.28\sd{0.10} & 60.75 & 67.46 & 60.35 & 47.63 & 59.05 \\
- & USC \citep{chen2023usc} & 53.70\sd{0.81} & 61.86\sd{0.44} & 60.49\sd{0.84} & 53.63\sd{0.11} & 57.42\sd{0.13} & 50.34 & 54.57 & 50.14 & 39.18 & 48.56 \\
- & USC$^\dagger$ \citep{chen2023usc} & 54.06\sd{0.64} & 61.41\sd{0.31} & 61.13\sd{1.55} & 53.24\sd{0.69} & 57.46\sd{0.12} & 51.15 & 56.51 & 49.87 & 42.53 & 50.02 \\
+ & Greedy decoding & 54.64\sd{0.05} & 62.45\sd{0.01} & 61.75\sd{0.17} & 54.41\sd{0.03} & 58.31\sd{0.03} & 50.72 & 57.64 & 53.61 & 40.80 & 50.69 \\
 \cmidrule(l){2-12}
-Word counts & Top-$k$ voting & 57.97\sd{0.25} & 67.54\sd{0.59} & 65.09\sd{0.65} & 57.43\sd{0.31} & 62.01\sd{0.21} & 52.97 & 59.95 & 55.08 & 43.31 & 52.83 \\
+Frequency & Top-$k$ voting & 57.97\sd{0.25} & 67.54\sd{0.59} & 65.09\sd{0.65} & 57.43\sd{0.31} & 62.01\sd{0.21} & 52.97 & 59.95 & 55.08 & 43.31 & 52.83 \\
  & Majority voting \citep{wang2023selfconsistency} & 47.26\sd{0.18} & 58.08\sd{0.76} & 57.68\sd{0.58} & 52.24\sd{0.16} & 53.82\sd{0.18} & 37.55 & 46.65 & 41.68 & 30.63 & 39.13 \\
-\cmidrule(l){2-12}
-Group counts & Group Top-$k$ & 52.04\sd{0.34} & 61.93\sd{0.50} & 60.73\sd{0.29} & 54.98\sd{0.32} & 57.42\sd{0.15} & 46.57 & 55.13 & 48.63 & 40.17 & 47.62 \\
+ & Group Top-$k$ & 52.04\sd{0.34} & 61.93\sd{0.50} & 60.73\sd{0.29} & 54.98\sd{0.32} & 57.42\sd{0.15} & 46.57 & 55.13 & 48.63 & 40.17 & 47.62 \\
  & Group majority & 60.31\sd{0.34} & 66.15\sd{0.54} & 65.18\sd{0.57} & 55.11\sd{0.16} & 61.69\sd{0.10} & 56.01 & 61.96 & 56.70 & 45.82 & 55.12 \\
 \cmidrule(l){2-12}
-Generation & LLM fusion$^\ddagger$ & 64.20 & 69.34 & 67.71 & 58.09 & 64.83 & -- & -- & -- & -- & -- \\
+LLM & USC \citep{chen2023usc} & 53.70\sd{0.81} & 61.86\sd{0.44} & 60.49\sd{0.84} & 53.63\sd{0.11} & 57.42\sd{0.13} & 50.34 & 54.57 & 50.14 & 39.18 & 48.56 \\
+ & USC$^\dagger$ \citep{chen2023usc} & 54.06\sd{0.64} & 61.41\sd{0.31} & 61.13\sd{1.55} & 53.24\sd{0.69} & 57.46\sd{0.12} & 51.15 & 56.51 & 49.87 & 42.53 & 50.02 \\
+ & LLM fusion$^\ddagger$ & 64.20 & 69.34 & 67.71 & 58.09 & 64.83 & -- & -- & -- & -- & -- \\
 \cmidrule(l){2-12}
-Expected score & \textsc{Clip-F} & \underline{64.78}\sd{0.50} & \underline{72.53}\sd{0.35} & \underline{68.94}\sd{0.47} & \underline{60.13}\sd{0.14} & \underline{66.59}\sd{0.23} & \underline{62.68} & \underline{69.81} & \underline{62.13} & \underline{48.54} & \underline{60.79} \\
+Utility & MBR \citep{freitag2022mbr} & 62.71\sd{0.31} & 70.90\sd{0.14} & 68.10\sd{0.13} & 59.41\sd{0.29} & 65.28\sd{0.10} & 60.75 & 67.46 & 60.35 & 47.63 & 59.05 \\
+ & \textsc{Clip-F} & \underline{64.78}\sd{0.50} & \underline{72.53}\sd{0.35} & \underline{68.94}\sd{0.47} & \underline{60.13}\sd{0.14} & \underline{66.59}\sd{0.23} & \underline{62.68} & \underline{69.81} & \underline{62.13} & \underline{48.54} & \underline{60.79} \\
  & \balance{} (ours) & \textbf{67.31}\sd{0.48} & \textbf{73.90}\sd{0.35} & \textbf{70.07}\sd{0.50} & \textbf{60.45}\sd{0.33} & \textbf{67.93}\sd{0.28} & \textbf{65.52} & \textbf{71.13} & \textbf{63.07} & \textbf{48.85} & \textbf{62.14} \\
 \midrule
 \multicolumn{12}{l}{\emph{Label-informed: one hyperparameter selected on the evaluated set$^\star$}} \\
-Word counts & Agent-MER ($k$) \citep{lai2025agentmer} & 67.94\sd{0.17} & 73.93\sd{0.46} & 68.74\sd{0.56} & 57.50\sd{0.22} & 67.03\sd{0.26} & 64.60 & 67.26 & \underline{62.08} & 45.45 & 59.85 \\
+Frequency & Agent-MER ($k$) \citep{lai2025agentmer} & 67.94\sd{0.17} & 73.93\sd{0.46} & 68.74\sd{0.56} & 57.50\sd{0.22} & 67.03\sd{0.26} & 64.60 & 67.26 & \underline{62.08} & 45.45 & 59.85 \\
  & MultiMER ($\tau$) \citep{bao2026multimer} & \underline{68.12}\sd{0.24} & \textbf{75.72}\sd{0.44} & \underline{68.78}\sd{0.44} & \underline{58.09}\sd{0.31} & \underline{67.68}\sd{0.29} & \underline{64.89} & \underline{70.80} & 61.80 & \underline{45.58} & \underline{60.77} \\
-Expected score & \balance{} ($\lambda$, ours) & \textbf{69.41}\sd{0.38} & \underline{74.56}\sd{0.21} & \textbf{71.00}\sd{0.47} & \textbf{60.71}\sd{0.25} & \textbf{68.92}\sd{0.11} & \textbf{67.17} & \textbf{71.41} & \textbf{64.35} & \textbf{49.27} & \textbf{63.05} \\
+Utility & \balance{} ($\lambda$, ours) & \textbf{69.41}\sd{0.38} & \underline{74.56}\sd{0.21} & \textbf{71.00}\sd{0.47} & \textbf{60.71}\sd{0.25} & \textbf{68.92}\sd{0.11} & \textbf{67.17} & \textbf{71.41} & \textbf{64.35} & \textbf{49.27} & \textbf{63.05} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
@@ -269,7 +268,7 @@ Expected score & \balance{} ($\lambda$, ours) & \textbf{69.41}\sd{0.38} & \under
 \end{table*}
 
 \paragraph{Label-free decoders.}
-\balance{} obtains the highest EW-F among label-free decoders on all four sets and with both model families (Table~\ref{tab:main}, top). Averaged over the sets, it scores 67.93 with the main backbone and 62.14 with MiniCPM-o-2.6, 1.3 and 1.4 points above \textsc{Clip-F} and 2.7 and 3.1 points above MBR. The gain over MBR ranges from 1.0 to 4.8 points, and that over greedy decoding from 6.0 to 14.8; the confidence intervals of both comparisons exclude zero in every case. The comparison with \textsc{Clip-F}, which outputs the same kind of set but optimizes each clip separately, isolates the effect of the objective. The gain is 0.9--2.8 points on the three MER sets; on EmoS-MELD it is 0.3 points, and the interval includes zero. Standard deviations across sampling runs do not exceed 0.5 points for \balance{}.
+\balance{} obtains the highest EW-F among label-free decoders on all four sets and with both model families (Table~\ref{tab:main}, top). Averaged over the sets, it scores 67.93 with the main backbone and 62.14 with MiniCPM-o-2.6, 1.3 and 1.4 points above \textsc{Clip-F} and 2.7 and 3.1 points above MBR. The gain over MBR ranges from 1.0 to 4.8 points, and that over greedy decoding from 6.0 to 14.8; the confidence intervals of both comparisons exclude zero in every case. The comparison with \textsc{Clip-F}, which draws on the same candidate words but maximizes the expected F-score of each clip, isolates the effect of the objective. The gain is 0.9--2.8 points on the three MER sets; on EmoS-MELD it is 0.3 points, and the interval includes zero. Standard deviations across sampling runs do not exceed 0.5 points for \balance{}.
 
 \paragraph{Counting words and groups.}
 Majority voting over words retains about one word per clip, because the answers rarely agree on the exact word, and scores below greedy decoding in all eight cases. Top-$k$ voting avoids this collapse by fixing the number of words, but the number is then unrelated to how well each word is supported. Counting groups instead of words removes the dependence on wording: group majority gains 2.9--18.5 points over majority voting. It nevertheless remains 3.0--9.5 points below \balance{}. Both group-voting rules score each word by itself, so they do not take into account whether a word covers a group that the prediction already contains, and they fix the size of a prediction by a vote share or by the length of a typical answer.
@@ -307,15 +306,16 @@ AffectGPT-RL \citep{lian2026affectgptrl} & SFT + GRPO$^\ddagger$ & Single answer
 \multicolumn{6}{l}{\emph{No task-specific training}} \\
 Qwen3-VL-8B + VEENA \citep{zhang2026veena} & Activation steering & Single answer & -- & 49.86 & -- \\
 AffectGPT + LAMR \citep{huang2026lamr} & Attention rebalancing & Single answer & -- & -- & 61.04$^\S$ \\
+Qwen2.5-Omni-7B & None & Single answer & 54.72 & 61.21 & 61.75\sd{0.17} \\
 Qwen2.5-Omni-7B + \balance{} & Set decoding & 16 sampled answers & \underline{64.64} & \textbf{68.77} & \textbf{70.07}\sd{0.50} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{EW-F on OV-MERD+ reported in peer-reviewed papers (Emotion-LLaMA, R1-Omni, AffectGPT, and AffectGPT-RL from \citet[Table~3]{lian2026affectgptrl}). A: audio; V: video; T: text; --: not reported. $^\ddagger$The reinforcement-learning stage uses MER2025-FG, one of the evaluation sets of this paper. $^\S$Added to the trained AffectGPT. $\pm$: standard deviation over runs; the A+T and V+T results of \balance{} come from one sampling run. Best in \textbf{bold}, second best \underline{underlined}.}
+\caption{EW-F on OV-MERD+ reported in peer-reviewed papers (Emotion-LLaMA, R1-Omni, AffectGPT, and AffectGPT-RL from \citet[Table~3]{lian2026affectgptrl}). A: audio; V: video; T: text; --: not reported. $^\ddagger$The reinforcement-learning stage uses MER2025-FG, one of the evaluation sets of this paper. $^\S$Added to the trained AffectGPT. $\pm$: standard deviation over runs. The Qwen2.5-Omni-7B rows are our own runs, with greedy decoding for the single answer; their A+T and V+T results come from one run. Best in \textbf{bold}, second best \underline{underlined}.}
 \label{tab:published}
 \end{table*}
 
-Table~\ref{tab:published} places \balance{} next to published results on OV-MERD+. With all three modalities, a frozen Qwen2.5-Omni-7B decoded with \balance{} reaches 70.07 $\pm$ 0.50, compared with 68.05 $\pm$ 0.33 for AffectGPT-RL and 67.16 for OPPO, both of which are trained on emotion data with supervised fine-tuning and reinforcement learning. With video and text it reaches 68.77. With audio and text it reaches 64.64, below the 65.49 of AffectGPT-RL. The systems differ in backbone, encoders, frame sampling, and training data, so the table indicates the level that decoding alone can reach rather than a controlled comparison of methods.
+Table~\ref{tab:published} places \balance{} next to published results on OV-MERD+. With all three modalities, a frozen Qwen2.5-Omni-7B decoded with \balance{} reaches 70.07 $\pm$ 0.50, compared with 68.05 $\pm$ 0.33 for AffectGPT-RL and 67.16 for OPPO, both of which are trained on emotion data with supervised fine-tuning and reinforcement learning. With video and text it reaches 68.77. With audio and text it reaches 64.64, below the 65.49 of AffectGPT-RL. Under greedy decoding, the same model obtains 61.75, 61.21, and 54.72 with the three inputs, so the decoder accounts for 8.3, 7.6, and 9.9 points. The systems differ in backbone, encoders, frame sampling, and training data, so the table indicates the level that decoding alone can reach rather than a controlled comparison of methods.
 
 \subsection{Number of Samples and Inference Cost}
 \label{sec:cost}
@@ -509,7 +509,9 @@ $\lambda^\star$ (best on the set) & 2.0 & 1.25 & 1.5 & 0.8 \\
 Eq.~\ref{eq:rule} predicts that recall is worth more when predictions miss many groups of the references, as happens when the references are extensive. Table~\ref{tab:lambda} confirms this. Measured against the references, the rate decreases with density from 1.2--1.3 on MER2025-FG to 0.3--0.4 on EmoS-MELD. The rate that maximizes EW-F follows the same trend, from 2.0 to 0.8, with one exception (MiniCPM-o-2.6 on MER2026-FG). It amounts to 1.3--2.8 times $\lambda_{\text{ref}}$, since the decoder applies its rate to precision and recall measured against sampled answers, which contain fewer words than the references of the MER sets. On MER2025-FG, raising $\lambda$ from 1 to 2 increases average recall from 62.9 to 72.0 and lowers precision from 71.5 to 66.8, which pays off; on EmoS-MELD, recall is already 75.9 against a precision of 49.8 at $\lambda=1$ (Appendix~\ref{app:density}).
 
 \paragraph{What the answers reveal.}
-A label-free decoder observes only $\lambda_{\text{ans}}$, which remains between 0.53 and 0.83 and does not follow density. The model describes a clip in much the same way whatever the annotation guidelines. References cover 2.2 groups per wheel on MER2025-FG and 1.0 on EmoS-MELD, whereas a sampled answer covers 1.4 and 1.5 (Figure~\ref{fig:transfer}a). Within a set, the number of groups in the answers and the entropy of their votes correlate only weakly with the number of groups in the reference (Spearman $\rho$ between $-0.19$ and $+0.34$). A regression on these quantities, fitted on three sets and applied to the fourth, predicts 2.0 groups for EmoS-MELD, the sparsest set, and 1.3 for MER2025-FG, the densest, and explains none of the variance across clips. The sampled answers can therefore indicate which emotions are plausible and on which clips more of them are needed, but not how many a particular benchmark expects. This information has to come from elsewhere, for example from labeled examples, as in task-aware calibration \citep{tomov2026taskaware}, or from the annotation guidelines. In its absence, $\lambda=1$ treats precision and recall symmetrically. Compared with the best label-informed decoder on each set, it gives up 2.1, 1.8, 0.9, and 0.3 points, from the densest set to the sparsest (Table~\ref{tab:main}, main backbone).
+A label-free decoder observes only $\lambda_{\text{ans}}$, which remains between 0.53 and 0.83 and does not follow density. The model describes a clip in much the same way whatever the annotation guidelines. References cover 2.2 groups per wheel on MER2025-FG and 1.0 on EmoS-MELD, whereas a sampled answer covers 1.4 and 1.5 (Figure~\ref{fig:transfer}a). Within a set, the number of groups in the answers and the entropy of their votes correlate only weakly with the number of groups in the reference (Spearman $\rho$ between $-0.19$ and $+0.34$). A regression on these quantities, fitted on three sets and applied to the fourth, predicts 2.0 groups for EmoS-MELD, the sparsest set, and 1.3 for MER2025-FG, the densest, and explains none of the variance across clips. The sampled answers can therefore indicate which emotions are plausible and on which clips more of them are needed, but not how many a particular benchmark expects. This information has to come from elsewhere, for example from labeled examples, as in task-aware calibration \citep{tomov2026taskaware}, or from the annotation guidelines. In its absence, $\lambda=1$ treats precision and recall symmetrically.
+
+Proposition~\ref{prop:gap} helps to locate what this choice costs. With the main backbone, the fixed rate loses at most 0.2 points of the label-free objective $J$ (Table~\ref{tab:optgap}), whereas the best rate on each set gains 0.5--2.4 points of EW-F against the references. The remaining gap therefore stems from the difference between the sampled answers and the human annotations, not from how the objective is optimized. Compared with the best label-informed decoder on each set, \balance{} with $\lambda=1$ gives up 2.1, 1.8, 0.9, and 0.3 points, from the densest set to the sparsest (Table~\ref{tab:main}, main backbone).
 
 \paragraph{Thinned references.}
 The four benchmarks also differ in source, language, and annotation procedure. To isolate density, the references of MER2025-FG are thinned to at most $k$ distinct emotions, where words that share their groups on all wheels count as one, while the clips and answers stay the same (Figure~\ref{fig:transfer}c). As the average falls from 2.2 to 0.7 groups per wheel, the best $\lambda$ decreases from 2.0 to 1.1 and the best $\tau$ rises from 0.10 to 0.44. The benefit of selecting $\lambda$ rather than using $\lambda=1$ shrinks from 2.3 to 0.3 points. Thinning to at most $k$ words gives the same trend (Appendix~\ref{app:density}). Density alone is thus sufficient to change which setting is best. It does not account for the whole difference between benchmarks: at the density of EmoS-MELD, the thinned references favor a rate of about 1.3, whereas EmoS-MELD itself favors 0.8.
@@ -986,16 +988,15 @@ Decoder & MER2025-FG & MER2026-FG & OV-MERD+ & EmoS-MELD \\
 \midrule
 Greedy decoding & 52.00 & 60.93 & 62.16 & 54.34 \\
 \midrule
-MBR \citep{freitag2022mbr} & 63.36 & 70.54 & 66.57 & 58.52 \\
-USC \citep{chen2023usc} & 53.68 & 58.85 & 58.33 & 52.39 \\
-USC$^\dagger$ \citep{chen2023usc} & 53.36 & 61.86 & 58.94 & 52.75 \\
-\midrule
 Top-$k$ voting & 57.51 & 66.80 & 63.57 & 56.73 \\
 Majority voting \citep{wang2023selfconsistency} & 46.97 & 58.52 & 57.65 & 52.30 \\
-\midrule
 Group Top-$k$ & 51.00 & 61.54 & 58.79 & 54.87 \\
 Group majority & 58.70 & 66.34 & 62.62 & 53.92 \\
 \midrule
+USC \citep{chen2023usc} & 53.68 & 58.85 & 58.33 & 52.39 \\
+USC$^\dagger$ \citep{chen2023usc} & 53.36 & 61.86 & 58.94 & 52.75 \\
+\midrule
+MBR \citep{freitag2022mbr} & 63.36 & 70.54 & 66.57 & 58.52 \\
 \textsc{Clip-F} & \underline{65.25} & \underline{72.37} & \underline{67.65} & \textbf{59.50} \\
 \balance{} (ours) & \textbf{68.37} & \textbf{73.48} & \textbf{69.09} & \underline{59.49} \\
 \bottomrule
@@ -1248,12 +1249,12 @@ Decoder & MER2025-FG & MER2026-FG & OV-MERD+ & EmoS-MELD & MER2025-FG & MER2026-
 Reference & 6.23 & 5.07 & 3.84 & 1.31 & 6.23 & 5.07 & 3.84 & 1.31 \\
 \midrule
 Greedy decoding & 2.42 & 2.35 & 2.30 & 2.45 & 2.89 & 2.83 & 2.77 & 2.96 \\
-MBR & 2.69 & 2.55 & 2.54 & 2.73 & 3.15 & 3.04 & 3.05 & 3.35 \\
 Top-$k$ voting & 2.28 & 2.19 & 2.22 & 2.39 & 2.89 & 2.71 & 2.75 & 3.18 \\
 Majority voting & 1.23 & 1.37 & 1.30 & 1.28 & 1.13 & 1.22 & 1.14 & 1.09 \\
 Group Top-$k$ & 1.91 & 1.74 & 1.89 & 2.08 & 2.14 & 2.09 & 2.14 & 2.36 \\
 Group majority & 4.02 & 3.41 & 4.28 & 5.15 & 4.41 & 3.99 & 4.86 & 6.41 \\
 LLM fusion & 3.62 & 3.30 & 3.39 & 3.61 & -- & -- & -- & -- \\
+MBR & 2.69 & 2.55 & 2.54 & 2.73 & 3.15 & 3.04 & 3.05 & 3.35 \\
 \textsc{Clip-F} & 2.36 & 2.08 & 2.25 & 2.54 & 2.79 & 2.62 & 2.64 & 3.09 \\
 \balance{} & 2.85 & 2.37 & 2.56 & 2.95 & 3.31 & 2.97 & 3.05 & 3.75 \\
 \midrule

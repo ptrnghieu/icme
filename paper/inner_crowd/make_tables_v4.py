@@ -28,8 +28,8 @@ def main_table():
     fus = [g("7B", s)["F"]["ewf"] for s in S]
     rows7 = {k: ([*v.mean(0), v.mean(1).mean()], [*v.std(0, ddof=1), v.mean(1).std(ddof=1)]) for k, v in runs.items()}
     rows7["FUSE"] = ([*fus, float(np.mean(fus))], None); rowsM = {k: [*v, float(np.mean(v))] for k, v in MCV.items()}
-    blocks = [("Single answer", [("GREEDY", "Greedy decoding"), ("MBR", cite["MBR"]), ("USC", cite["USC"]), ("USCT", cite["USCT"])]), ("Word counts", [("TOPK", "Top-$k$ voting"), ("VOTE", cite["VOTE"])]),
-              ("Group counts", [("GTOPK", "Group Top-$k$"), ("GMAJ", "Group majority")]), ("Generation", [("FUSE", "LLM fusion$^\\ddagger$")]), ("Expected score", [("CLIP-F", "\\textsc{Clip-F}"), ("BALANCE", "\\balance{} (ours)")])]
+    blocks = [("", [("GREEDY", "Greedy decoding")]), ("Frequency", [("TOPK", "Top-$k$ voting"), ("VOTE", cite["VOTE"]), ("GTOPK", "Group Top-$k$"), ("GMAJ", "Group majority")]),
+              ("LLM", [("USC", cite["USC"]), ("USCT", cite["USCT"]), ("FUSE", "LLM fusion$^\\ddagger$")]), ("Utility", [("MBR", cite["MBR"]), ("CLIP-F", "\\textsc{Clip-F}"), ("BALANCE", "\\balance{} (ours)")])]
     star = [("KOFN*", "Agent-MER ($k$) \\citep{lai2025agentmer}"), ("THR*", "MultiMER ($\\tau$) \\citep{bao2026multimer}"), ("BALANCE-lambda*", "\\balance{} ($\\lambda$, ours)")]
 
     def fmt(keys):
@@ -49,7 +49,7 @@ def main_table():
         body.append("\\midrule" if i == len(blocks) - 1 else "\\cmidrule(l){2-12}")
     body.append("\\multicolumn{12}{l}{\\emph{Label-informed: one hyperparameter selected on the evaluated set$^\\star$}} \\\\")
     for j, (k, nm) in enumerate(star):
-        body.append(f"{'Word counts' if j == 0 else 'Expected score' if j == 2 else ''} & {nm} & " + " & ".join(lab[k]) + " \\\\")
+        body.append(f"{'Frequency' if j == 0 else 'Utility' if j == 2 else ''} & {nm} & " + " & ".join(lab[k]) + " \\\\")
     out("tab_main.tex", r"""
 \begin{table*}[t]
 \centering\small
@@ -59,7 +59,7 @@ def main_table():
 \toprule
 & & \multicolumn{5}{c}{Qwen2.5-Omni-7B (mean \sd{SD} over three sampling runs)} & \multicolumn{5}{c}{MiniCPM-o-2.6 (one run)} \\
 \cmidrule(lr){3-7}\cmidrule(lr){8-12}
-Based on & Decoder & MER25 & MER26 & OV & EmoS & Avg. & MER25 & MER26 & OV & EmoS & Avg. \\
+Family & Decoder & MER25 & MER26 & OV & EmoS & Avg. & MER25 & MER26 & OV & EmoS & Avg. \\
 \midrule
 """ + "\n".join(body) + r"""
 \bottomrule
