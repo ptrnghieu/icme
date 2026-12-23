@@ -267,10 +267,9 @@ Table~\ref{tab:words} reports the average number of words that each decoder pred
 \label{app:calibration}
 The analysis of \S\ref{sec:density} replaces the support of a group by an estimate of the probability that the reference contains it. For every wheel, isotonic regression maps the share of answers that name a group to the frequency with which such a group occurs in the references. The mapping for a clip is fitted on the other four of five random folds of the benchmark, so the reference of the clip itself is never used. Because only the probability of each group is known afterwards, the groups of a reference are treated as independent, given that it covers at least one group. This assumption alone changes the EW-F of \balance{} by at most 0.3 points (Table~\ref{tab:grid}), and the results for the support as sampled in Table~\ref{tab:calibration} use it as well. The candidate sets are those of Eq.~\ref{eq:balance}. For the simulated references, expected precision and recall are computed under the calibrated probabilities, while the predictions are those obtained with the support as sampled.
 
-The best rate under calibrated support lies between 0.71 and 1.02 with other folds or with logistic instead of isotonic regression, and between 0.66 and 1.25 when the mapping is learned on the other two benchmarks. For the main backbone, the averages quoted in \S\ref{sec:density} cover three sampling runs. Calibration uses reference labels and is part of the analysis only; no result in Table~\ref{tab:main} depends on it.
+The best rate under calibrated support lies between 0.71 and 1.02 with other folds or with logistic instead of isotonic regression, and between 0.66 and 1.25 when the mapping is learned on the other two benchmarks. For the main backbone, the averages quoted in \S\ref{sec:density} cover three sampling runs. Table~\ref{tab:ownmeasure} scores the decisions of \balance{} and \textsc{Clip-F} both by EW-F and by the F-score of each clip. Calibration uses reference labels and is part of the analysis only; no result in Table~\ref{tab:main} depends on it.
 
 \input{app_calibration}
-\input{app_ownmeasure}
 
 \subsection{Rates and Reference Size}
 \label{app:density}
@@ -279,6 +278,8 @@ Table~\ref{tab:lamsweep} gives the precision and recall behind the choice of $\l
 \input{app_lamsweep}
 
 \input{app_ratecost}
+
+\input{app_ownmeasure}
 
 \input{app_density}
 

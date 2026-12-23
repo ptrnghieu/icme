@@ -1490,7 +1490,7 @@ Exactly one group in the reference (\%) & 45.6 & 48.2 & 54.0 & 48.8 & 53.3 & 59.
 \label{app:calibration}
 The analysis of \S\ref{sec:density} replaces the support of a group by an estimate of the probability that the reference contains it. For every wheel, isotonic regression maps the share of answers that name a group to the frequency with which such a group occurs in the references. The mapping for a clip is fitted on the other four of five random folds of the benchmark, so the reference of the clip itself is never used. Because only the probability of each group is known afterwards, the groups of a reference are treated as independent, given that it covers at least one group. This assumption alone changes the EW-F of \balance{} by at most 0.3 points (Table~\ref{tab:grid}), and the results for the support as sampled in Table~\ref{tab:calibration} use it as well. The candidate sets are those of Eq.~\ref{eq:balance}. For the simulated references, expected precision and recall are computed under the calibrated probabilities, while the predictions are those obtained with the support as sampled.
 
-The best rate under calibrated support lies between 0.71 and 1.02 with other folds or with logistic instead of isotonic regression, and between 0.66 and 1.25 when the mapping is learned on the other two benchmarks. For the main backbone, the averages quoted in \S\ref{sec:density} cover three sampling runs. Calibration uses reference labels and is part of the analysis only; no result in Table~\ref{tab:main} depends on it.
+The best rate under calibrated support lies between 0.71 and 1.02 with other folds or with logistic instead of isotonic regression, and between 0.66 and 1.25 when the mapping is learned on the other two benchmarks. For the main backbone, the averages quoted in \S\ref{sec:density} cover three sampling runs. Table~\ref{tab:ownmeasure} scores the decisions of \balance{} and \textsc{Clip-F} both by EW-F and by the F-score of each clip. Calibration uses reference labels and is part of the analysis only; no result in Table~\ref{tab:main} depends on it.
 
 \begin{table*}[!htb]
 \centering\small
@@ -1522,27 +1522,6 @@ Exact solution $-$ \balance{} & \shortstack{+0.13\\[-1pt]{\scriptsize[$-$0.18, 0
 \caption{\balance{} and \textsc{Clip-F} with the support as sampled and with calibrated support (first sampling run). In both cases, the groups of a reference are treated as independent. Simulated references are drawn from the calibrated probabilities. Differences are in points of EW-F with 95\% confidence intervals.}
 \label{tab:calibration}
 \end{table*}
-\begin{table}[!htb]
-\centering\small
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{l cc}
-\toprule
-& EW-F & Per-clip F-score \\
-\midrule
-\multicolumn{3}{l}{\emph{Support as sampled}} \\
-Qwen2.5-Omni-7B & \ci{+1.62}{1.34}{1.89} & \ci{+0.42}{0.16}{0.68} \\
-MiniCPM-o-2.6 & \ci{+1.68}{1.28}{2.06} & \ci{+0.67}{0.30}{1.04} \\
-Qwen2.5-Omni-3B & \ci{+1.91}{1.51}{2.33} & \ci{+0.56}{0.16}{0.96} \\
-\midrule
-\multicolumn{3}{l}{\emph{Calibrated support}} \\
-Qwen2.5-Omni-7B & \ci{+0.25}{$-$0.01}{0.50} & \ci{$-$1.04}{$-$1.30}{$-$0.77} \\
-MiniCPM-o-2.6 & \ci{+0.58}{0.17}{0.95} & \ci{$-$0.45}{$-$0.83}{$-$0.09} \\
-Qwen2.5-Omni-3B & \ci{+0.46}{0.04}{0.91} & \ci{$-$0.79}{$-$1.22}{$-$0.34} \\
-\bottomrule
-\end{tabular}
-\caption{\balance{} minus \textsc{Clip-F} on two measures, in points with 95\% confidence intervals, averaged over the three benchmarks. \balance{} is derived from EW-F, \textsc{Clip-F} from the F-score of each clip. Groups are treated as independent, as in Table~\ref{tab:calibration}. Main backbone: mean of three runs.}
-\label{tab:ownmeasure}
-\end{table}
 
 \subsection{Rates and Reference Size}
 \label{app:density}
@@ -1613,6 +1592,28 @@ recall, actual & +5.63 & +4.69 & +4.44 & +4.92 & +5.66 & +5.09 & +6.20 & +5.65 \
 \end{tabular}
 \caption{\balance{} with fixed rates. Expected precision and recall are computed against the sampled answers, actual ones against the references. The rate from the other two maximizes their average EW-F. First sampling run; EW-F of the main backbone: mean of three runs.}
 \label{tab:ratecost}
+\end{table*}
+
+\begin{table*}[!htb]
+\centering\small
+\setlength{\tabcolsep}{8pt}
+\begin{tabular}{l cc}
+\toprule
+& EW-F & Per-clip F-score \\
+\midrule
+\multicolumn{3}{l}{\emph{Support as sampled}} \\
+Qwen2.5-Omni-7B & \ci{+1.62}{1.34}{1.89} & \ci{+0.42}{0.16}{0.68} \\
+MiniCPM-o-2.6 & \ci{+1.68}{1.28}{2.06} & \ci{+0.67}{0.30}{1.04} \\
+Qwen2.5-Omni-3B & \ci{+1.91}{1.51}{2.33} & \ci{+0.56}{0.16}{0.96} \\
+\midrule
+\multicolumn{3}{l}{\emph{Calibrated support}} \\
+Qwen2.5-Omni-7B & \ci{+0.25}{$-$0.01}{0.50} & \ci{$-$1.04}{$-$1.30}{$-$0.77} \\
+MiniCPM-o-2.6 & \ci{+0.58}{0.17}{0.95} & \ci{$-$0.45}{$-$0.83}{$-$0.09} \\
+Qwen2.5-Omni-3B & \ci{+0.46}{0.04}{0.91} & \ci{$-$0.79}{$-$1.22}{$-$0.34} \\
+\bottomrule
+\end{tabular}
+\caption{\balance{} minus \textsc{Clip-F} on two measures, in points with 95\% confidence intervals, averaged over the three benchmarks. \balance{} is derived from EW-F, \textsc{Clip-F} from the F-score of each clip. Groups are treated as independent, as in Table~\ref{tab:calibration}. Main backbone: mean of three runs.}
+\label{tab:ownmeasure}
 \end{table*}
 
 \begin{table*}[!htb]
