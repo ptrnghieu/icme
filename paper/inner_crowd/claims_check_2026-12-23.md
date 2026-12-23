@@ -75,3 +75,40 @@ BALANCE − greedy dương ở mọi ô và mọi cách chấm (trừ mức ng�
 | 3. Phân tích | Vững nhất | "rarely agree on words" nói quá: từ phổ biến nhất vẫn có ở 45–60% câu trả lời |
 
 Câu dễ bị phản biện nhất: "surpassing strong baselines fine-tuned for the task" (abstract). Câu thay an toàn hơn: "on par with the strongest systems fine-tuned for the task", kèm một câu về MER-R1 ở §4.3. "Better predictions" ở kết luận nên viết thành "higher EW-F".
+
+## Bổ sung 23/12: vì sao BALANCE hơn Clip-F khoảng 1 điểm (`explore/ovmer/v55_clipf_gain.py`, `data/clipf_gain_v55.json`)
+- Hai decoder phủ cùng nhóm cảm xúc ở 38–67% số clip. Ở các clip còn lại BALANCE giữ thêm khoảng một từ: recall trung bình tăng 3,6–6,6, precision giảm 1,4–2,4, ở cả 8 ô.
+- Cùng một mức đánh đổi nhưng giá trị khác nhau: +2,5 đến +2,8 EW-F trên MER2025-FG (recall thấp hơn precision), +0,3 trên EmoS-MELD (recall đã cao hơn precision). Thứ tự của mức tăng trùng thứ tự của λ_ref ở cả hai backbone.
+- Mức tăng có ý nghĩa: CI loại 0 ở 6/6 ô MER (và 3/3 ô MER của Omni-3B); bằng khoảng một nửa mức hơn MBR (1,34/2,65 và 1,35/3,09); bằng gần 60% mức mà λ chọn bằng nhãn đạt được so với Clip-F (1,34/2,33 và 1,35/2,26). EmoS-MELD: CI chứa 0 ở cả ba backbone.
+- Theo F trung bình từng clip, hai decoder gần bằng nhau (trung bình +0,16, lượt 1) → chỉ viết "EW-F cao hơn".
+- Bài hiện mới giải thích hai decoder khác nhau ở đâu (§5.3), chưa giải thích độ lớn. Đoạn đề xuất cho cuối "Size and disagreement", câu thay ở §4.2 và bảng phụ lục đã gửi user, chờ duyệt. Bảng:
+
+```latex
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l cccc}
+\toprule
+& MER25 & MER26 & OV & EmoS \\
+\midrule
+\multicolumn{5}{l}{\emph{Qwen2.5-Omni-7B}} \\
+Same groups (\%) & 56 & 67 & 66 & 60 \\
+\textsc{Clip-F} precision & 73.9 & 78.5 & 70.2 & 51.7 \\
+\textsc{Clip-F} recall & 57.7 & 67.4 & 67.8 & 72.0 \\
+$\Delta$ precision & $-$2.4 & $-$1.8 & $-$1.4 & $-$1.5 \\
+$\Delta$ recall & +5.9 & +3.9 & +3.6 & +4.2 \\
+$\Delta$ EW-F & +2.53 & +1.38 & +1.13 & +0.32 \\
+\midrule
+\multicolumn{5}{l}{\emph{MiniCPM-o-2.6}} \\
+Same groups (\%) & 47 & 55 & 55 & 38 \\
+\textsc{Clip-F} precision & 70.3 & 72.5 & 61.8 & 39.5 \\
+\textsc{Clip-F} recall & 56.7 & 67.5 & 62.5 & 63.1 \\
+$\Delta$ precision & $-$1.7 & $-$1.8 & $-$1.7 & $-$1.8 \\
+$\Delta$ recall & +6.2 & +4.3 & +3.9 & +6.6 \\
+$\Delta$ EW-F & +2.84 & +1.32 & +0.94 & +0.31 \\
+\bottomrule
+\end{tabular}
+\caption{\balance{} compared with \textsc{Clip-F}: share of clips on which both cover the same groups on all five wheels, average precision and recall of \textsc{Clip-F}, and the change ($\Delta$) obtained with \balance{}. Main backbone: mean of three runs.}
+\label{tab:clipfgain}
+\end{table}
+```
