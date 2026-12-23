@@ -59,11 +59,13 @@ BALANCE − greedy dương ở mọi ô và mọi cách chấm (trừ mức ng�
 
 ## 5. Dữ kiện khác đã kiểm
 - **Hai backbone dùng chung LLM.** Model card MiniCPM-o-2.6: "based on SigLip-400M, Whisper-medium-300M, ChatTTS-200M, and Qwen2.5-7B"; báo cáo Qwen2.5-Omni (2503.20215): LLM "initialized using the parameters from Qwen2.5". Bài chưa nêu.
-- **MER-R1** (2606.27652v1, 26/06/2026, "Under review") báo 70,68 trên OV-MERD+, cao hơn 70,07, và tinh chỉnh chính Qwen2.5-Omni (SFT rồi RL), tức cùng họ backbone với bài. Bài trích ở phần mở đầu nhưng không nêu số. Quy định ARR (`cfp.md`, Citation and Comparison) chỉ miễn so sánh với bài đăng dưới 3 tháng trước hạn, kể cả bài chưa bình duyệt.
+- **MER-R1** (2606.27652v1, 26/06/2026, "Under review") báo 70,68 trên OV-MERD+, cao hơn 70,07, và tinh chỉnh chính Qwen2.5-Omni (SFT rồi RL), tức cùng họ backbone với bài. Bài trích ở phần mở đầu nhưng không nêu số. Quy định ARR (`cfp.md`, Citation and Comparison) miễn so sánh với bài ra dưới 3 tháng trước hạn. **Đính chính:** hướng dẫn cho reviewer (`reviewerguidelines.md`, H12) chỉ coi thiếu bài liên quan là lỗi khi bài đó đã được công bố chính thức; bài mới có trên arXiv thuộc mục góp ý. MER-R1 vì vậy không bắt buộc phải so sánh.
 - **Decoder tối ưu đúng J** (`v45`, 3 lượt): BALANCE hơn +1,25 / +0,28 / +0,30 và kém −0,14 [−0,41; +0,11] trên EmoS-MELD. Bài báo J* nhưng không báo EW-F của nghiệm đó.
 - **λ = 1 không phải giá trị cho điểm trung bình cao nhất:** 67,61 so với 68,18 ở λ = 1,5 (Omni-7B, lượt 1).
 - **Nhãn OV-MERD:** bài gốc (2410.01495) dựng bằng phối hợp người và LLM; AffectGPT-RL (Phụ lục J.2) ghi "fully annotated by humans". EmoS-MELD dùng bộ 28 loại đóng của GoEmotions. Câu "four human-annotated OV-MER benchmarks" cần viết chính xác hơn; Phụ lục B.1 chưa mô tả OV-MERD+.
 - Chứng minh Mệnh đề 1 và 2 đọc lại từng bước: đúng.
+- **Dự đoán hằng số** (cùng một tập 4–5 từ cho mọi clip, chọn bằng nhãn; `v53_claims_constant.py`): 57,97 / 56,03 / 49,24 / 38,01 (MER2025-FG / MER2026-FG / OV-MERD+ / EmoS-MELD). Trên MER2025-FG số này cao hơn greedy (54,64). BALANCE với Omni-7B cao hơn dự đoán hằng số 9,3 / 17,9 / 20,8 / 22,4 điểm.
+- **Độ dài:** phần nội dung hiện kết thúc ở trang 12; ARR giới hạn 8 trang (không tính Limitations, tài liệu tham khảo, phụ lục), vượt thì bị desk reject.
 
 ## 6. Kết luận theo từng contribution
 | Contribution | Đánh giá | Cần sửa |
