@@ -1,0 +1,202 @@
+{
+"7B/MER2026-FG/seed1": {
+"cell": "7B/MER2026-FG/seed1",
+"n": 997,
+"ewf": {
+"bal": 73.5,
+"clip_paper": 72.19,
+"clip_eq4": 72.42
+},
+"words": {
+"bal": 2.37,
+"clip_paper": 2.04,
+"clip_eq4": 1.98
+},
+"bal_minus_paper": [
+1.31,
+0.65,
+2.03
+],
+"bal_minus_eq4": [
+1.08,
+0.48,
+1.71
+],
+"same_set": 83.8
+},
+"MC/OV-MERD+/seed1": {
+"cell": "MC/OV-MERD+/seed1",
+"n": 532,
+"ewf": {
+"bal": 63.07,
+"clip_paper": 62.03,
+"clip_eq4": 62.35
+},
+"words": {
+"bal": 3.05,
+"clip_paper": 2.61,
+"clip_eq4": 2.58
+},
+"bal_minus_paper": [
+1.04,
+0.23,
+1.89
+],
+"bal_minus_eq4": [
+0.72,
+-0.01,
+1.48
+],
+"same_set": 79.1
+},
+"7B/OV-MERD+/seed1": {
+"cell": "7B/OV-MERD+/seed1",
+"n": 532,
+"ewf": {
+"bal": 69.97,
+"clip_paper": 68.5,
+"clip_eq4": 68.54
+},
+"words": {
+"bal": 2.56,
+"clip_paper": 2.2,
+"clip_eq4": 2.14
+},
+"bal_minus_paper": [
+1.46,
+0.6,
+2.4
+],
+"bal_minus_eq4": [
+1.43,
+0.6,
+2.31
+],
+"same_set": 87.8
+},
+"MC/MER2026-FG/seed1": {
+"cell": "MC/MER2026-FG/seed1",
+"n": 997,
+"ewf": {
+"bal": 71.13,
+"clip_paper": 69.21,
+"clip_eq4": 69.79
+},
+"words": {
+"bal": 2.97,
+"clip_paper": 2.59,
+"clip_eq4": 2.53
+},
+"bal_minus_paper": [
+1.92,
+1.27,
+2.54
+],
+"bal_minus_eq4": [
+1.34,
+0.74,
+1.95
+],
+"same_set": 74.5
+},
+"MC/EmoS-MELD/seed1": {
+"cell": "MC/EmoS-MELD/seed1",
+"n": 1932,
+"ewf": {
+"bal": 48.85,
+"clip_paper": 48.53,
+"clip_eq4": 48.56
+},
+"words": {
+"bal": 3.75,
+"clip_paper": 3.03,
+"clip_eq4": 2.98
+},
+"bal_minus_paper": [
+0.33,
+-0.2,
+0.85
+],
+"bal_minus_eq4": [
+0.29,
+-0.23,
+0.8
+],
+"same_set": 76.7
+},
+"7B/EmoS-MELD/seed1": {
+"cell": "7B/EmoS-MELD/seed1",
+"n": 1931,
+"ewf": {
+"bal": 60.08,
+"clip_paper": 60.04,
+"clip_eq4": 59.88
+},
+"words": {
+"bal": 2.95,
+"clip_paper": 2.47,
+"clip_eq4": 2.46
+},
+"bal_minus_paper": [
+0.04,
+-0.44,
+0.54
+],
+"bal_minus_eq4": [
+0.2,
+-0.29,
+0.68
+],
+"same_set": 90.0
+},
+"7B/MER2025-FG/seed1": {
+"cell": "7B/MER2025-FG/seed1",
+"n": 1000,
+"ewf": {
+"bal": 66.91,
+"clip_paper": 64.59,
+"clip_eq4": 64.68
+},
+"words": {
+"bal": 2.85,
+"clip_paper": 2.32,
+"clip_eq4": 2.28
+},
+"bal_minus_paper": [
+2.32,
+1.71,
+2.93
+],
+"bal_minus_eq4": [
+2.23,
+1.69,
+2.81
+],
+"same_set": 86.7
+},
+"MC/MER2025-FG/seed1": {
+"cell": "MC/MER2025-FG/seed1",
+"n": 1000,
+"ewf": {
+"bal": 65.52,
+"clip_paper": 62.45,
+"clip_eq4": 63.09
+},
+"words": {
+"bal": 3.31,
+"clip_paper": 2.77,
+"clip_eq4": 2.71
+},
+"bal_minus_paper": [
+3.07,
+2.33,
+3.81
+],
+"bal_minus_eq4": [
+2.43,
+1.81,
+3.02
+],
+"same_set": 71.1
+}
+}
