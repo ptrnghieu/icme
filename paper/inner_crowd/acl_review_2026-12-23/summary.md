@@ -11,7 +11,7 @@ Bản được chấm: PDF dựng từ `submission/main.tex` ngày 23/12 (33 tra
 - **Bảng 1:** thêm Clip-F với β chọn trên benchmark. BALANCE (λ chọn tương tự) hơn ở 8/8 ô, 0,1–1,2 điểm, CI loại 0 ở 6/8 ô.
 - **§4–§5:** các mục 2.2–2.6 và bảng ở mục 3, cộng EW-F mức 2.
 - **Số mới phát sinh khi ghép:** (a) so ở cùng số *nhóm* thay vì cùng số từ, Agent-MER và Top-k chỉ kém 0,1–4,2 điểm (cùng số từ: 2,8–12,7), nên câu cũ "reflects which words are kept, not how many" đã bỏ; (b) 16 câu trả lời của một clip khác cũng phủ 64–69% số nhóm của nhãn (Omni-7B); (c) làm thưa nhãn MER2025-FG còn 0,7 nhóm thì λ = 2 chuyển từ +2,4 thành −0,5 điểm và ngưỡng 0,10 của MultiMER mất 1,8 điểm; (d) Bảng chuyển tham số dùng MiniCPM-o-2.6 thay cho Omni-3B.
-- **Chưa làm:** mục 4; câu khai báo hai model cùng dựng trên Qwen2.5-7B (quyết định cũ của user); một câu trong Related Work (phần đã chốt) mà R1 cho là chưa chính xác: "BALANCE determines this size by scoring whole sets under EW-F" (đúng ra là theo mục tiêu suy ra từ EW-F).
+- **Chưa làm:** mục 4; câu khai báo hai model cùng dựng trên Qwen2.5-7B (quyết định cũ của user); câu trong Related Work mà R1 cho là chưa chính xác ("scoring whole sets under EW-F") đã đổi thành "with an objective derived from EW-F" sau khi user duyệt.
 
 ## 1. Điểm
 
