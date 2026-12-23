@@ -16,7 +16,9 @@ Bản được chấm: PDF dựng từ `submission/main.tex` ngày 23/12 (33 tra
 
 Cả ba ghi sẽ nâng Overall lên 3,5 nếu sửa các điểm dưới đây; không điểm nào cần chạy lại model. Để lên 4, họ đòi bằng chứng ngoài OV-MER hoặc so sánh với người chấm.
 
-Phần đứng vững: hai reviewer tự chứng minh lại và thử số hai mệnh đề, không thấy sai; cả ba tính lại bảng kết quả và khớp.
+Phần đứng vững: cả ba tự kiểm lại chứng minh của hai mệnh đề và thử bằng số, không thấy sai; cả ba tính lại các bảng kết quả và khớp.
+
+Chiều ngược lại: R3 sẽ hạ Soundness xuống 2,5 nếu hai câu về bảo đảm và về mật độ nhãn trong abstract giữ nguyên. R1 sẽ hạ Overall xuống 2,5 nếu ở cùng số từ, phần lớn CI so với Clip-F chứa 0; kết quả đo là 4/8 ô loại 0 (mục 2.4). R3 cũng ghi sẽ nâng điểm kể cả khi số theo từng clip bất lợi, miễn là claim viết đúng theo số đó.
 
 ## 2. Các điểm cả ba cùng nêu
 
