@@ -8,7 +8,7 @@ description prompt or PROMPT_DIRECT, English subtitle. The chat text comes from 
 Sampling = S2 of t1_describe.py (temperature 1.0, min_p 0.05, no top-p, no top-k); stop at <|im_end|> / <|endoftext|>;
 per-request seed 1000 (as block 0 of t1_describe.py; draws differ from transformers, so samples are not identical by design).
 Per clip: optional greedy request, then one request with n samples. Clips are sent in batches of --batch clips per generate call.
-Output lines: {key, ds, ok, engine, prompt, greedy, greedy_n_tok, greedy_ended, samples, n_tok, ended, prompt_tokens, frames, sec_media,
+Output lines: {key, ds, ok, seed (since 2026-12-23), engine, prompt, greedy, greedy_n_tok, greedy_ended, samples, n_tok, ended, prompt_tokens, frames, sec_media,
                sec_greedy, sec_samples (batch generate times divided by the clips in the batch), max_pixels}.
 If a batch fails (for example a prompt longer than --max_model_len), its clips are retried one by one, stepping down the frame
 resolution as t1_describe.py does after an OOM (PIXEL_LEVELS); the level used is recorded as max_pixels.
@@ -186,7 +186,7 @@ def main(a):
             for it in batch:
                 try:
                     inp, sm, shape = bld(it)
-                    inps.append(inp); recs.append(dict(key=it["key"], ds=it["ds"], ok=True, cfg=a.cfg, engine="vllm", prompt=a.prompt, model=a.model, family=a.family, modalities=a.modalities,
+                    inps.append(inp); recs.append(dict(key=it["key"], ds=it["ds"], ok=True, cfg=a.cfg, seed=a.seed, engine="vllm", prompt=a.prompt, model=a.model, family=a.family, modalities=a.modalities,
                                                        sec_media=round(sm, 2), frames=list(shape)))
                 except Exception as e:  # noqa: BLE001
                     fo.write(json.dumps(dict(key=it["key"], ds=it["ds"], ok=False, engine="vllm", err=f"{type(e).__name__}: {str(e)[:300]}")) + "\n")

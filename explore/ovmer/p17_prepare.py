@@ -71,7 +71,7 @@ if __name__ == "__main__":
     ap.add_argument("--sets", default="OV-MERD+,MER2025-FG,EmoS-MELD",
                     help="tuning on Kaggle uses MER2025-FG only, so OV-MERD+ media and labels are never touched")
     a = ap.parse_args(); os.makedirs(a.work, exist_ok=True)
-    items = mer_sets(a) + (emos_meld(a) if "EmoS-MELD" in a.sets.split(",") else [])
+    items = (mer_sets(a) if {"OV-MERD+", "MER2025-FG"} & set(a.sets.split(",")) else []) + (emos_meld(a) if "EmoS-MELD" in a.sets.split(",") else [])
     with open(a.out, "w", encoding="utf-8") as f:
         for it in items:
             f.write(json.dumps(it, ensure_ascii=False) + "\n")
