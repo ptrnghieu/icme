@@ -1,13 +1,13 @@
 """Composite figures of the main text (2026-12-22, figure plan of the checklist of 14/12). Aggregate numbers only; vector PDF, one style (rcParams,
 decoder colours and helpers come from figures_v3.py, which still draws the per-benchmark appendix figures).
 Encoding: decoder = colour of figures_v3.C; benchmark = ordinal ramp from the densest to the sparsest references, plus its own marker.
-Inputs: data/analyses_v48.json, data/analyses_v49.json, data/frontier.json, app_ncurve.tex. Usage: python figures_v4.py"""
+Inputs: data/analyses_v48.json, data/analyses_v49.json, data/frontier.json, data/reference_size_v58.json, app_ncurve.tex. Usage: python figures_v4.py"""
 import json, re
 import numpy as np
 import figures_v3 as V3
 from figures_v3 import plt, C, LS, INK, SUB, COL, TEXT, save
 
-A8, A9, FR = V3.A, json.load(open("data/analyses_v49.json")), V3.F
+A8, A9, FR, RS = V3.A, json.load(open("data/analyses_v49.json")), V3.F, json.load(open("data/reference_size_v58.json"))
 SETS = ["MER2025-FG", "MER2026-FG", "OV-MERD+", "EmoS-MELD"]
 SH = dict(zip(SETS, ("MER25", "MER26", "OV", "EmoS")))
 RAMP = dict(zip(SETS, ("#4a0d3f", "#8f2a74", "#cc5a9f", "#e58abf"))); MK = dict(zip(SETS, ("o", "s", "^", "D")))
@@ -170,9 +170,10 @@ def density():
         L = g("7B", s)["D"]["lam"]; x = sorted(float(z) for z in L); e = {z: L[f"{z}"]["ew"] - L["1.0"]["ew"] for z in x}; b.plot(x, [e[z] for z in x], color=RAMP[s], lw=1.5); m = max(x, key=e.get); b.plot([m], [e[m]], MK[s], ms=4.8, color=RAMP[s], label=SH[s], ls="-", zorder=4, **W)
     b.set_xscale("log", base=2); b.set_xticks([0.25, 0.5, 1, 2, 4]); b.set_xticklabels(["¼", "½", "1", "2", "4"]); b.minorticks_off(); b.axvline(1, color=SUB, lw=0.7, ls=(0, (1, 1.5))); b.set_ylim(-7, 3); b.set_xlabel("Rate $\\lambda$", labelpad=2); title(b, "b", "Change in EW-F")
     th = g("7B", "MER2025-FG")["D"]["thin"]; t = [th[f"group{k}"] for k in range(1, 7)]; c.plot([z["groups"] for z in t], [z["lam"] for z in t], color=C["BALANCE"], marker="o", ms=3.4, lw=1.6, **W)
+    q = [RS[f"7B/{s}"] for s in SETS]; c.plot(np.mean([z["size"] for z in q], 0), np.exp(np.mean(np.log([z["best"] for z in q]), 0)), color=C["GREEDY"], marker="o", ms=4, lw=1.4, ls=(0, (3, 1.4)), **W)  # references built from the answers
     for s in SETS:
         r = g("7B", s)["D"]; L = r["lam"]; c.plot([r["ref"]], [float(max(L, key=lambda z: L[z]["ew"]))], MK[s], ms=5, color=RAMP[s], zorder=5, **W)
-    c.set_xlim(0.55, 2.4); c.set_ylim(0.4, 2.4); c.set_yticks([0.5, 1, 1.5, 2]); c.set_xlabel("Groups per reference", labelpad=2); title(c, "c", "Best rate $\\lambda$"); c.text(1.1, 1.78, "MER25,\nthinned", fontsize=6.3, ha="center", linespacing=0.95)
+    c.set_xlim(0.55, 2.65); c.set_ylim(0.4, 3.0); c.set_yticks([0.5, 1, 1.5, 2, 2.5]); c.set_xlabel("Groups per reference", labelpad=2); title(c, "c", "Best rate $\\lambda$"); c.text(1.02, 1.72, "MER25,\nthinned", fontsize=6.3, ha="center", linespacing=0.95); c.text(1.93, 2.62, "built from\nanswers", fontsize=6.3, ha="center", linespacing=0.95)
     from matplotlib.colors import LinearSegmentedColormap
     cm = LinearSegmentedColormap.from_list("d", ["#d95b18", "#f8b794", "#f3f3f3", "#9cc4f5", "#1c66bd"]); M, rows = [], []
     for m, nm in (("BALANCE", "$\\lambda$"), ("MULTIMER", "$\\tau$")):
