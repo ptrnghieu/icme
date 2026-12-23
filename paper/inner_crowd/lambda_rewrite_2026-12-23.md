@@ -119,25 +119,25 @@ Adding the two optimality conditions, $p_i(\hat Y_i)+\lambda r_i(\hat Y_i)\ge p_
 The ratio $\bar p/\bar r$ thus never increases with $\lambda$, while $\sqrt\lambda$ does. The condition $\lambda=(\bar p/\bar r)^2$ of Proposition~\ref{prop:main} is therefore met at a single rate, up to jumps of order $1/n$ where the decision for a clip changes, and this rate lies between one and the value of $(\bar p/\bar r)^2$ at $\lambda=1$. In all eight cases, the rate at $J^\star$ lies in this range (Tables~\ref{tab:optgap} and~\ref{tab:ratecost}).
 
 \begin{proof}[Proof of Proposition~\ref{prop:gap}]
-Let $\rho=\bar p/\bar r$ for the predictions with $\lambda=1$. For any other choice with averages $x$ and $y$, $F(x,y)\le\frac{x+y}2\le\frac{\bar p+\bar r}2$, because a harmonic mean does not exceed the arithmetic mean and $\lambda=1$ maximizes $p_i+r_i$ for every clip. Hence
+Let $\kappa=\bar p/\bar r$ for the predictions with $\lambda=1$. For any other choice with averages $x$ and $y$, $F(x,y)\le\frac{x+y}2\le\frac{\bar p+\bar r}2$, because a harmonic mean does not exceed the arithmetic mean and $\lambda=1$ maximizes $p_i+r_i$ for every clip. Hence
 \[
-\frac{J}{J^\star}\;\ge\;\frac{2\bar p\bar r}{\bar p+\bar r}\cdot\frac{2}{\bar p+\bar r}=\frac{4\rho}{(1+\rho)^2}\;\ge\;\frac{4c}{(1+c)^2}.
+\frac{J}{J^\star}\;\ge\;\frac{2\bar p\bar r}{\bar p+\bar r}\cdot\frac{2}{\bar p+\bar r}=\frac{4\kappa}{(1+\kappa)^2}\;\ge\;\frac{4c}{(1+c)^2}.
 \]
-The last step holds because $4\rho/(1+\rho)^2$ is the same for $\rho$ and $1/\rho$ and increases for $\rho\le1$.
+The last step holds because $4\kappa/(1+\kappa)^2$ is the same for $\kappa$ and $1/\kappa$ and increases for $\kappa\le1$.
 
 For the second part, let $\lambda>1$; the case $\lambda<1$ follows by exchanging precision and recall. Consider one clip with two candidate sets. Set $A$ has $(p,r)=(\frac sc,s)$, and set $B$ has $p=r=s\,\frac{1/c+\lambda}{1+\lambda}$. Their ratios are $1/c$ and one, and both have the same value of $p+\lambda r$, so the rate $\lambda$ may return $A$ and does so if the precision of $A$ is raised by any small amount. The share of $J^\star$ that it attains is
 \[
 \frac{F(A)}{F(B)}=\frac{2c(1+\lambda)}{(1+c)(1+c\lambda)}<\frac{4c}{(1+c)^2},
 \]
-since $2(1+c\lambda)-(1+c)(1+\lambda)=(c-1)(\lambda-1)>0$. Such values arise from sets: if a share $q$ of the answers has $m$ groups, $k$ of them in $G(Y)$, and the other answers have none in $G(Y)$, then $p(Y)=qk/|G(Y)|$ and $r(Y)=qk/m$. Such values approximate any pair, and the strict inequality is preserved.
+since $2(1+c\lambda)-(1+c)(1+\lambda)=(c-1)(\lambda-1)>0$. Such values arise from sets: if a share $q$ of the answers has $m$ groups, $k$ of them in $G(Y)$, and the other answers have none in $G(Y)$, then $p(Y)=qk/|G(Y)|$ and $r(Y)=qk/m$. Such values approximate the two pairs above arbitrarily closely, which preserves the strict inequality.
 \end{proof}
 
 \paragraph{Other rates and prior knowledge.}
 For any fixed rate $\lambda=t^2$, Lemma~\ref{lem:plane} at $\bar p/\bar r=t$ gives $F(x,y)\le\frac{2(x+\lambda y)}{(1+t)^2}$, and the same argument yields
 \[
-\frac{J}{J^\star}\;\ge\;\frac{\rho\,(1+t)^2}{(1+\rho)(\rho+\lambda)},\qquad\rho=\frac{\bar p}{\bar r}.
+\frac{J}{J^\star}\;\ge\;\frac{\kappa\,(1+t)^2}{(1+\kappa)(\kappa+\lambda)},\qquad\kappa=\frac{\bar p}{\bar r}.
 \]
-The right-hand side equals one at $\rho=t$ and decreases on both sides. If $\rho$ is known to lie in $[a,b]$, its smallest value is attained at $a$ or $b$. As $\lambda$ grows, the bound falls at $a$ and rises at $b$; the two are equal for $\lambda=ab$, which therefore has the best guarantee. Knowledge about the annotation can thus enter through the interval: $\lambda=1$ is the choice for an interval $[\frac1c,c]$, which favors neither side, and a benchmark on which precision is expected to exceed recall calls for a higher rate.
+The right-hand side equals one at $\kappa=t$ and decreases on both sides. If $\kappa$ is known to lie in $[a,b]$, its smallest value is attained at $a$ or $b$. As $\lambda$ grows, the bound falls at $a$ and rises at $b$; the two are equal for $\lambda=ab$, which therefore guarantees the largest share. Knowledge about the annotation can thus enter through the interval: $\lambda=1$ is the choice for an interval $[\frac1c,c]$, which favors neither side, and a benchmark on which precision is expected to exceed recall calls for a higher rate.
 ```
 
 ### 3.8. Phụ lục A.2, đầu đoạn "Five wheels." thêm
