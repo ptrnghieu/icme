@@ -54,6 +54,7 @@ Nguồn: https://2027.aclweb.org/calls/main/ (HTTP 200), `acl-org/aclrollingrevi
 | Bài nộp song song liên quan | Bài liên quan có tác giả trùng phải trích dẫn nhau và nộp bản ẩn danh trong mục "concurrent submissions" → áp dụng cho bài COLING 2027 nếu bài ACL cũng về cảm xúc. |
 | **Sustainable reviewing (từ 10/2026)** | Mỗi bài phải có **một service contributor đủ chuẩn**; nếu không, bài vào bốc thăm và có thể bị desk reject. Chuẩn: người có PhD hoặc vị trí postdoc/giảng viên cần ≥ 2 bài ở venue CL lớn (ACL, EMNLP, NAACL, EACL, COLING, TACL, …) hoặc venue liên quan được công nhận (cho track Speech: Interspeech, ICASSP; ML: AAAI, IJCAI, NeurIPS, ICLR, ICML, …); nghiên cứu sinh cần ≥ 3 bài. |
 | Tác giả | Từ 10/2026, mọi tác giả phải có tài khoản OpenReview kèm ORCID. |
+| Phân bố điểm (đọc 2026-12-23) | ARR tháng 1/2026 (stats.aclrollingreview.org/iterations/2026/january, 9.177 bài có điểm, làm tròn tới 0,5): trung bình review ≥ 3,0: 42,2%; ≥ 3,5: 10,8%; ≥ 4,0: 0,8%. Meta-review ≥ 3,0: 53,9%; ≥ 3,5: 23,7%; ≥ 4,0: 8,1%. ACL 2026 (2026.acl-long.0, lời mở đầu): 12.148 bài nộp, main 18,9%, Findings 17,8%. |
 | Các đợt sau | `dates.md` mới liệt kê tới đợt tháng 10/2026. Venue sau ACL 2027 (ví dụ EMNLP 2027) chưa công bố. EMNLP 2026 nhận bài ARR muộn nhất 25/05/2026, nhưng đây không phải lịch 2027. |
 
 ---
