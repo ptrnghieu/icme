@@ -73,7 +73,9 @@ F(p',r')\le F(\bar p,\bar r)+\frac{(\bar p-\bar r)^2}{2(\bar p+\bar r)}.
 A harmonic mean never exceeds the arithmetic mean, so $F(p',r')\le\frac12(p'+r')$. Since $\hat Y_i$ maximizes $p_i+r_i$ on every clip, $\frac12(p'+r')\le\frac12(\bar p+\bar r)$. The difference between $\frac12(\bar p+\bar r)$ and $F(\bar p,\bar r)$ is the added term.
 \end{proof}
 
-\balance{} can thus be improved only to the extent that its average precision and recall differ. With the sampled answers as references, the score is $J$, and the bound amounts to 0.2--1.0 points on the three benchmarks. The maximum $J^\star$, which is found without labels by iterating Eq.~\ref{eq:rule} over the whole test set, exceeds the $J$ of \balance{} by 0.1--0.3 points (Table~\ref{tab:optgap}). Appendix~\ref{app:v1proof} treats the case of five wheels and other fixed rates. For F-measures of classifiers, \citet{parambath2014fmeasures} bound the loss that results from an approximate rate.
+\balance{} can thus be improved only to the extent that its average precision and recall differ. With the sampled answers as references, the score is $J$, and the bound amounts to 0.2--1.0 points on the three benchmarks. The maximum $J^\star$, which is found without labels by iterating Eq.~\ref{eq:rule} over the whole test set, exceeds the $J$ of \balance{} by 0.1--0.3 points (Table~\ref{tab:optgap}). Appendix~\ref{app:v1proof} treats the case of five wheels. For F-measures of classifiers, \citet{parambath2014fmeasures} bound the loss that results from an approximate rate.
+
+Equal weights are also the safest fixed rate. Suppose it is only known that $\bar p/\bar r$ lies between $1/c$ and $c$, so that either precision or recall may be higher. Then $\lambda=1$ attains at least the share $4c/(1+c)^2$ of the best score, and every other fixed rate has a smaller guarantee (Appendix~\ref{app:v1proof}). For $c=1.5$, the guarantee is 96\% with $\lambda=1$ and 87\% with $\lambda=2$ or $\lambda=0.5$.
 
 \subsection{Relation to Existing Decoders}
 \label{sec:decoders}
