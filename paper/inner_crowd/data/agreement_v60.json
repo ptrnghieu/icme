@@ -1,0 +1,110 @@
+{
+"7B/MER2025-FG/seed1": {
+"clips": 1000,
+"any_word": 0.582,
+"any_group": 0.8898,
+"maj_words": 0.815,
+"majority_output": 1.233,
+"sim_words": 0.1716,
+"sim_groups": 0.4694
+},
+"7B/OV-MERD+/seed1": {
+"clips": 532,
+"any_word": 0.7049,
+"any_group": 0.9436,
+"maj_words": 1.0094,
+"majority_output": 1.3045,
+"sim_words": 0.213,
+"sim_groups": 0.5289
+},
+"7B/EmoS-MELD/seed1": {
+"clips": 1931,
+"any_word": 0.6541,
+"any_group": 0.9439,
+"maj_words": 0.9311,
+"majority_output": 1.2771,
+"sim_words": 0.1862,
+"sim_groups": 0.491
+},
+"7B/MER2026-FG/seed1": {
+"clips": 998,
+"any_word": 0.7275,
+"any_group": 0.9076,
+"maj_words": 1.0992,
+"majority_output": 1.3717,
+"sim_words": 0.2125,
+"sim_groups": 0.5305
+},
+"MC/MER2026-FG/seed1": {
+"clips": 998,
+"any_word": 0.5601,
+"any_group": 0.8565,
+"maj_words": 0.7796,
+"majority_output": 1.2194,
+"sim_words": 0.1498,
+"sim_groups": 0.4504
+},
+"MC/MER2025-FG/seed1": {
+"clips": 1000,
+"any_word": 0.462,
+"any_group": 0.8302,
+"maj_words": 0.59,
+"majority_output": 1.128,
+"sim_words": 0.1254,
+"sim_groups": 0.4051
+},
+"MC/OV-MERD+/seed1": {
+"clips": 532,
+"any_word": 0.5113,
+"any_group": 0.8778,
+"maj_words": 0.6541,
+"majority_output": 1.1429,
+"sim_words": 0.1351,
+"sim_groups": 0.4486
+},
+"MC/EmoS-MELD/seed1": {
+"clips": 1932,
+"any_word": 0.3856,
+"any_group": 0.9007,
+"maj_words": 0.4736,
+"majority_output": 1.088,
+"sim_words": 0.1024,
+"sim_groups": 0.3808
+},
+"3B/MER2025-FG/seed1": {
+"clips": 1000,
+"any_word": 0.578,
+"any_group": 0.8818,
+"maj_words": 0.787,
+"majority_output": 1.209,
+"sim_words": 0.1619,
+"sim_groups": 0.4314
+},
+"3B/OV-MERD+/seed1": {
+"clips": 532,
+"any_word": 0.6936,
+"any_group": 0.9256,
+"maj_words": 1.0263,
+"majority_output": 1.3327,
+"sim_words": 0.2032,
+"sim_groups": 0.5065
+},
+"3B/EmoS-MELD/seed1": {
+"clips": 1931,
+"any_word": 0.6908,
+"any_group": 0.9442,
+"maj_words": 1.0456,
+"majority_output": 1.3547,
+"sim_words": 0.1991,
+"sim_groups": 0.4849
+},
+"3B/MER2026-FG/seed1": {
+"clips": 998,
+"any_word": 0.6864,
+"any_group": 0.9142,
+"maj_words": 1.0321,
+"majority_output": 1.3457,
+"sim_words": 0.2013,
+"sim_groups": 0.4977
+}
+}

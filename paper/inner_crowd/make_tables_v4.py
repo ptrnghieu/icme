@@ -88,7 +88,7 @@ def ablation():
         bal = [g(b, s)["A"]["balance"] for s in S]; body.append("\\multicolumn{5}{l}{\\emph{%s}} \\\\" % nm); row = lambda n, v: body.append(n + " & " + " & ".join(f"{x:.2f}" for x in v) + " \\\\")  # noqa: E731
         body.append("\\balance{} & " + " & ".join("\\textbf{%.2f}" % x for x in bal) + " \\\\"); body.append("\\cmidrule(l){1-5}")
         dr = lambda n, v: body.append("\\quad " + n + " & " + " & ".join(sg(x - y) for x, y in zip(v, bal)) + " \\\\")  # noqa: E731
-        ex = lambda k: [A8[f"{b}/{s}/seed1"][k] for s in S]; dr("per-clip EW-F as objective (\\textsc{Clip-F})", ex("ewf_clipf")); dr("one sampled answer as output", grid[b][1]); dr("both (MBR)", ex("ewf_mbr"))  # noqa: E731
+        ex = lambda k: [A8[f"{b}/{s}/seed1"][k] for s in S]; dr("per-clip F-score as objective (\\textsc{Clip-F})", ex("ewf_clipf")); dr("one sampled answer as output", grid[b][1]); dr("both (MBR)", ex("ewf_mbr"))  # noqa: E731
         body.append("\\cmidrule(l){1-5}")
         for k, n in (("word", "words instead of groups"), ("independent", "groups treated as independent"), ("greedy_search", "greedy instead of exhaustive search")):
             dr(n, [g(b, s)["A"]["rows"][k]["ewf"] for s in S])
@@ -281,6 +281,11 @@ def agreement():
             j = t.index("Reference groups covered", i); add = "ECE, each group counted once & " + " & ".join(f"{g(b, s)['I']['ece']:.3f}" for s in S) + " \\\\\n"; t = t[:j] + add + t[j:]
             j = t.index("Spearman $\\rho$, entropy", i); j = t.index("\\\\", j) + 3; add = "".join(f"AURC, {n} & " + " & ".join(f"{g(b, s)['I']['aurc'][k]:.3f}" for s in S) + " \\\\\n" for k, n in (("entropy", "clips ordered by entropy"), ("random", "random order"), ("oracle", "ordered by F-score"))); t = t[:j] + add + t[j:]
         t = t.replace("coverage refers to the union of the answers. The last row correlates", "``each group counted once'' uses the distinct groups of each clip and wheel instead of words. Coverage refers to the union of the answers. The Spearman row correlates").replace("per-clip F-score of \\balance{}.}", "per-clip F-score of \\balance{}. AURC: area under the risk--coverage curve, where the risk is one minus the per-clip F-score (lower is better).}")
+    if "shared by two answers" not in t:  # direct agreement of two answers (explore/ovmer/v60_word_agreement.py)
+        q = json.load(open("data/agreement_v60.json"))
+        for b, nm in (("7B", "Qwen2.5-Omni-7B"), ("MC", "MiniCPM-o-2.6")):
+            j = t.index("\\\\\n", t.index(nm)) + 3; t = t[:j] + "".join(f"{n} shared by two answers (\\%) & " + " & ".join(f"{100 * q[f'{b}/{d}/seed1'][k]:.1f}" for d in ("MER2025-FG", "MER2026-FG", "OV-MERD+", "EmoS-MELD")) + " \\\\\n" for n, k in (("Words", "sim_words"), ("Groups", "sim_groups"))) + t[j:]
+        c = "(first sampling run). Support:"; assert t.count(c) == 1; t = t.replace(c, "(first sampling run). Shared: mean Jaccard similarity of two answers to the same clip, over words and over groups pooled across the wheels. Support:")
     open("app_agreement.tex", "w").write("% rows added by make_tables_v4.py\n" + t)
 
 

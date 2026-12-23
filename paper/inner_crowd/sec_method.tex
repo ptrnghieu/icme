@@ -13,7 +13,7 @@
 \label{fig:method}
 \end{figure*}
 
-\balance{} combines the words of several answers sampled from a frozen MLLM into one set of emotions per clip, without training or labels. Figure~\ref{fig:method} traces the steps on an example clip (Appendix~\ref{app:case}).
+Predicting a set of emotions is a decision under uncertainty: the predicted sets are the actions, the references are the unknown states, the sampled answers express what is known about them, and EW-F is the utility. \balance{} follows from this view. It combines the words of several answers from a frozen MLLM into one set of emotions per clip, without training or labels. Figure~\ref{fig:method} traces the steps on an example clip (Appendix~\ref{app:case}).
 
 \subsection{Problem Formulation}
 \label{sec:task}
@@ -28,7 +28,7 @@ where $\bar P$ and $\bar R$ are the means of $P(\hat Y_i,Y_i)$ and $R(\hat Y_i,Y
 \subsection{Label-Free Objective}
 \label{sec:expected}
 
-At decoding time, sampled answers take the place of the unknown references. A frozen MLLM is sampled $N=16$ times per clip with the official OV-MER prompt, and the official extractor \citep{lian2026affectgptrl} converts the descriptions into sets of emotion words $L_{i1},\ldots,L_{iN}$. With $L$ drawn uniformly from these sets, a candidate set $Y$ has the expected precision and recall
+At decoding time, sampled answers take the place of the unknown references. A frozen MLLM is sampled $N=16$ times per clip with the official OV-MER prompt, and the official extractor \citep{lian2026affectgptrl} converts each description into a set of emotion words. These sets $L_{i1},\ldots,L_{iN}$ are the answers for clip $i$. With $L$ drawn uniformly from them, a candidate set $Y$ has the expected precision and recall
 \begin{equation}
 p_i(Y)=\mathbb{E}[P(Y,L)],\;\; r_i(Y)=\mathbb{E}[R(Y,L)].
 \label{eq:pr}
@@ -54,7 +54,7 @@ The proof (Appendix~\ref{app:v1proof}) replaces $F$ by its tangent plane at $(\b
 \subsection{\balance{}}
 \label{sec:balance}
 
-A decoder that sees neither the references nor the other clips has to fix the rate in advance. Which rate is right depends on the references. On a single clip, whenever prediction and reference share a group, precision divided by recall equals the number of reference groups divided by the number of predicted groups. Extensive references therefore call for a high rate and brief ones for a low rate, but the sampled answers do not reveal which kind a benchmark has (\S\ref{sec:density}). \balance{} sets $\lambda=1$, which gives precision and recall equal weight, and sums over the five wheels $w$:
+A decoder that sees neither the references nor the other clips has to fix the rate in advance. Which rate is right depends on the references. Equation~\ref{eq:rule} ties it to the ratio of precision to recall, and on a clip where prediction and reference share a group, this ratio equals the number of reference groups divided by the number of predicted groups. Dense references therefore call for a high rate and sparse ones for a low rate, but the sampled answers do not reveal which kind a benchmark has (\S\ref{sec:density}). \balance{} sets $\lambda=1$, which gives precision and recall equal weight, and sums over the five wheels $w$:
 \begin{equation}
 \hat Y_i=\arg\max_{Y\in\mathcal D_i}\;\sum_{w=1}^{5}\big[p_{i,w}(Y)+r_{i,w}(Y)\big].
 \label{eq:balance}
@@ -71,7 +71,7 @@ J\;\ge\;\frac{4c}{(1+c)^2}\,J^\star,
 and no other fixed rate guarantees as large a share of $J^\star$ on all such problems.
 \end{proposition}
 
-If precision and recall differ by a factor of at most 1.5, for example, $\lambda=1$ attains at least 96\% of $J^\star$. On the four benchmarks, it attains 99.0--99.9\% (Table~\ref{tab:optgap}). The proof, the case of five wheels, and the best rate for a known range of $\bar p/\bar r$ are given in Appendix~\ref{app:v1proof}. The rate that maximizes $J$ could also be computed without labels, by iterating Eq.~\ref{eq:rule} over the whole test set. However, $J$ takes single answers as references, so this rate stays between 0.68 and 0.87 on every benchmark, whether its references are extensive or brief (\S\ref{sec:density}).
+If precision and recall differ by a factor of at most 1.5, for example, $\lambda=1$ attains at least 96\% of $J^\star$. On the four benchmarks, it attains 99.0--99.9\% (Table~\ref{tab:optgap}). The proof, the case of five wheels, and the best rate for a known range of $\bar p/\bar r$ are given in Appendix~\ref{app:v1proof}. The rate that maximizes $J$ could also be computed without labels, by iterating Eq.~\ref{eq:rule} over the whole test set. However, $J$ takes single answers as references, so this rate hardly differs between benchmarks with dense and with sparse references (\S\ref{sec:density}).
 
 \subsection{Relation to Existing Decoders}
 \label{sec:decoders}

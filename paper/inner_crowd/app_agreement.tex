@@ -8,6 +8,8 @@
 & MER25 & MER26 & OV & EmoS \\
 \midrule
 \multicolumn{5}{l}{\emph{Qwen2.5-Omni-7B}} \\
+Words shared by two answers (\%) & 17.2 & 21.2 & 21.3 & 18.6 \\
+Groups shared by two answers (\%) & 46.9 & 53.0 & 52.9 & 49.1 \\
 AUROC, group support & 0.761 & 0.831 & 0.774 & 0.772 \\
 AUROC, word support & 0.578 & 0.616 & 0.589 & 0.584 \\
 AUROC, each group counted once & 0.749 & 0.809 & 0.783 & 0.777 \\
@@ -21,6 +23,8 @@ AURC, random order & 0.393 & 0.329 & 0.356 & 0.489 \\
 AURC, ordered by F-score & 0.212 & 0.139 & 0.148 & 0.221 \\
 \midrule
 \multicolumn{5}{l}{\emph{MiniCPM-o-2.6}} \\
+Words shared by two answers (\%) & 12.5 & 15.0 & 13.5 & 10.2 \\
+Groups shared by two answers (\%) & 40.5 & 45.0 & 44.9 & 38.1 \\
 AUROC, group support & 0.756 & 0.826 & 0.745 & 0.720 \\
 AUROC, word support & 0.572 & 0.603 & 0.574 & 0.540 \\
 AUROC, each group counted once & 0.737 & 0.794 & 0.735 & 0.707 \\
@@ -35,6 +39,6 @@ AURC, ordered by F-score & 0.225 & 0.166 & 0.201 & 0.320 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Agreement among the 16 sampled answers (first sampling run). Support: share of answers naming a group or a word. AUROC and ECE are computed over all pairs of a wheel and a candidate word mapped on it; ``each group counted once'' uses the distinct groups of each clip and wheel instead of words. Coverage refers to the union of the answers. The Spearman row correlates the entropy of the group votes with the per-clip F-score of \balance{}. AURC: area under the risk--coverage curve, where the risk is one minus the per-clip F-score (lower is better).}
+\caption{Agreement among the 16 sampled answers (first sampling run). Shared: mean Jaccard similarity of two answers to the same clip, over words and over groups pooled across the wheels. Support: share of answers naming a group or a word. AUROC and ECE are computed over all pairs of a wheel and a candidate word mapped on it; ``each group counted once'' uses the distinct groups of each clip and wheel instead of words. Coverage refers to the union of the answers. The Spearman row correlates the entropy of the group votes with the per-clip F-score of \balance{}. AURC: area under the risk--coverage curve, where the risk is one minus the per-clip F-score (lower is better).}
 \label{tab:agreement}
 \end{table}
