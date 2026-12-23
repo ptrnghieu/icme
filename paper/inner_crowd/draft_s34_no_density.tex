@@ -1,0 +1,19 @@
+A decoder that sees neither the references nor the other clips has to fix the rate in advance. Proposition~\ref{prop:main} holds for any distribution of the references, so it also describes the rate that human references call for: it is again the squared ratio of average precision to average recall. On a single clip, precision divided by recall equals the number of groups in the reference divided by the number of predicted groups. A rate of one is therefore appropriate when the references name about as many groups as the decoder predicts, and neither missing nor adding an emotion deserves more weight. \balance{} adopts this neutral rate and sums over the five wheels $w$:
+\begin{equation}
+\hat Y_i=\arg\max_{Y\in\mathcal D_i}\;\sum_{w=1}^{5}\big[p_{i,w}(Y)+r_{i,w}(Y)\big].
+\label{eq:balance}
+\end{equation}
+
+The choice costs little even when the best rate is a different one.
+
+\begin{proposition}\label{prop:gap}
+Consider a single wheel and any distribution of the references. Let every $\hat Y_i$ maximize $p_i+r_i$, with averages $\bar p$ and $\bar r$. Then no other choice of candidate sets scores higher than
+\[
+F(\bar p,\bar r)+\frac{(\bar p-\bar r)^2}{2(\bar p+\bar r)}.
+\]
+\end{proposition}
+\begin{proof}
+A harmonic mean never exceeds the arithmetic mean, so any other choice with averages $p'$ and $r'$ has $F(p',r')\le\frac12(p'+r')$. Since $\hat Y_i$ maximizes $p_i+r_i$ on every clip, $\frac12(p'+r')\le\frac12(\bar p+\bar r)$. The difference between $\frac12(\bar p+\bar r)$ and $F(\bar p,\bar r)$ is the stated term.
+\end{proof}
+
+\balance{} can thus be improved only to the extent that its precision and recall differ. If the sampled answers serve as references, the score is $J$, and the bound is 0.2--1.0 points of EW-F on the three benchmarks. The optimum $J^\star$, found by iterating Eq.~\ref{eq:rule} over the whole test set, is 0.1--0.3 points higher than $J$ of \balance{} (Table~\ref{tab:optgap}).
