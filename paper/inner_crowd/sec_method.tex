@@ -54,23 +54,24 @@ The proof (Appendix~\ref{app:v1proof}) replaces $F$ by its tangent plane at $(\b
 \subsection{\balance{}}
 \label{sec:balance}
 
-The averages in Eq.~\ref{eq:rule} depend on all predictions at once, and the references behind EW-F are unknown at decoding time. \balance{} therefore adopts the rate of the balanced case $\bar p=\bar r$, that is, $\lambda=1$, which gives precision and recall equal weight, and sums over the five wheels $w$:
+A decoder that sees neither the references nor the other clips has to fix the rate in advance. Which rate is right depends on the references. On a single clip, whenever prediction and reference share a group, precision divided by recall equals the number of reference groups divided by the number of predicted groups. Extensive references therefore call for a high rate and brief ones for a low rate, but the sampled answers do not reveal which kind a benchmark has (\S\ref{sec:density}). \balance{} sets $\lambda=1$, which gives precision and recall equal weight, and sums over the five wheels $w$:
 \begin{equation}
 \hat Y_i=\arg\max_{Y\in\mathcal D_i}\;\sum_{w=1}^{5}\big[p_{i,w}(Y)+r_{i,w}(Y)\big].
 \label{eq:balance}
 \end{equation}
 A larger set is preferred when the expected recall it gains exceeds the expected precision it loses. The sets in $\mathcal D_i$ contain up to $M=6$ of the $K=12$ words that appear in the most answers, and no two words with the same groups on all wheels. This leaves at most 2{,}509 sets per clip, all of which are evaluated (Appendix~\ref{app:balancealg}).
 
-With a fixed rate, each clip is decided independently. The cost in terms of $J$ is bounded, because $J$ is the harmonic mean of $\bar p$ and $\bar r$, while \balance{} maximizes their arithmetic mean.
+Among all fixed rates, $\lambda=1$ has the best worst-case guarantee.
 
 \begin{proposition}\label{prop:gap}
-Let $J^\star$ be the maximum of $J$ over all choices of candidate sets. With a single wheel, the predictions of \textup{\balance{}} satisfy
+Let $J^\star$ be the maximum of $J$ over all choices of candidate sets, with a single wheel, and let $c>1$. If $\frac1c\le\bar p/\bar r\le c$ for every choice, the predictions with $\lambda=1$ satisfy
 \[
-J^\star-J\;\le\;\frac{(\bar p-\bar r)^2}{2(\bar p+\bar r)}.
+J\;\ge\;\frac{4c}{(1+c)^2}\,J^\star,
 \]
+and no other fixed rate guarantees as large a share of $J^\star$ on all such problems.
 \end{proposition}
 
-Appendix~\ref{app:v1proof} extends the bound to five wheels. The maximizer of $J$ could also be computed without labels, by iterating Eq.~\ref{eq:rule} over the whole test set. Its rate, however, is determined by the sampled answers alone and does not follow the density of the references (\S\ref{sec:density}), so it would not adapt the predictions to a benchmark.
+If precision and recall differ by a factor of at most 1.5, for example, $\lambda=1$ attains at least 96\% of $J^\star$. On the four benchmarks, it attains 99.0--99.9\% (Table~\ref{tab:optgap}). The proof, the case of five wheels, and the best rate for a known range of $\bar p/\bar r$ are given in Appendix~\ref{app:v1proof}. The rate that maximizes $J$ could also be computed without labels, by iterating Eq.~\ref{eq:rule} over the whole test set. However, $J$ takes single answers as references, so this rate stays between 0.68 and 0.87 on every benchmark, whether its references are extensive or brief (\S\ref{sec:density}).
 
 \subsection{Relation to Existing Decoders}
 \label{sec:decoders}

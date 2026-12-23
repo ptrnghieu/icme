@@ -3,7 +3,7 @@
 \label{sec:analysis}
 %=====================================================================
 
-This section examines what the sampled answers agree on, whether one of them is sufficient, how many emotions are kept, and how these choices depend on annotation density. All analyses use the first sampling run.
+This section examines what the sampled answers agree on, whether one of them is sufficient, how many emotions are kept, and how these choices depend on annotation density. Unless noted otherwise, the analyses use the first sampling run.
 
 \subsection{Agreement among Sampled Answers}
 \label{sec:agreement}
@@ -86,39 +86,20 @@ This difference determines the gain over \textsc{Clip-F} (Table~\ref{tab:clipfga
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_transfer.pdf}
-\caption{Annotation density with the main backbone. (a) Average number of groups per wheel in the references, in one sampled answer, and in the predictions of \balance{}. (b) EW-F of \balance{} with rate $\lambda$ minus its EW-F with $\lambda=1$; markers show the best rate. (c) Best rate against the average number of groups per reference, for the four benchmarks and for MER2025-FG with its references thinned to at most $1,\ldots,6$ distinct emotions. (d) EW-F minus that of \balance{} with $\lambda=1$ when the rate of \balance{} (top) or the threshold of MultiMER (bottom) is selected on the benchmark in the row and applied to the benchmark in the column; bold: selected on the evaluated benchmark.}
+\caption{Annotation density with the main backbone. (a) Average number of groups per wheel in the references, in one sampled answer, and in the predictions of \balance{}. (b) EW-F of \balance{} with rate $\lambda$ minus its EW-F with $\lambda=1$; markers show the best rate. (c) Best rate against the average number of groups per reference, for the four benchmarks, for MER2025-FG with its references thinned to at most $1,\ldots,6$ distinct emotions, and for references built from the sampled answers (one emotion, one to four answers; mean over the benchmarks). (d) EW-F minus that of \balance{} with $\lambda=1$ when the rate of \balance{} (top) or the threshold of MultiMER (bottom) is selected on the benchmark in the row and applied to the benchmark in the column; bold: selected on the evaluated benchmark.}
 \label{fig:transfer}
 \end{figure*}
 
-\begin{table}[t]
-\centering\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{l cccc}
-\toprule
-& MER25 & MER26 & OV & EmoS \\
-\midrule
-Words per reference & 6.2 & 5.1 & 3.8 & 1.3 \\
-\midrule
-\multicolumn{5}{l}{\emph{Qwen2.5-Omni-7B}} \\
-$\lambda_{\text{ref}}$ (references) & 1.29 & 1.16 & 0.91 & 0.43 \\
-$\lambda_{\text{ans}}$ (sampled answers) & 0.69 & 0.83 & 0.76 & 0.71 \\
-$\lambda^\star$ (highest EW-F) & 2.0 & 1.5 & 1.5 & 0.8 \\
-\midrule
-\multicolumn{5}{l}{\emph{MiniCPM-o-2.6}} \\
-$\lambda_{\text{ref}}$ (references) & 1.20 & 0.98 & 0.82 & 0.29 \\
-$\lambda_{\text{ans}}$ (sampled answers) & 0.65 & 0.75 & 0.71 & 0.53 \\
-$\lambda^\star$ (highest EW-F) & 2.0 & 1.25 & 1.5 & 0.8 \\
-\bottomrule
-\end{tabular}
-\caption{The rate $(\bar p/\bar r)^2$ of Eq.~\ref{eq:rule} at the predictions of \balance{}, computed against the human references ($\lambda_{\text{ref}}$) or against the sampled answers ($\lambda_{\text{ans}}$) and averaged over the five wheels, and the rate that maximizes EW-F on each benchmark ($\lambda^\star$). First sampling run.}
-\label{tab:lambda}
-\end{table}
+\input{tab_lambda}
 
-\paragraph{Density and the best rate.}
-Selecting the rate on each benchmark adds 0.3--2.4 points of EW-F across the eight combinations of benchmark and backbone. This gain comes from the references, not from a better optimum of the label-free objective: with the main backbone, the predictions of \balance{} are within 0.23 points of the maximum of $J$ (Proposition~\ref{prop:gap}; Table~\ref{tab:optgap}). The rate at this maximum varies little across benchmarks, from 0.68 to 0.87 in the eight cases. Compared with the corresponding predictions, $\lambda=1$ scores 0.2--1.4 points higher on the MER benchmarks and 0.2--0.4 points lower on EmoS-MELD. The selected rate yields larger predictions than $\lambda=1$ on the three MER benchmarks and smaller ones on EmoS-MELD, as Eq.~\ref{eq:rule} predicts: recall is worth more when predictions miss many groups of the references, which happens when the references are extensive. Measured against the references, the rate decreases with density from 1.2--1.3 on MER2025-FG to 0.3--0.4 on EmoS-MELD (Table~\ref{tab:lambda}). The rate that maximizes EW-F follows the same trend, from 2.0 to 0.8, with one exception (MiniCPM-o-2.6 on MER2026-FG). It is 1.3--2.8 times $\lambda_{\text{ref}}$; the two need not coincide, because the decoder applies its rate to expected rather than actual precision and recall. On MER2025-FG, raising $\lambda$ from 1 to 2 increases average recall from 62.9 to 72.0 and lowers precision from 71.5 to 66.8, and EW-F rises by 2.4 points; on EmoS-MELD, recall is already 75.9 against a precision of 49.8 at $\lambda=1$ (Appendix~\ref{app:density}).
+\paragraph{What the rate stands for.}
+The best rate follows the number of emotions that the references name. This can be shown without labels, by scoring the predictions against references built from the sampled answers themselves: one emotion of an answer, one answer, or the union of two, three, or four answers. As these references grow from 0.8 to 2.5 groups per wheel, the best rate rises from 0.6 to 2.7 with the main backbone (Figure~\ref{fig:transfer}c; Table~\ref{tab:refsize}). For one answer it is about 0.8, which explains why the maximizer of $J$ has a rate of 0.68--0.87 on every benchmark. Human references show the same relation. They name 2.2 groups on MER2025-FG, 1.7 on MER2026-FG and OV-MERD+, and 1.0 on EmoS-MELD, and the rates that maximize EW-F are 2.0, 1.25--1.5, and 0.8 (Table~\ref{tab:lambda}).
+
+\paragraph{The rate $\lambda=1$.}
+A label-free decoder has to choose the rate without knowing this number. With $\lambda=1$, \balance{} stays within 0.23 points of the maximum of $J$ with the main backbone and within 0.74 with MiniCPM-o-2.6 (Table~\ref{tab:optgap}). A lower rate of 0.8 reduces EW-F by 0.4 points on average over the four benchmarks, and the interval excludes zero with both backbones. Higher rates help where references are extensive and hurt where they are brief. Selecting the rate on each benchmark with its own labels adds 0.3--2.4 points. A rate selected with the labels of three benchmarks and applied to the fourth, however, brings no gain: the average changes by $-0.2$ and $0.0$ points with the two backbones, both intervals include zero, and EmoS-MELD loses 1.2--2.4 points (Table~\ref{tab:lambda}). Even in hindsight, the best single rate is only 0.3 points better on average (Table~\ref{tab:ratecost}).
 
 \paragraph{What the answers reveal.}
-A label-free decoder observes only $\lambda_{\text{ans}}$, which remains between 0.53 and 0.83 and does not follow density. The model describes a clip in much the same way whatever the annotation guidelines. References cover 2.2 groups per wheel on MER2025-FG and 1.0 on EmoS-MELD, whereas a sampled answer covers 1.4 and 1.5 (Figure~\ref{fig:transfer}a). Within a benchmark, the number of groups in the answers and the entropy of their votes correlate only weakly with the number of groups in the reference (Spearman $\rho$ between $-0.19$ and $+0.34$). A regression on these quantities, fitted on three benchmarks and applied to the fourth, predicts 2.0 groups for EmoS-MELD, the sparsest benchmark, and 1.3 for MER2025-FG, the densest, and explains none of the variance across clips. The sampled answers thus indicate which emotions are plausible and on which clips more of them are needed, whereas the number that a benchmark expects is a property of its annotation procedure. It can be estimated from labeled examples, as in task-aware calibration \citep{tomov2026taskaware}, or taken from the annotation guidelines; without either, $\lambda=1$ treats precision and recall symmetrically. \citet{kotte2026frequencies} reports a similar dependence for micro-averaged F1, where the best threshold varies with the number of reference items.
+The answers do not indicate how many emotions the references name. One answer names 1.3--1.5 groups per wheel on every benchmark, whatever the annotation guidelines. Within a benchmark, the number of groups in the answers and the entropy of their votes correlate only weakly with the number of groups in the reference (Spearman $\rho$ between $-0.19$ and $+0.34$). A regression on these quantities, fitted on three benchmarks and applied to the fourth, predicts 2.0 groups for EmoS-MELD, the sparsest benchmark, and 1.3 for MER2025-FG, the densest, and explains none of the variance across clips. The sampled answers thus indicate which emotions are plausible and on which clips more of them are needed, whereas the number that a benchmark expects is a property of its annotation procedure. It can be estimated from labeled examples, as in task-aware calibration \citep{tomov2026taskaware}, or taken from the annotation guidelines. \citet{kotte2026frequencies} reports a similar dependence for micro-averaged F1, where the best threshold varies with the number of reference items.
 
 \paragraph{Thinned references.}
 The four benchmarks also differ in source, language, and annotation procedure. To isolate density, the references of MER2025-FG are thinned to at most $k$ distinct emotions, where words that share their groups on all wheels count as one, while the clips and answers stay the same (Figure~\ref{fig:transfer}c). As the average falls from 2.2 to 0.7 groups per wheel, the best $\lambda$ decreases from 2.0 to 1.1 and the best $\tau$ rises from 0.10 to 0.44. The benefit of selecting $\lambda$ rather than using $\lambda=1$ shrinks from 2.3 to 0.3 points. Thinning to at most $k$ words gives the same trend (Appendix~\ref{app:density}). Density alone is thus sufficient to change which setting is best.

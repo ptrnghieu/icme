@@ -1,13 +1,13 @@
 # Vì sao λ = 1: bản 2, thay hoàn toàn bản trước (23/12/2026)
 
-Đã biên dịch thử cả bài: không lỗi, không tràn cột. Mọi số trong câu chữ đã đối chiếu tự động với dữ liệu. **Chưa ghi vào bài.** Script: `explore/ovmer/v57_rate_checks.py`, `v57_universal_rate.py`, `v58_reference_size.py`; bảng: `make_rate_table.py`; hình: `figures_v4.py` (Hình 7c).
+Đã biên dịch thử cả bài: không lỗi, không tràn cột. Mọi số trong câu chữ đã đối chiếu tự động với dữ liệu. **ĐÃ GHÉP vào nguồn trong repo và `submission/main.tex` (23/12, user yêu cầu); file đó là bản chuẩn.** Khi ghép, phần chứng minh ở 3.7 được viết lại cho khoảng tổng quát [ℓ, u] (λ = ℓu là λ cố định tốt nhất, chứng minh cả hai chiều; phản ví dụ dựng từ cùng một bộ câu trả lời). Script: `explore/ovmer/v57_rate_checks.py`, `v57_universal_rate.py`, `v58_reference_size.py`; bảng: `make_rate_table.py`; hình: `figures_v4.py` (Hình 7c).
 
 ## 1. Chuỗi lập luận
 | Bước | Nội dung | Bằng chứng |
 |---|---|---|
 | 1 | λ đúng phụ thuộc nhãn liệt kê bao nhiêu cảm xúc | Đẳng thức P/R = số nhóm của nhãn / số nhóm dự đoán; thí nghiệm nhãn dựng từ câu trả lời: 0,8 → 2,5 nhóm thì λ tốt nhất 0,6 → 2,7 (20/20 lượt chạy, cả khi câu trả lời tách rời) |
 | 2 | Câu trả lời của model không cho biết con số đó | Mỗi câu trả lời 1,3–1,5 nhóm ở mọi benchmark, trong khi nhãn 1,0–2,2 |
-| 3 | Vậy phải chọn trước một λ cố định; λ = 1 là lựa chọn duy nhất có bảo đảm xấu nhất tốt nhất | Mệnh đề 2 mới (chứng minh đầy đủ; kiểm 6.000 + 5.000 bài toán ngẫu nhiên, 0 vi phạm) |
+| 3 | Vậy phải chọn trước một λ cố định; λ = 1 là lựa chọn duy nhất có bảo đảm xấu nhất tốt nhất | Mệnh đề 2 mới (chứng minh đầy đủ; kiểm 6.000 + 5.000 + 6.000 bài toán ngẫu nhiên và 42 ví dụ có tập cụ thể, 0 vi phạm; `explore/ovmer/v59_rate_proof_checks.py`) |
 | 4 | Không có λ cố định nào tốt hơn một cách đáng tin | λ chọn bằng nhãn của 3 benchmark, áp sang benchmark thứ 4: −0,18 [−0,52; +0,17] (Omni-7B, 3 lượt), −0,04 [−0,39; +0,32] (MiniCPM-o), +0,03 [−0,61; +0,40] (Omni-3B). λ = 0,8: −0,38, −0,44, −0,27, CI đều loại 0 |
 
 **Lỗ hổng của bản 1 (đã bỏ):** mệnh đề minimax cũ so các cận trên và chỉ đúng khi giữ nguyên p̄ + r̄; câu "λ = 1 tương ứng với nhãn dài bằng dự đoán" không đúng hẳn, vì p_i, r_i tính trên câu trả lời, không phải trên nhãn.
@@ -46,7 +46,7 @@ J\;\ge\;\frac{4c}{(1+c)^2}\,J^\star,
 and no other fixed rate guarantees as large a share of $J^\star$ on all such problems.
 \end{proposition}
 
-If precision and recall differ by a factor of at most 1.5, for example, $\lambda=1$ attains at least 96\% of $J^\star$. On the four benchmarks, it attains 99.0--99.9\%. The proof, the case of five wheels, and the best rate for a known range of $\bar p/\bar r$ are given in Appendix~\ref{app:v1proof}. The rate that maximizes $J$ could also be computed without labels, by iterating Eq.~\ref{eq:rule} over the whole test set. However, $J$ takes single answers as references, so this rate is close to 0.8 on every benchmark, whether its references are extensive or brief (\S\ref{sec:density}).
+If precision and recall differ by a factor of at most 1.5, for example, $\lambda=1$ attains at least 96\% of $J^\star$. On the four benchmarks, it attains 99.0--99.9\% (Table~\ref{tab:optgap}). The proof, the case of five wheels, and the best rate for a known range of $\bar p/\bar r$ are given in Appendix~\ref{app:v1proof}. The rate that maximizes $J$ could also be computed without labels, by iterating Eq.~\ref{eq:rule} over the whole test set. However, $J$ takes single answers as references, so this rate stays between 0.68 and 0.87 on every benchmark, whether its references are extensive or brief (\S\ref{sec:density}).
 ```
 
 ### 3.2. Bảng 5: thay cả bảng có `\label{tab:lambda}`
@@ -116,38 +116,46 @@ For $\lambda<\lambda'$, let $\hat Y_i$ maximize $p_i+\lambda r_i$ and $\hat Y'_i
 \begin{proof}
 Adding the two optimality conditions, $p_i(\hat Y_i)+\lambda r_i(\hat Y_i)\ge p_i(\hat Y'_i)+\lambda r_i(\hat Y'_i)$ and $p_i(\hat Y'_i)+\lambda' r_i(\hat Y'_i)\ge p_i(\hat Y_i)+\lambda' r_i(\hat Y_i)$, gives $(\lambda'-\lambda)\big(r_i(\hat Y'_i)-r_i(\hat Y_i)\big)\ge0$. The first condition then gives $p_i(\hat Y_i)\ge p_i(\hat Y'_i)$.
 \end{proof}
-The ratio $\bar p/\bar r$ thus never increases with $\lambda$, while $\sqrt\lambda$ does. The condition $\lambda=(\bar p/\bar r)^2$ of Proposition~\ref{prop:main} is therefore met at a single rate, up to jumps of order $1/n$ where the decision for a clip changes, and this rate lies between one and the value of $(\bar p/\bar r)^2$ at $\lambda=1$. In all eight cases, the rate at $J^\star$ lies in this range (Tables~\ref{tab:optgap} and~\ref{tab:ratecost}).
+The ratio $\bar p/\bar r$ thus never increases with $\lambda$, while $\sqrt\lambda$ does. The condition $\lambda=(\bar p/\bar r)^2$ of Proposition~\ref{prop:main} is therefore met at a single rate. If decisions change at this rate, ties can be resolved one clip at a time, which meets the condition up to a term of order $1/n$. The rate lies between one and the value of $(\bar p/\bar r)^2$ at $\lambda=1$. In all eight cases, the rate at $J^\star$ lies in this range (Tables~\ref{tab:optgap} and~\ref{tab:ratecost}).
 
 \begin{proof}[Proof of Proposition~\ref{prop:gap}]
-Let $\kappa=\bar p/\bar r$ for the predictions with $\lambda=1$. For any other choice with averages $x$ and $y$, $F(x,y)\le\frac{x+y}2\le\frac{\bar p+\bar r}2$, because a harmonic mean does not exceed the arithmetic mean and $\lambda=1$ maximizes $p_i+r_i$ for every clip. Hence
+The result is shown for any interval. Let $0<\ell<u$ and $t=\sqrt{\ell u}$, and suppose that $\ell\le\bar p/\bar r\le u$ for every choice of candidate sets. The claim is that the rate $\lambda=\ell u$ guarantees
 \[
-\frac{J}{J^\star}\;\ge\;\frac{2\bar p\bar r}{\bar p+\bar r}\cdot\frac{2}{\bar p+\bar r}=\frac{4\kappa}{(1+\kappa)^2}\;\ge\;\frac{4c}{(1+c)^2}.
+J\;\ge\;\frac{(1+t)^2}{(1+\ell)(1+u)}\,J^\star,
 \]
-The last step holds because $4\kappa/(1+\kappa)^2$ is the same for $\kappa$ and $1/\kappa$ and increases for $\kappa\le1$.
+and that no other fixed rate guarantees as large a share on all such problems. Proposition~\ref{prop:gap} is the case $\ell=\frac1c$ and $u=c$, in which the rate is one and the share is $\frac{4c}{(1+c)^2}$.
 
-For the second part, let $\lambda>1$; the case $\lambda<1$ follows by exchanging precision and recall. Consider one clip with two candidate sets. Set $A$ has $(p,r)=(\frac sc,s)$, and set $B$ has $p=r=s\,\frac{1/c+\lambda}{1+\lambda}$. Their ratios are $1/c$ and one, and both have the same value of $p+\lambda r$, so the rate $\lambda$ may return $A$ and does so if the precision of $A$ is raised by any small amount. The share of $J^\star$ that it attains is
+Let the predictions use $\lambda=t^2$, and let $\kappa=\bar p/\bar r$ be the ratio of their averages. For any other choice with averages $x$ and $y$,
 \[
-\frac{F(A)}{F(B)}=\frac{2c(1+\lambda)}{(1+c)(1+c\lambda)}<\frac{4c}{(1+c)^2},
+F(x,y)\;\le\;\frac{2(x+t^2y)}{(1+t)^2}\;\le\;\frac{2(\bar p+t^2\bar r)}{(1+t)^2},
 \]
-since $2(1+c\lambda)-(1+c)(1+\lambda)=(c-1)(\lambda-1)>0$. Such values arise from sets: if a share $q$ of the answers has $m$ groups, $k$ of them in $G(Y)$, and the other answers have none in $G(Y)$, then $p(Y)=qk/|G(Y)|$ and $r(Y)=qk/m$. Such values approximate the two pairs above arbitrarily closely, which preserves the strict inequality.
+where the first step is Lemma~\ref{lem:plane} for averages with ratio $t$, and the second holds because the predictions maximize $p_i+t^2r_i$ for every clip. With $J=2\bar p\bar r/(\bar p+\bar r)$, it follows that
+\[
+\frac{J}{J^\star}\;\ge\;\frac{\kappa(1+t)^2}{(1+\kappa)(\kappa+t^2)}\;=\;\frac{(1+t)^2}{1+t^2+\kappa+t^2/\kappa}.
+\]
+The denominator is convex in $\kappa$ and hence largest at an end of $[\ell,u]$. Since $t^2=\ell u$, it equals $(1+\ell)(1+u)$ at both ends.
+
+For the second part, let $\lambda>\ell u$ and consider one clip with two candidate sets, $A$ with $(p,r)=(\ell s,s)$ and $B$ with $(p,r)=(tv,v)$, where $v=s\,\frac{\ell+\lambda}{t+\lambda}$. Their ratios are $\ell$ and $t$, and both have the same value of $p+\lambda r$. The rate $\lambda$ may thus return $A$, and does so if the precision of $A$ is raised by any small amount. The share of $J^\star$ that it attains is
+\[
+\frac{F(A)}{F(B)}=\frac{\ell\,(1+t)(t+\lambda)}{(1+\ell)\,t\,(\ell+\lambda)}.
+\]
+This share decreases with $\lambda$, because $\ell<t$, and equals the guarantee above at $\lambda=\ell u$. It is therefore smaller for every $\lambda>\ell u$. The case $\lambda<\ell u$ is analogous, with $u$ in place of $\ell$ and a share that increases with $\lambda$.
+
+Both pairs can come from the same sampled answers. If a share $q$ of the answers covers $h$ groups, $k$ of them in $G(Y)$, and no other answer covers a group in $G(Y)$, then $p(Y)=qk/|G(Y)|$ and $r(Y)=qk/h$. It suffices that $A$ and $B$ have no group in common, that no answer covers groups of both, and that $s$ is small. Values that are not rational can be approximated, because the inequality is strict.
 \end{proof}
 
-\paragraph{Other rates and prior knowledge.}
-For any fixed rate $\lambda=t^2$, Lemma~\ref{lem:plane} at $\bar p/\bar r=t$ gives $F(x,y)\le\frac{2(x+\lambda y)}{(1+t)^2}$, and the same argument yields
-\[
-\frac{J}{J^\star}\;\ge\;\frac{\kappa\,(1+t)^2}{(1+\kappa)(\kappa+\lambda)},\qquad\kappa=\frac{\bar p}{\bar r}.
-\]
-The right-hand side equals one at $\kappa=t$ and decreases on both sides. If $\kappa$ is known to lie in $[a,b]$, its smallest value is attained at $a$ or $b$. As $\lambda$ grows, the bound falls at $a$ and rises at $b$; the two are equal for $\lambda=ab$, which therefore guarantees the largest share. Knowledge about the annotation can thus enter through the interval: $\lambda=1$ is the choice for an interval $[\frac1c,c]$, which favors neither side, and a benchmark on which precision is expected to exceed recall calls for a higher rate.
+\paragraph{Prior knowledge.}
+The general form shows how knowledge about the annotation can enter the decision. The interval $[\frac1c,c]$ favors neither precision nor recall and leads to $\lambda=1$. If extensive references are expected, precision tends to exceed recall, the interval moves to larger ratios, and $\lambda=\ell u$ increases.
 ```
 
 ### 3.8. Phụ lục A.2, đầu đoạn "Five wheels." thêm
 ```latex
-If $S_w$ is the same for all wheels and $\bar p_w/\bar r_w$ lies in $[\frac1c,c]$ on each of them, every step in the proof of Proposition~\ref{prop:gap} holds for the sum over the wheels, and so does the guarantee.
+If $S_w$ is the same for all wheels and $\bar p_w/\bar r_w$ lies in $[\frac1c,c]$ on each of them, the first part of the proof holds for the sum over the wheels, and so does the guarantee. Its second part applies to problems with the same groups on all wheels.
 ```
 
 ### 3.9. Phụ lục "Annotation Density": thêm đoạn này ngay trước câu "Table~\ref{tab:lamsweep} gives the precision and recall behind the choice of $\lambda$."
 ```latex
-Table~\ref{tab:refsize} gives the best rate for references built from the sampled answers and for human references. The relation is the same when the decoded answers and the references are disjoint. For references of the same size, human references favor a rate that is up to about 1.5 times higher. Reading the rate off the relation of each benchmark, at the average size of its human references, gives 67\% (main backbone) and 48\% (MiniCPM-o-2.6) of the gain that selecting it with labels gives. The reason is that the answers resemble one another more than they resemble human references, and therefore overstate what a further emotion costs. When $\lambda$ is raised from 0.8 to 1.25, precision falls by only 41--78\% of the amount expected from the answers, whereas recall rises by 98--124\% of it (Table~\ref{tab:ratecost}). For the same reason, the rates that maximize EW-F in Table~\ref{tab:lambda} exceed the rate $(\bar p/\bar r)^2$ measured against the references.
+Table~\ref{tab:refsize} gives the best rate for references built from the sampled answers and for human references. The relation is the same when the decoded answers and the references are disjoint. For references of the same size, human references favor a rate that is up to about 1.5 times higher. With the rate that this relation gives for the average size of a benchmark's human references, \balance{} obtains 67\% (main backbone) and 48\% (MiniCPM-o-2.6) of the gain from selecting the rate with labels. The remaining difference arises because the answers resemble one another more than they resemble human references, and therefore overstate what a further emotion costs. When $\lambda$ is raised from 0.8 to 1.25, precision falls by only 41--78\% of the amount expected from the answers, whereas recall rises by 98--124\% of it (Table~\ref{tab:ratecost}). For the same reason, the rates that maximize EW-F in Table~\ref{tab:lambda} exceed the rate $(\bar p/\bar r)^2$ measured against the references.
 ```
 
 ### 3.10. Hai bảng phụ lục, đặt sau bảng `tab:lamsweep`
