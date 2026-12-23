@@ -69,8 +69,10 @@ Thêm trích dẫn ở Related work: MER2024 (metric ½(P + R)), semantic entrop
 **B6. §5.4, số phiếu.** Thay số bằng kết quả trên cùng 913 clip:
 > To keep the clips fixed, all thresholds are scored on the 913 clips that retain an emotion under the strictest one. The references then contain 2.5, 1.4, and 1.1 words. […] The rate 1.5 costs 0.5, 2.0, and 2.4 points of EW-F relative to $\lambda=1$ with the main backbone and 1.2, 1.6, and 1.7 points with MiniCPM-o-2.6.
 
-**B7. §5.4, λ = 1.** Thay "Even in hindsight, the best single rate is only 0.3 points better on average":
-> The evidence differs between the two kinds of benchmarks. On the three MER benchmarks, rates of 1.25 and 1.5 score up to 1.6 points higher; on EmoS-MELD, whose references use a fixed inventory and are sparser than the answers, they score 0.7--1.5 points lower. Equal weights are therefore a neutral default for an unknown annotation protocol and not the best rate for the MER benchmarks.
+**B7. §5.4, λ = 1.** Thay "Even in hindsight, the best single rate is only 0.3 points better on average" (sửa 23/12: thêm khoảng tin cậy của λ = 1,25, vốn bất lợi cho λ = 1 và bản đầu của đề xuất này bỏ sót):
+> The evidence differs between the two kinds of benchmarks. On the three MER benchmarks, rates of 1.25 and 1.5 raise EW-F in all six cases, by 0.6 and 0.8--1.0 points on average. On EmoS-MELD, whose references use a fixed inventory and are sparser than the answers, they lower it by 0.7 and 1.2--1.5 points. Averaged over the four benchmarks, the rate 1.25 scores 0.3 points above $\lambda=1$ with both models (95\% confidence intervals [0.15, 0.46] and [0.00, 0.48]), but it is known only from the labels. Equal weights are therefore a neutral default for an unknown annotation protocol and not the best rate for the MER benchmarks.
+
+Table 27 thêm ba dòng: khoảng tin cậy cho 1,25 và 1,5; trung bình riêng ba benchmark MER; mức mất lớn nhất so với λ tốt nhất của từng benchmark (Omni-7B: 2,0 / 1,1 / 1,8 với λ = 1 / 1,25 / 1,5; MiniCPM-o: 1,7 / 1,1 / 1,6). Số lấy từ `data/universal_rate_v57.json`.
 
 **B8. Conclusion.** Bỏ "which have the best worst-case guarantee…" và "the highest EW-F"; thêm: phần lớn mức hơn bộ giải mã theo từng clip đến từ việc đoán nhiều cảm xúc hơn, và dự đoán dài có thể là danh sách khả năng.
 
