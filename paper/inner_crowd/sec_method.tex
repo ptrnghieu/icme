@@ -59,23 +59,27 @@ A decoder that sees neither the references nor the other clips has to fix the ra
 \hat Y_i=\arg\max_{Y\in\mathcal D_i}\;\sum_{w=1}^{5}\big[p_{i,w}(Y)+r_{i,w}(Y)\big].
 \label{eq:balance}
 \end{equation}
-A larger set is preferred when the expected recall it gains exceeds the expected precision it loses. The sets in $\mathcal D_i$ contain up to $M=6$ of the $K=12$ words that appear in the most answers and belong to the official mapping, and no two words with the same groups on all wheels. This leaves at most 2{,}509 sets per clip, all of which are evaluated (Appendix~\ref{app:balancealg}).
+On each wheel, this is twice the average of precision and recall, the measure by which the MER2024 challenge ranked open-vocabulary predictions \citep{lian2024mer}. A larger set is preferred when the expected recall it gains exceeds the expected precision it loses. If every answer names a single emotion, for example, a second one is added when it is named more than a third as often as the first, and a third one when it is named more than an eighth as often as the first two together. The number of emotions thus follows from how the answers spread over groups and is not an estimate of how many the reference contains. The sets in $\mathcal D_i$ contain up to $M=6$ of the $K=12$ words that appear in the most answers and belong to the official mapping, and no two words with the same groups on all wheels. This leaves at most 2{,}509 sets per clip, all of which are evaluated (Appendix~\ref{app:balancealg}).
 
-Equal weights cost little even when the best rate is a different one.
+Equal weights cost little even when the best rate is a different one, and no other fixed rate is safer.
 
 \begin{proposition}\label{prop:gap}
-Consider a single wheel, and let $p_i$ and $r_i$ be the expected precision and recall under any distribution of the references. If every $\hat Y_i$ maximizes $p_i+r_i$ over $\mathcal D_i$, with averages $\bar p$ and $\bar r$, then any other choice of candidate sets, with averages $p'$ and $r'$, satisfies
+Consider a single wheel, and let $p_i$ and $r_i$ be the expected precision and recall under any distribution of the references. Let every $\hat Y_i$ maximize $p_i+\lambda r_i$ over $\mathcal D_i$ for a fixed rate $\lambda$, and let $\bar p$ and $\bar r$ be the averages of these predictions.
+\begin{enumerate}[label=(\alph*),leftmargin=*,itemsep=1pt,topsep=2pt]
+\item If $\lambda=1$, any other choice of candidate sets, with averages $p'$ and $r'$, satisfies
 \[
 F(p',r')\le F(\bar p,\bar r)+\frac{(\bar p-\bar r)^2}{2(\bar p+\bar r)}.
 \]
+\item On problems with $1/c\le\bar p/\bar r\le c$ for some $c>1$, $\lambda=1$ attains at least the share $4c/(1+c)^2$ of the best score, and no other fixed rate guarantees as large a share.
+\end{enumerate}
 \end{proposition}
 \begin{proof}
-A harmonic mean never exceeds the arithmetic mean, so $F(p',r')\le\frac12(p'+r')$. Since $\hat Y_i$ maximizes $p_i+r_i$ on every clip, $\frac12(p'+r')\le\frac12(\bar p+\bar r)$. The difference between $\frac12(\bar p+\bar r)$ and $F(\bar p,\bar r)$ is the added term.
+A harmonic mean never exceeds the arithmetic mean, so $F(p',r')\le\frac12(p'+r')$. If $\hat Y_i$ maximizes $p_i+r_i$ on every clip, $\frac12(p'+r')\le\frac12(\bar p+\bar r)$. The difference between $\frac12(\bar p+\bar r)$ and $F(\bar p,\bar r)$ is the added term in (a). Appendix~\ref{app:v1proof} proves (b).
 \end{proof}
 
 \balance{} can thus be improved only to the extent that its average precision and recall differ. With the sampled answers as references, the score is $J$, and the bound amounts to 0.2--1.0 points on the three benchmarks. The maximum $J^\star$, which is found without labels by iterating Eq.~\ref{eq:rule} over the whole test set, exceeds the $J$ of \balance{} by 0.1--0.3 points (Table~\ref{tab:optgap}). Appendix~\ref{app:v1proof} treats the case of five wheels. For F-measures of classifiers, \citet{parambath2014fmeasures} bound the loss that results from an approximate rate.
 
-Equal weights are also the safest fixed rate. Suppose it is only known that $\bar p/\bar r$ lies between $1/c$ and $c$, so that either precision or recall may be higher. Then $\lambda=1$ attains at least the share $4c/(1+c)^2$ of the best score, and every other fixed rate has a smaller guarantee (Appendix~\ref{app:v1proof}). For $c=1.5$, the guarantee is 96\% with $\lambda=1$ and 87\% with $\lambda=2$ or $\lambda=0.5$.
+Part (b) covers the case in which either precision or recall may turn out higher. If they differ by a factor of at most 1.5, for example, $\lambda=1$ guarantees 96\% of the best score, whereas $\lambda=2$ and $\lambda=0.5$ guarantee 87\%.
 
 \subsection{Relation to Existing Decoders}
 \label{sec:decoders}
@@ -88,4 +92,4 @@ Existing decoders determine the size of a prediction by a cutoff on counts or vo
 MBR selects the answer with the highest $\bar F_i$ \citep{freitag2022mbr}, and \textsc{Clip-F}, included here for comparison, combines sampled words into the set with the highest $\bar F_i$, as \citet{raina2023mbrgec} do for edits in grammatical error correction. In the same terms, \balance{} searches the sets of sampled words for the highest expected value of $\frac12(P+R)$ instead of the F-score.
 
 \phantomsection\label{sec:mismatch}%
-Maximizing $\bar F_i$ trades precision for recall at a rate of approximately $(p_i/r_i)^2$, which differs between clips (Appendix~\ref{app:cliprate}). When the answers spread over several groups, $p_i$ falls below $r_i$ and recall counts less, whereas Proposition~\ref{prop:main} calls for the same rate on every clip. Suppose, for example, that 11 of 16 answers say only \textit{happy} and 5 say only \textit{nervous}. Adding \textit{nervous} to \textit{happy} changes $(p_i,r_i)$ from $(0.69,0.69)$ to $(0.50,1.00)$. Their sum rises from 1.38 to 1.50, so \balance{} predicts both emotions, whereas $\bar F_i$ falls from 0.69 to 0.67, and \textsc{Clip-F} predicts only \textit{happy}. Any shared rate above 0.6 leads to the same prediction. In general, if every answer names a single emotion, \balance{} adds a second one when its support exceeds one third of that of the first, and a third one when its support exceeds one eighth of that of the first two.
+Maximizing $\bar F_i$ trades precision for recall at a rate of approximately $(p_i/r_i)^2$, which differs between clips (Appendix~\ref{app:cliprate}). When the answers spread over several groups, $p_i$ falls below $r_i$ and recall counts less, whereas Proposition~\ref{prop:main} calls for the same rate on every clip. Suppose, for example, that 11 of 16 answers say only \textit{happy} and 5 say only \textit{nervous}. Adding \textit{nervous} to \textit{happy} changes $(p_i,r_i)$ from $(0.69,0.69)$ to $(0.50,1.00)$. Their sum rises from 1.38 to 1.50, so \balance{} predicts both emotions, whereas $\bar F_i$ falls from 0.69 to 0.67, and \textsc{Clip-F} predicts only \textit{happy}. Any shared rate above 0.6 leads to the same prediction.
