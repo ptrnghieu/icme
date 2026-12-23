@@ -141,7 +141,7 @@ J^\star-J\;\le\;\frac{(\bar p-\bar r)^2}{2(\bar p+\bar r)}.
 \]
 \end{proposition}
 
-Appendix~\ref{app:v1proof} extends the bound to five wheels, and \S\ref{sec:density} studies the effect of the rate on EW-F.
+Appendix~\ref{app:v1proof} extends the bound to five wheels. The maximizer of $J$ could also be computed without labels, by iterating Eq.~\ref{eq:rule} over the whole test set. Its rate, however, is determined by the sampled answers alone and does not follow the density of the references (\S\ref{sec:density}), so it would not adapt the predictions to a benchmark.
 
 \subsection{Relation to Existing Decoders}
 \label{sec:decoders}
@@ -453,7 +453,7 @@ $\lambda^\star$ (highest EW-F) & 2.0 & 1.25 & 1.5 & 0.8 \\
 \end{table}
 
 \paragraph{Density and the best rate.}
-Selecting the rate on each benchmark adds 0.3--2.4 points of EW-F across the eight combinations of benchmark and backbone. This gain comes from the references, not from a better optimum of the label-free objective: with the main backbone, the predictions of \balance{} are within 0.23 points of the maximum of $J$ (Proposition~\ref{prop:gap}; Table~\ref{tab:optgap}). The selected rate yields larger predictions than $\lambda=1$ on the three MER benchmarks and smaller ones on EmoS-MELD, as Eq.~\ref{eq:rule} predicts: recall is worth more when predictions miss many groups of the references, which happens when the references are extensive. Measured against the references, the rate decreases with density from 1.2--1.3 on MER2025-FG to 0.3--0.4 on EmoS-MELD (Table~\ref{tab:lambda}). The rate that maximizes EW-F follows the same trend, from 2.0 to 0.8, with one exception (MiniCPM-o-2.6 on MER2026-FG). It is 1.3--2.8 times $\lambda_{\text{ref}}$; the two need not coincide, because the decoder applies its rate to expected rather than actual precision and recall. On MER2025-FG, raising $\lambda$ from 1 to 2 increases average recall from 62.9 to 72.0 and lowers precision from 71.5 to 66.8, and EW-F rises by 2.4 points; on EmoS-MELD, recall is already 75.9 against a precision of 49.8 at $\lambda=1$ (Appendix~\ref{app:density}).
+Selecting the rate on each benchmark adds 0.3--2.4 points of EW-F across the eight combinations of benchmark and backbone. This gain comes from the references, not from a better optimum of the label-free objective: with the main backbone, the predictions of \balance{} are within 0.23 points of the maximum of $J$ (Proposition~\ref{prop:gap}; Table~\ref{tab:optgap}). The rate at this maximum varies little across benchmarks, from 0.68 to 0.87 in the eight cases. Compared with the corresponding predictions, $\lambda=1$ scores 0.2--1.4 points higher on the MER benchmarks and 0.2--0.4 points lower on EmoS-MELD. The selected rate yields larger predictions than $\lambda=1$ on the three MER benchmarks and smaller ones on EmoS-MELD, as Eq.~\ref{eq:rule} predicts: recall is worth more when predictions miss many groups of the references, which happens when the references are extensive. Measured against the references, the rate decreases with density from 1.2--1.3 on MER2025-FG to 0.3--0.4 on EmoS-MELD (Table~\ref{tab:lambda}). The rate that maximizes EW-F follows the same trend, from 2.0 to 0.8, with one exception (MiniCPM-o-2.6 on MER2026-FG). It is 1.3--2.8 times $\lambda_{\text{ref}}$; the two need not coincide, because the decoder applies its rate to expected rather than actual precision and recall. On MER2025-FG, raising $\lambda$ from 1 to 2 increases average recall from 62.9 to 72.0 and lowers precision from 71.5 to 66.8, and EW-F rises by 2.4 points; on EmoS-MELD, recall is already 75.9 against a precision of 49.8 at $\lambda=1$ (Appendix~\ref{app:density}).
 
 \paragraph{What the answers reveal.}
 A label-free decoder observes only $\lambda_{\text{ans}}$, which remains between 0.53 and 0.83 and does not follow density. The model describes a clip in much the same way whatever the annotation guidelines. References cover 2.2 groups per wheel on MER2025-FG and 1.0 on EmoS-MELD, whereas a sampled answer covers 1.4 and 1.5 (Figure~\ref{fig:transfer}a). Within a benchmark, the number of groups in the answers and the entropy of their votes correlate only weakly with the number of groups in the reference (Spearman $\rho$ between $-0.19$ and $+0.34$). A regression on these quantities, fitted on three benchmarks and applied to the fourth, predicts 2.0 groups for EmoS-MELD, the sparsest benchmark, and 1.3 for MER2025-FG, the densest, and explains none of the variance across clips. The sampled answers thus indicate which emotions are plausible and on which clips more of them are needed, whereas the number that a benchmark expects is a property of its annotation procedure. It can be estimated from labeled examples, as in task-aware calibration \citep{tomov2026taskaware}, or taken from the annotation guidelines; without either, $\lambda=1$ treats precision and recall symmetrically. \citet{kotte2026frequencies} reports a similar dependence for micro-averaged F1, where the best threshold varies with the number of reference items.
@@ -559,14 +559,18 @@ The harmonic mean of two numbers does not exceed their arithmetic mean. For any 
 $J$ of \balance{} & 79.01 & 83.59 & 82.30 & 79.95 \\
 Bound on $J^\star-J$ & 0.71 & 0.20 & 0.40 & 0.60 \\
 $J^\star-J$ & 0.23 & 0.06 & 0.11 & 0.20 \\
+Rate at $J^\star$ & 0.77 & 0.87 & 0.83 & 0.80 \\
+EW-F: $\lambda=1$ minus $J^\star$ & +1.09 & +0.22 & +0.19 & $-$0.22 \\
 \midrule
 \multicolumn{5}{l}{\emph{MiniCPM-o-2.6}} \\
 $J$ of \balance{} & 77.08 & 80.59 & 79.88 & 73.57 \\
 Bound on $J^\star-J$ & 0.97 & 0.47 & 0.61 & 1.90 \\
 $J^\star-J$ & 0.33 & 0.15 & 0.20 & 0.74 \\
+Rate at $J^\star$ & 0.76 & 0.83 & 0.80 & 0.68 \\
+EW-F: $\lambda=1$ minus $J^\star$ & +1.36 & +0.39 & +0.72 & $-$0.37 \\
 \bottomrule
 \end{tabular}
-\caption{Label-free objective $J$ (times 100) of the predictions of \balance{}, the upper bound on what any choice of candidate sets could add, and the amount that the optimal choice adds. No reference labels are used. First sampling run.}
+\caption{Label-free objective $J$ (times 100) of the predictions of \balance{}, the upper bound on what any choice of candidate sets could add, and the amount that the optimal choice adds, followed by the rate at this optimum (mean over the wheels) and the difference in EW-F between \balance{} and the optimal choice. Only the EW-F rows use reference labels. First sampling run; the EW-F row of the main backbone averages three runs.}
 \label{tab:optgap}
 \end{table}
 
