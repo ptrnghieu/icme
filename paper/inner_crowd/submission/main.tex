@@ -216,7 +216,7 @@ Utility & \balance{} ($\lambda$, ours) & \textbf{69.41}\sd{0.38} & \underline{74
 \end{table*}
 
 \paragraph{Label-free decoders.}
-\balance{} obtains the highest EW-F among label-free decoders on all four benchmarks and with both model families (Table~\ref{tab:main}, top). Averaged over the benchmarks, it scores 67.93 with the main backbone and 62.14 with MiniCPM-o-2.6, 1.3 and 1.4 points above \textsc{Clip-F} and 2.7 and 3.1 points above MBR. The gain over MBR ranges from 1.0 to 4.8 points, and that over greedy decoding from 6.0 to 14.8; the confidence intervals of both comparisons exclude zero in every case. The comparison with \textsc{Clip-F}, which draws on the same candidate words but maximizes the expected F-score of each clip, shows the effect of the objective. The gain is 0.9--2.8 points on the three MER benchmarks; on EmoS-MELD it is 0.3 points, and the interval includes zero. Standard deviations across sampling runs do not exceed 0.5 points for \balance{}. With the smaller backbone, \balance{} is best on the three MER benchmarks and level with \textsc{Clip-F} on EmoS-MELD (Appendix~\ref{app:3b}).
+\balance{} obtains the highest EW-F among label-free decoders on all four benchmarks and with both model families (Table~\ref{tab:main}, top). Averaged over the benchmarks, it scores 67.93 with the main backbone and 62.14 with MiniCPM-o-2.6, 1.3 and 1.4 points above \textsc{Clip-F} and 2.7 and 3.1 points above MBR. The gain over MBR ranges from 1.0 to 4.8 points, and that over greedy decoding from 6.0 to 14.8; the confidence intervals of both comparisons exclude zero in every case. The comparison with \textsc{Clip-F}, which draws on the same candidate words but maximizes the expected F-score of each clip, shows the effect of the objective, which on average accounts for about half of the gain over MBR. The gain over \textsc{Clip-F} is 0.9--2.8 points on the three MER benchmarks, where all intervals exclude zero, and 0.3 points on EmoS-MELD, where they include zero (Appendix~\ref{app:ci}); \S\ref{sec:number} explains this difference. Standard deviations across sampling runs do not exceed 0.5 points for \balance{}. With the smaller backbone, \balance{} is best on the three MER benchmarks and level with \textsc{Clip-F} on EmoS-MELD (Appendix~\ref{app:3b}).
 
 \paragraph{Counting words and groups.}
 Majority voting over words retains about one word per clip, because the answers rarely agree on the exact word, and scores below greedy decoding in all eight cases. Top-$k$ voting avoids this collapse by fixing the number of words, but the number is then unrelated to how well each word is supported. Counting groups instead of words removes the dependence on wording: group majority gains 2.9--18.5 points over majority voting. It nevertheless remains 3.0--9.5 points below \balance{}. Both group-voting rules score each word by itself, so they do not take into account whether a word covers a group that the prediction already contains, and they fix the size of a prediction by a vote share or by the length of a typical answer. A label-free threshold on such shares, proposed in concurrent work \citep{kotte2026frequencies}, scores 1.9--11.2 points below \balance{} (Appendix~\ref{app:threshold}).
@@ -417,6 +417,8 @@ Decoders that predict different numbers of words are difficult to compare by EW-
 
 \paragraph{Size and disagreement.}
 Figure~\ref{fig:number}c shows where the two decoders diverge. When the answers are consistent, both predict 1.3--1.8 words. As disagreement grows, \balance{} adds words faster and reaches 4.1--5.0 words in the last quintile, against 2.9--3.6 for \textsc{Clip-F}. This is the behavior described in \S\ref{sec:mismatch}. The rate implied by the per-clip objective is close to one on consistent clips but falls to 0.4--0.6 on the least consistent ones (Appendix~\ref{app:cliprate}), so recall is given less weight precisely where several emotions are plausible.
+
+This difference determines the gain over \textsc{Clip-F} (Table~\ref{tab:clipfgain}). The two decoders cover the same groups on 38--67\% of the clips. On the others, \balance{} keeps about one more word, which raises recall by 3.6--6.6 points and lowers precision by 1.4--2.4 points on average over a benchmark, in all eight cases. By Eq.~\ref{eq:rule}, this exchange is worth more when recall is below precision: it adds 2.5--2.8 points of EW-F on MER2025-FG and 0.3 points on EmoS-MELD, where recall already exceeds precision.
 
 \subsection{Annotation Density}
 \label{sec:density}
@@ -636,6 +638,36 @@ EmoS-MELD & 0.89 & 1.00 & 1.00 & 0.95 & 0.73 & 0.46 \\
 \end{tabular}
 \caption{Median rate $\lambda_i=(p_i/r_i)^2$ at the predictions of \textsc{Clip-F}, over all clips and by quintile of disagreement, from most consistent (Q1) to least consistent (Q5). Main backbone, first sampling run.}
 \label{tab:cliprate}
+\end{table}
+
+Table~\ref{tab:clipfgain} compares the predictions of the two decoders.
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l cccc}
+\toprule
+& MER25 & MER26 & OV & EmoS \\
+\midrule
+\multicolumn{5}{l}{\emph{Qwen2.5-Omni-7B}} \\
+Same groups (\%) & 56 & 67 & 66 & 60 \\
+\textsc{Clip-F} precision & 73.9 & 78.5 & 70.2 & 51.7 \\
+\textsc{Clip-F} recall & 57.7 & 67.4 & 67.8 & 72.0 \\
+$\Delta$ precision & $-$2.4 & $-$1.8 & $-$1.4 & $-$1.5 \\
+$\Delta$ recall & +5.9 & +3.9 & +3.6 & +4.2 \\
+$\Delta$ EW-F & +2.53 & +1.38 & +1.13 & +0.32 \\
+\midrule
+\multicolumn{5}{l}{\emph{MiniCPM-o-2.6}} \\
+Same groups (\%) & 47 & 55 & 55 & 38 \\
+\textsc{Clip-F} precision & 70.3 & 72.5 & 61.8 & 39.5 \\
+\textsc{Clip-F} recall & 56.7 & 67.5 & 62.5 & 63.1 \\
+$\Delta$ precision & $-$1.7 & $-$1.8 & $-$1.7 & $-$1.8 \\
+$\Delta$ recall & +6.2 & +4.3 & +3.9 & +6.6 \\
+$\Delta$ EW-F & +2.84 & +1.32 & +0.94 & +0.31 \\
+\bottomrule
+\end{tabular}
+\caption{\balance{} compared with \textsc{Clip-F}: share of clips on which both cover the same groups on all five wheels, average precision and recall of \textsc{Clip-F}, and the change ($\Delta$) obtained with \balance{}. Main backbone: mean of three runs.}
+\label{tab:clipfgain}
 \end{table}
 
 \subsection{Example Clip}

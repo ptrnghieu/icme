@@ -78,6 +78,8 @@ Decoders that predict different numbers of words are difficult to compare by EW-
 \paragraph{Size and disagreement.}
 Figure~\ref{fig:number}c shows where the two decoders diverge. When the answers are consistent, both predict 1.3--1.8 words. As disagreement grows, \balance{} adds words faster and reaches 4.1--5.0 words in the last quintile, against 2.9--3.6 for \textsc{Clip-F}. This is the behavior described in \S\ref{sec:mismatch}. The rate implied by the per-clip objective is close to one on consistent clips but falls to 0.4--0.6 on the least consistent ones (Appendix~\ref{app:cliprate}), so recall is given less weight precisely where several emotions are plausible.
 
+This difference determines the gain over \textsc{Clip-F} (Table~\ref{tab:clipfgain}). The two decoders cover the same groups on 38--67\% of the clips. On the others, \balance{} keeps about one more word, which raises recall by 3.6--6.6 points and lowers precision by 1.4--2.4 points on average over a benchmark, in all eight cases. By Eq.~\ref{eq:rule}, this exchange is worth more when recall is below precision: it adds 2.5--2.8 points of EW-F on MER2025-FG and 0.3 points on EmoS-MELD, where recall already exceeds precision.
+
 \subsection{Annotation Density}
 \label{sec:density}
 

@@ -18,3 +18,33 @@ EmoS-MELD & 0.89 & 1.00 & 1.00 & 0.95 & 0.73 & 0.46 \\
 \caption{Median rate $\lambda_i=(p_i/r_i)^2$ at the predictions of \textsc{Clip-F}, over all clips and by quintile of disagreement, from most consistent (Q1) to least consistent (Q5). Main backbone, first sampling run.}
 \label{tab:cliprate}
 \end{table}
+
+Table~\ref{tab:clipfgain} compares the predictions of the two decoders.
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l cccc}
+\toprule
+& MER25 & MER26 & OV & EmoS \\
+\midrule
+\multicolumn{5}{l}{\emph{Qwen2.5-Omni-7B}} \\
+Same groups (\%) & 56 & 67 & 66 & 60 \\
+\textsc{Clip-F} precision & 73.9 & 78.5 & 70.2 & 51.7 \\
+\textsc{Clip-F} recall & 57.7 & 67.4 & 67.8 & 72.0 \\
+$\Delta$ precision & $-$2.4 & $-$1.8 & $-$1.4 & $-$1.5 \\
+$\Delta$ recall & +5.9 & +3.9 & +3.6 & +4.2 \\
+$\Delta$ EW-F & +2.53 & +1.38 & +1.13 & +0.32 \\
+\midrule
+\multicolumn{5}{l}{\emph{MiniCPM-o-2.6}} \\
+Same groups (\%) & 47 & 55 & 55 & 38 \\
+\textsc{Clip-F} precision & 70.3 & 72.5 & 61.8 & 39.5 \\
+\textsc{Clip-F} recall & 56.7 & 67.5 & 62.5 & 63.1 \\
+$\Delta$ precision & $-$1.7 & $-$1.8 & $-$1.7 & $-$1.8 \\
+$\Delta$ recall & +6.2 & +4.3 & +3.9 & +6.6 \\
+$\Delta$ EW-F & +2.84 & +1.32 & +0.94 & +0.31 \\
+\bottomrule
+\end{tabular}
+\caption{\balance{} compared with \textsc{Clip-F}: share of clips on which both cover the same groups on all five wheels, average precision and recall of \textsc{Clip-F}, and the change ($\Delta$) obtained with \balance{}. Main backbone: mean of three runs.}
+\label{tab:clipfgain}
+\end{table}
