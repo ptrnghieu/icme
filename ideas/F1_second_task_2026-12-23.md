@@ -15,6 +15,8 @@ Script `explore/ovmer/v54_joptimal_ewf.py` (Omni-7B, trung bình 3 lượt, boot
 Đọc: nghiệm tối ưu của J coi câu trả lời của model là nhãn, nên λ của nó gần như không đổi (0,68–0,87) dù mật độ nhãn thay đổi. Nó cũng chỉ là một hằng số khác, lại cần câu trả lời của cả tập. λ = 1 có lợi khi nhãn dày hơn câu trả lời, hơi thiệt khi nhãn thưa.
 
 ## 2. Bài toán dự đoán tập ngoài OV-MER
+**Trạng thái (23/12/2026): không làm cho bản nộp ARR tháng 1.** User hỏi có cần không khi bài đang đóng khung quanh OV-MER; kiểm tra lại thì không: không câu nào từ tiêu đề đến phụ lục claim vượt OV-MER (chỉ có một câu ở Limitations, ghi rõ "this was not tested"), và hướng dẫn reviewer ARR (H13, H9) coi thí nghiệm ngoài phạm vi claim là gợi ý, không phải lý do từ chối. Phần dưới giữ làm phương án dự phòng nếu reviewer hỏi.
+
 Điều kiện: (a) đầu ra là tập có cỡ thay đổi; (b) metric chính thức là F của precision và recall trung bình trên các mẫu, đúng dạng EW-F; (c) data mở, chỉ văn bản; (d) có nhiều benchmark khác mật độ nhãn.
 
 | Bài toán | Metric | Khớp | Data đã kiểm |
