@@ -54,24 +54,26 @@ The proof (Appendix~\ref{app:v1proof}) replaces $F$ by its tangent plane at $(\b
 \subsection{\balance{}}
 \label{sec:balance}
 
-A decoder that sees neither the references nor the other clips has to fix the rate in advance. The right rate, however, depends on the references. Suppose that they name every group $s$ times as often as the sampled answers do, so that the expected precision of a set against them is $s\,p_i$ while its expected recall is still $r_i$; dropping groups of an answer at random, for example, has this effect with $s<1$ (Appendix~\ref{app:v1proof}). The score against such references is $F(s\bar p,\bar r)$, which, by Proposition~\ref{prop:main}, is maximized with the rate $s\,(\bar p/\bar r)^2$. Dense references therefore call for a high rate and sparse ones for a low rate, but the sampled answers do not reveal which kind a benchmark has (\S\ref{sec:density}). \balance{} sets $\lambda=1$, which gives precision and recall equal weight, and sums over the five wheels $w$:
+A decoder that sees neither the references nor the other clips has to fix the rate in advance. Proposition~\ref{prop:main} holds for any distribution of the references, so it also describes the rate that human references call for: it is again the squared ratio of average precision to average recall. On a single clip, precision divided by recall equals the number of groups in the reference divided by the number of predicted groups. A rate of one is therefore appropriate when the references name about as many groups as the decoder predicts, so that missing an emotion is as costly as adding one. \balance{} adopts this neutral rate and sums over the five wheels $w$:
 \begin{equation}
 \hat Y_i=\arg\max_{Y\in\mathcal D_i}\;\sum_{w=1}^{5}\big[p_{i,w}(Y)+r_{i,w}(Y)\big].
 \label{eq:balance}
 \end{equation}
 A larger set is preferred when the expected recall it gains exceeds the expected precision it loses. The sets in $\mathcal D_i$ contain up to $M=6$ of the $K=12$ words that appear in the most answers and belong to the official mapping, and no two words with the same groups on all wheels. This leaves at most 2{,}509 sets per clip, all of which are evaluated (Appendix~\ref{app:balancealg}).
 
-Equal weights are the safest fixed choice when $s$ is unknown, in the following sense.
+Equal weights cost little even when the best rate is a different one.
 
 \begin{proposition}\label{prop:gap}
-Consider a single wheel and a decoder that maximizes $p_i+\lambda r_i$ with a fixed rate $\lambda$, and let $\kappa=\bar p/\bar r$ be the ratio that it attains. If all that is known is that $\frac1d\le s\le d$ and $\frac1c\le\kappa\le c$ for some $c,d\ge1$, then $\lambda=1$ attains at least the share
+Consider a single wheel, and let $p_i$ and $r_i$ be the expected precision and recall under any distribution of the references. If every $\hat Y_i$ maximizes $p_i+r_i$ over $\mathcal D_i$, with averages $\bar p$ and $\bar r$, then any other choice of candidate sets, with averages $p'$ and $r'$, satisfies
 \[
-\frac{c\,(1+\sqrt d)^2}{(1+c)(1+cd)}
+F(p',r')\le F(\bar p,\bar r)+\frac{(\bar p-\bar r)^2}{2(\bar p+\bar r)}.
 \]
-of the highest score $F(s\bar p,\bar r)$ that any choice of candidate sets can reach, and no other rate guarantees as large a share.
 \end{proposition}
+\begin{proof}
+A harmonic mean never exceeds the arithmetic mean, so $F(p',r')\le\frac12(p'+r')$. Since $\hat Y_i$ maximizes $p_i+r_i$ on every clip, $\frac12(p'+r')\le\frac12(\bar p+\bar r)$. The difference between $\frac12(\bar p+\bar r)$ and $F(\bar p,\bar r)$ is the added term.
+\end{proof}
 
-On the four benchmarks, the references are 0.64--1.62 times as dense as the answers, and the ratio $\kappa$ of \balance{} lies between 0.70 and 0.93. Both are covered by $d=2$ and $c=1.5$, for which the guaranteed share is 87\%; with the measured values, it is at least 92\% on every benchmark (Table~\ref{tab:optgap}). For $s=1$, the score is $J$ itself, and \balance{} attains 99.0--99.9\% of its maximum $J^\star$. The proof, the case of five wheels, and the best rate for a known $s$ are given in Appendix~\ref{app:v1proof}. For F-measures of classifiers, \citet{parambath2014fmeasures} bound the loss that results from an approximate rate. The rate that maximizes $J$ could also be computed without labels, by iterating Eq.~\ref{eq:rule} over the whole test set. However, $J$ takes single answers as references, so this rate hardly differs between benchmarks with dense and with sparse references (\S\ref{sec:density}).
+\balance{} can thus be improved only to the extent that its average precision and recall differ. With the sampled answers as references, the score is $J$, and the bound amounts to 0.2--1.0 points on the three benchmarks. The maximum $J^\star$, which is found without labels by iterating Eq.~\ref{eq:rule} over the whole test set, exceeds the $J$ of \balance{} by 0.1--0.3 points (Table~\ref{tab:optgap}). Appendix~\ref{app:v1proof} treats the case of five wheels and other fixed rates. For F-measures of classifiers, \citet{parambath2014fmeasures} bound the loss that results from an approximate rate.
 
 \subsection{Relation to Existing Decoders}
 \label{sec:decoders}

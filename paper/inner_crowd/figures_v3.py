@@ -13,7 +13,7 @@ INK, SUB, GRID = "#191919", "#5c5c5c", "#e6e6e6"
 C = {"BALANCE": "#257de0", "CLIPF": "#f47230", "MULTIMER": "#00b894", "KOFN": "#f2a600", "TOPK": "#ee7fac", "VOTE": "#6a4ce2", "MBR": "#4a4a4a", "GREEDY": "#9a9a9a"}
 LS = {"BALANCE": "-", "CLIPF": (0, (5, 1.6)), "MULTIMER": (0, (5, 1.2, 1.2, 1.2)), "KOFN": (0, (1.2, 1.2)), "TOPK": (0, (3, 1.2, 1, 1.2, 1, 1.2)), "VOTE": (0, (2.5, 1.2)), "MBR": "-"}
 NAME = {"BALANCE": "BALANCE ($\\lambda$)", "CLIPF": "CLIP-F ($\\beta$)", "MULTIMER": "MultiMER ($\\tau$)", "KOFN": "Agent-MER ($k$)", "TOPK": "Top-$k$"}
-SETS = [("MER2025-FG", 6.2), ("MER2026-FG", 5.1), ("OV-MERD+", 3.8), ("EmoS-MELD", 1.3)]
+SETS = [("MER2025-FG", 6.2), ("MER2026-FG", 5.1), ("OV-MERD+", 3.8)]
 BB = [("7B", "Qwen2.5-Omni-7B", "#333333", "-", "o"), ("MC", "MiniCPM-o-2.6", "#008a17", (0, (5, 1.6)), "s")]  # backbones: own colours, not used by a decoder
 COL, TEXT = 3.03, 6.30
 plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Liberation Sans", "Arimo", "DejaVu Sans"], "mathtext.fontset": "custom",
@@ -54,7 +54,7 @@ def teaser():
 
 
 def frontier():
-    fig, axs = plt.subplots(2, 4, figsize=(TEXT, 3.15), gridspec_kw={"wspace": 0.28, "hspace": 0.22}, sharex=True)
+    fig, axs = plt.subplots(2, 3, figsize=(TEXT, 3.3), gridspec_kw={"wspace": 0.28, "hspace": 0.22}, sharex=True)
     for r, bb in enumerate(("Qwen2.5-Omni-7B", "MiniCPM-o-2.6")):
         for c, (s, dens) in enumerate(SETS):
             ax = axs[r, c]; d = F[bb][s]; curves(ax, d, 8.0)
@@ -73,7 +73,7 @@ def frontier():
 
 
 def two_rows(name, top, bottom, topax, botax, h=2.75):
-    fig, axs = plt.subplots(2, 4, figsize=(TEXT, h), gridspec_kw={"wspace": 0.16, "hspace": 0.42})
+    fig, axs = plt.subplots(2, 3, figsize=(TEXT, h), gridspec_kw={"wspace": 0.16, "hspace": 0.42})
     for c, (s, dens) in enumerate(SETS):
         for b, lab, col, ls, m in BB:
             r = A[f"{b}/{s}/seed1"]
@@ -117,7 +117,7 @@ def novel():
 
 
 def size():
-    fig, axs = plt.subplots(1, 4, figsize=(TEXT, 1.35), gridspec_kw={"wspace": 0.16}, sharey=True)
+    fig, axs = plt.subplots(1, 3, figsize=(TEXT, 1.4), gridspec_kw={"wspace": 0.16}, sharey=True)
     for c, (s, dens) in enumerate(SETS):
         d = A[f"7B/{s}/seed1"]["disagree"]; ax = axs[c]
         ax.plot(range(1, 6), d["words_clipf"], color=C["CLIPF"], ls=LS["CLIPF"], marker="s", ms=3.2, mec="white", mew=0.4, label="CLIP-F")
@@ -163,5 +163,5 @@ def density():
 
 
 if __name__ == "__main__":
-    for f in (teaser, frontier, agreement, novel, size, samples, density):
+    for f in (frontier, agreement, novel, size):
         f()

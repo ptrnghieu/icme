@@ -3,23 +3,23 @@
 \centering\small
 \setlength{\tabcolsep}{3pt}
 \begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{l cccc cccc}
+\begin{tabular}{l ccc ccc}
 \toprule
-& \multicolumn{4}{c}{Qwen2.5-Omni-7B} & \multicolumn{4}{c}{MiniCPM-o-2.6} \\
-\cmidrule(lr){2-5}\cmidrule(lr){6-9}
-& MER25 & MER26 & OV & EmoS & MER25 & MER26 & OV & EmoS \\
+& \multicolumn{3}{c}{Qwen2.5-Omni-7B} & \multicolumn{3}{c}{MiniCPM-o-2.6} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+& MER25 & MER26 & OV & MER25 & MER26 & OV \\
 \midrule
-\multicolumn{9}{l}{\emph{Equal number of words}} \\[4pt]
-Agent-MER ($k$) & \shortstack{+7.23\\[-1pt]{\scriptsize[6.19, 8.17]}} & \shortstack{+6.91\\[-1pt]{\scriptsize[5.69, 8.21]}} & \shortstack{+5.74\\[-1pt]{\scriptsize[4.36, 7.20]}} & \shortstack{+2.87\\[-1pt]{\scriptsize[2.03, 3.69]}} & \shortstack{+12.74\\[-1pt]{\scriptsize[11.54, 13.80]}} & \shortstack{+11.68\\[-1pt]{\scriptsize[10.44, 12.92]}} & \shortstack{+10.08\\[-1pt]{\scriptsize[8.63, 11.50]}} & \shortstack{+5.53\\[-1pt]{\scriptsize[4.78, 6.33]}} \\[4pt]
-Top-$k$ voting & \shortstack{+6.01\\[-1pt]{\scriptsize[5.05, 6.96]}} & \shortstack{+5.02\\[-1pt]{\scriptsize[4.02, 6.01]}} & \shortstack{+4.80\\[-1pt]{\scriptsize[3.59, 6.04]}} & \shortstack{+2.76\\[-1pt]{\scriptsize[1.96, 3.60]}} & \shortstack{+10.12\\[-1pt]{\scriptsize[9.09, 11.10]}} & \shortstack{+8.73\\[-1pt]{\scriptsize[7.62, 9.85]}} & \shortstack{+6.61\\[-1pt]{\scriptsize[5.22, 8.09]}} & \shortstack{+4.26\\[-1pt]{\scriptsize[3.52, 5.01]}} \\[4pt]
-MultiMER ($\tau$) & -- & -- & -- & -- & \shortstack{+3.93\\[-1pt]{\scriptsize[2.89, 4.91]}} & -- & \shortstack{+3.25\\[-1pt]{\scriptsize[1.63, 4.72]}} & \shortstack{+3.34\\[-1pt]{\scriptsize[2.64, 4.02]}} \\[4pt]
-\textsc{Clip-F} ($\beta$) & \shortstack{$-$0.31\\[-1pt]{\scriptsize[$-$0.83, 0.20]}} & \shortstack{+0.17\\[-1pt]{\scriptsize[$-$0.35, 0.72]}} & \shortstack{+0.55\\[-1pt]{\scriptsize[$-$0.21, 1.33]}} & \shortstack{+0.86\\[-1pt]{\scriptsize[0.44, 1.28]}} & \shortstack{+0.82\\[-1pt]{\scriptsize[0.24, 1.41]}} & \shortstack{+0.66\\[-1pt]{\scriptsize[0.14, 1.19]}} & \shortstack{+0.10\\[-1pt]{\scriptsize[$-$0.54, 0.74]}} & \shortstack{+0.75\\[-1pt]{\scriptsize[0.33, 1.16]}} \\[4pt]
+\multicolumn{7}{l}{\emph{Equal number of words}} \\[4pt]
+Agent-MER ($k$) & \shortstack{+7.23\\[-1pt]{\scriptsize[6.19, 8.17]}} & \shortstack{+6.91\\[-1pt]{\scriptsize[5.69, 8.21]}} & \shortstack{+5.74\\[-1pt]{\scriptsize[4.36, 7.20]}} & \shortstack{+12.74\\[-1pt]{\scriptsize[11.54, 13.80]}} & \shortstack{+11.68\\[-1pt]{\scriptsize[10.44, 12.92]}} & \shortstack{+10.08\\[-1pt]{\scriptsize[8.63, 11.50]}} \\[4pt]
+Top-$k$ voting & \shortstack{+6.01\\[-1pt]{\scriptsize[5.05, 6.96]}} & \shortstack{+5.02\\[-1pt]{\scriptsize[4.02, 6.01]}} & \shortstack{+4.80\\[-1pt]{\scriptsize[3.59, 6.04]}} & \shortstack{+10.12\\[-1pt]{\scriptsize[9.09, 11.10]}} & \shortstack{+8.73\\[-1pt]{\scriptsize[7.62, 9.85]}} & \shortstack{+6.61\\[-1pt]{\scriptsize[5.22, 8.09]}} \\[4pt]
+MultiMER ($\tau$) & -- & -- & -- & \shortstack{+3.93\\[-1pt]{\scriptsize[2.89, 4.91]}} & -- & \shortstack{+3.25\\[-1pt]{\scriptsize[1.63, 4.72]}} \\[4pt]
+\textsc{Clip-F} ($\beta$) & \shortstack{$-$0.31\\[-1pt]{\scriptsize[$-$0.83, 0.20]}} & \shortstack{+0.17\\[-1pt]{\scriptsize[$-$0.35, 0.72]}} & \shortstack{+0.55\\[-1pt]{\scriptsize[$-$0.21, 1.33]}} & \shortstack{+0.82\\[-1pt]{\scriptsize[0.24, 1.41]}} & \shortstack{+0.66\\[-1pt]{\scriptsize[0.14, 1.19]}} & \shortstack{+0.10\\[-1pt]{\scriptsize[$-$0.54, 0.74]}} \\[4pt]
 \midrule
-\multicolumn{9}{l}{\emph{Equal number of groups per wheel}} \\[4pt]
-Agent-MER ($k$) & \shortstack{+1.03\\[-1pt]{\scriptsize[0.30, 1.71]}} & \shortstack{+0.09\\[-1pt]{\scriptsize[$-$0.80, 1.01]}} & \shortstack{+1.79\\[-1pt]{\scriptsize[0.67, 2.94]}} & \shortstack{+3.18\\[-1pt]{\scriptsize[2.47, 3.90]}} & \shortstack{+2.99\\[-1pt]{\scriptsize[2.24, 3.70]}} & \shortstack{+4.23\\[-1pt]{\scriptsize[3.37, 5.02]}} & \shortstack{+2.40\\[-1pt]{\scriptsize[1.25, 3.46]}} & \shortstack{+3.74\\[-1pt]{\scriptsize[3.10, 4.34]}} \\[4pt]
-Top-$k$ voting & \shortstack{+0.87\\[-1pt]{\scriptsize[0.09, 1.67]}} & \shortstack{+0.58\\[-1pt]{\scriptsize[$-$0.35, 1.55]}} & \shortstack{+2.42\\[-1pt]{\scriptsize[1.21, 3.66]}} & \shortstack{+3.44\\[-1pt]{\scriptsize[2.68, 4.15]}} & \shortstack{+2.10\\[-1pt]{\scriptsize[1.35, 2.84]}} & \shortstack{+2.93\\[-1pt]{\scriptsize[2.12, 3.71]}} & \shortstack{+1.72\\[-1pt]{\scriptsize[0.47, 2.87]}} & \shortstack{+3.67\\[-1pt]{\scriptsize[3.06, 4.30]}} \\[4pt]
-MultiMER ($\tau$) & \shortstack{+0.46\\[-1pt]{\scriptsize[$-$0.33, 1.27]}} & \shortstack{$-$1.26\\[-1pt]{\scriptsize[$-$2.20, $-$0.23]}} & \shortstack{+1.63\\[-1pt]{\scriptsize[0.39, 2.67]}} & \shortstack{+2.39\\[-1pt]{\scriptsize[1.70, 3.08]}} & \shortstack{+1.52\\[-1pt]{\scriptsize[0.72, 2.40]}} & \shortstack{+0.47\\[-1pt]{\scriptsize[$-$0.60, 1.49]}} & \shortstack{+1.74\\[-1pt]{\scriptsize[0.37, 3.04]}} & \shortstack{+3.38\\[-1pt]{\scriptsize[2.73, 4.02]}} \\[4pt]
-\textsc{Clip-F} ($\beta$) & \shortstack{$-$0.66\\[-1pt]{\scriptsize[$-$1.18, $-$0.13]}} & \shortstack{$-$0.14\\[-1pt]{\scriptsize[$-$0.68, 0.43]}} & \shortstack{$-$0.06\\[-1pt]{\scriptsize[$-$0.80, 0.72]}} & \shortstack{+1.10\\[-1pt]{\scriptsize[0.65, 1.56]}} & \shortstack{+0.29\\[-1pt]{\scriptsize[$-$0.29, 0.87]}} & \shortstack{+0.63\\[-1pt]{\scriptsize[0.10, 1.15]}} & \shortstack{$-$0.01\\[-1pt]{\scriptsize[$-$0.66, 0.66]}} & \shortstack{+1.06\\[-1pt]{\scriptsize[0.60, 1.51]}} \\[4pt]
+\multicolumn{7}{l}{\emph{Equal number of groups per wheel}} \\[4pt]
+Agent-MER ($k$) & \shortstack{+1.03\\[-1pt]{\scriptsize[0.30, 1.71]}} & \shortstack{+0.09\\[-1pt]{\scriptsize[$-$0.80, 1.01]}} & \shortstack{+1.79\\[-1pt]{\scriptsize[0.67, 2.94]}} & \shortstack{+2.99\\[-1pt]{\scriptsize[2.24, 3.70]}} & \shortstack{+4.23\\[-1pt]{\scriptsize[3.37, 5.02]}} & \shortstack{+2.40\\[-1pt]{\scriptsize[1.25, 3.46]}} \\[4pt]
+Top-$k$ voting & \shortstack{+0.87\\[-1pt]{\scriptsize[0.09, 1.67]}} & \shortstack{+0.58\\[-1pt]{\scriptsize[$-$0.35, 1.55]}} & \shortstack{+2.42\\[-1pt]{\scriptsize[1.21, 3.66]}} & \shortstack{+2.10\\[-1pt]{\scriptsize[1.35, 2.84]}} & \shortstack{+2.93\\[-1pt]{\scriptsize[2.12, 3.71]}} & \shortstack{+1.72\\[-1pt]{\scriptsize[0.47, 2.87]}} \\[4pt]
+MultiMER ($\tau$) & \shortstack{+0.46\\[-1pt]{\scriptsize[$-$0.33, 1.27]}} & \shortstack{$-$1.26\\[-1pt]{\scriptsize[$-$2.20, $-$0.23]}} & \shortstack{+1.63\\[-1pt]{\scriptsize[0.39, 2.67]}} & \shortstack{+1.52\\[-1pt]{\scriptsize[0.72, 2.40]}} & \shortstack{+0.47\\[-1pt]{\scriptsize[$-$0.60, 1.49]}} & \shortstack{+1.74\\[-1pt]{\scriptsize[0.37, 3.04]}} \\[4pt]
+\textsc{Clip-F} ($\beta$) & \shortstack{$-$0.66\\[-1pt]{\scriptsize[$-$1.18, $-$0.13]}} & \shortstack{$-$0.14\\[-1pt]{\scriptsize[$-$0.68, 0.43]}} & \shortstack{$-$0.06\\[-1pt]{\scriptsize[$-$0.80, 0.72]}} & \shortstack{+0.29\\[-1pt]{\scriptsize[$-$0.29, 0.87]}} & \shortstack{+0.63\\[-1pt]{\scriptsize[0.10, 1.15]}} & \shortstack{$-$0.01\\[-1pt]{\scriptsize[$-$0.66, 0.66]}} \\[4pt]
 \bottomrule
 \end{tabular}
 \end{adjustbox}

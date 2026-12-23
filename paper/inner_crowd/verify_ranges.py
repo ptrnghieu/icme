@@ -1,6 +1,6 @@
-"""Recompute the ranges quoted in the trial text from the regenerated tables and data; prints OK or the mismatch."""
+"""Recompute the ranges quoted in the text from the generated tables and data; prints every comparison and the number of mismatches. Usage: python verify_ranges.py"""
 import re,json,sys,numpy as np
-sys.path.insert(0,"."); import audit3; audit3.P="./"; from audit3 import rows,num,cis
+sys.path.insert(0,"."); from table_rows import rows,num,cis
 T=" ".join(open(f).read() for f in ("sec_experiments.tex","sec_analysis.tex","sec_appendix.tex","sec_method.tex")); bad=0
 def rng(v,d=1): a,b=min(v),max(v); return "%.*f--%.*f"%(d,a+1e-9,d,b+1e-9)
 def chk(name,text,v,d=1):
@@ -43,6 +43,11 @@ N={}
 for b,l,c in rows("app_ncurve.tex"):
     pass
 cal=json.load(open("data/calibrated_rate_v77.json")); C=[cal[f"{b}/{s}/run1"] for b in ("7B","MC") for s in ("MER2025-FG","MER2026-FG","OV-MERD+")]
-chk("best rate calibrated",find("the best rate is 0.77--1.00"),[x["cal"]["best"] for x in C],2); chk("prescribed calibrated",find("0.67--0.95"),[x["cal"]["prescribed_own"] for x in C],2); chk("prescribed refs",find("at rates of 0.88--1.17"),[x["joint"]["prescribed_refs"] for x in C],2); chk("best rate",find("lies between 1.2 and 2.2").replace(" and ","--"),[x["joint"]["best"] for x in C]); chk("1.5 calibrated",find("lowers EW-F by 0.8--1.4 points in all six"),[-x["cal"]["change"]["1.5"][0] for x in C]); chk("simulated",find("the best rates are 1.2--2.1"),[x["loop"]["raw_best"] for x in C]); chk("other two",find("(0.66--1.25)"),[x["lobo"]["best"] for x in C],2)
+chk("best rate calibrated",find("the best rate is 0.77--1.00"),[x["cal"]["best"] for x in C],2); chk("prescribed calibrated",find("0.67--0.95"),[x["cal"]["prescribed_own"] for x in C],2); chk("prescribed refs",find("at rates of 0.88--1.17"),[x["joint"]["prescribed_refs"] for x in C],2); chk("best rate",find("lies between 1.2 and 2.2").replace(" and ","--"),[x["joint"]["best"] for x in C]); chk("1.5 calibrated",find("lowers EW-F by 0.8--1.4 points in all six"),[-x["cal"]["change"]["1.5"][0] for x in C]); chk("simulated",find("the best rates are 1.2--2.1"),[x["loop"]["raw_best"] for x in C]); chk("other two",find("between 0.66 and 1.25").replace("between ","").replace(" and ","--"),[x["lobo"]["best"] for x in C],2); chk("other folds, logistic",find("lies between 0.71 and 1.02").replace("lies between ","").replace(" and ","--"),[x[k]["best"] for x in C for k in ("cal2","logi")],2)
 th=json.load(open("data/thinned_mer_v78.json")); Q=[th[f"{b}/{s}"]["rows"]["1"] for b in ("7B","MC") for s in ("MER2025-FG","MER2026-FG","OV-MERD+")]; chk("thinned rate",find("to 0.8--1.2, and a rate of 2"),[x["best"] for x in Q]); chk("thinned 2",find("scores 0.5--2.4 points below $\\lambda=1$ (Table"),[-x["change"]["2.0"][0] for x in Q]); chk("thinned size",find("it covers 0.7--0.8 groups"),[x["groups"] for x in Q])
+# values that have no table of their own
+ag=json.load(open("data/agreement_v60.json")); S3=("MER2025-FG","MER2026-FG","OV-MERD+"); J=[ag[f"{b}/{s}/seed1"] for b in ("7B","MC") for s in S3]
+chk("words shared",find("share 13--21\\% of their words"),[100*x["sim_words"] for x in J],0); chk("groups shared",find("but 41--53\\% of their groups"),[100*x["sim_groups"] for x in J],0); chk("no word in half",find("On 27--54\\% of the clips"),[100*(1-x["any_word"]) for x in J],0)
+ex=json.load(open("data/clipf_exhaustive.json")); E=lambda b,k:[ex[f"{b}/{s}/seed1"][k] for s in S3]
+chk("exhaustive 7B",find("by 1.31--2.32 points"),E("7B","balance_minus_exhaustive"),2); chk("exhaustive MC",find("and 1.04--3.07 with MiniCPM"),E("MC","balance_minus_exhaustive"),2); print("   largest effect of the search:",max(map(abs,E("7B","exh_minus_greedy"))),max(map(abs,E("MC","exh_minus_greedy"))))
 print("mismatches:",bad)

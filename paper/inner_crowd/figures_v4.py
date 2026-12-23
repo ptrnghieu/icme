@@ -8,16 +8,16 @@ import figures_v3 as V3
 from figures_v3 import plt, C, LS, INK, SUB, COL, TEXT, save
 
 A8, A9, FR, RS = V3.A, json.load(open("data/analyses_v49.json")), V3.F, json.load(open("data/reference_size_v58.json"))
-SETS = ["MER2025-FG", "MER2026-FG", "OV-MERD+", "EmoS-MELD"]
-SH = dict(zip(SETS, ("MER25", "MER26", "OV", "EmoS")))
-RAMP = dict(zip(SETS, ("#4a0d3f", "#8f2a74", "#cc5a9f", "#e58abf"))); MK = dict(zip(SETS, ("o", "s", "^", "D")))
+SETS = ["MER2025-FG", "MER2026-FG", "OV-MERD+"]
+SH = dict(zip(SETS, ("MER25", "MER26", "OV")))
+RAMP = dict(zip(SETS, ("#4a0d3f", "#a03683", "#e07ab6"))); MK = dict(zip(SETS, ("o", "s", "^")))
 LAB = {"BALANCE": "BALANCE", "CLIPF": "CLIP-F", "MBR": "MBR", "TOPK": "Top-$k$", "VOTE": "Majority", "MULTIMER": "MultiMER", "KOFN": "Agent-MER", "GREEDY": "Greedy"}
 W = dict(mec="white", mew=0.5)
 plt.rcParams.update({"axes.titlelocation": "left", "axes.titlesize": 7.5, "axes.titlepad": 5})
 g = lambda bb, s: A9[f"{bb}/{s}"]  # noqa: E731
 
 
-T2 = ["MER\n25", "MER\n26", "OV", "EmoS"]
+T2 = ["MER\n25", "MER\n26", "OV"]
 
 
 def row(total, height, lefts, widths):
@@ -45,17 +45,16 @@ def motivation():
     a.plot(x, [p[1] for p in pts], color=SUB, ls=(0, (4, 1.5)), lw=1.2); a.plot(x, [p[2] for p in pts], color=SUB, ls=(0, (1.2, 1.2)), lw=1.2); a.plot(x, [p[3] for p in pts], color=INK, lw=1.8)
     a.set_xlim(0.8, 8.6); a.set_ylim(38, 97); a.set_xticks([2, 4, 6, 8]); a.set_yticks([40, 60, 80]); a.set_xlabel("Words per prediction", labelpad=2); title(a, "a", "Prediction size")
     a.text(8.5, 90.5, "recall", ha="right", fontsize=6.5); a.text(8.5, 49.5, "precision", ha="right", fontsize=6.5); a.text(8.5, 70.3, "EW-F", ha="right", fontsize=6.5, fontweight="bold")
-    X = np.arange(4); cw = [100 * g("7B", s)["I"]["coverage"]["16"][0] for s in SETS]; cg = [100 * g("7B", s)["I"]["coverage"]["16"][1] for s in SETS]
+    X = np.arange(3); cw = [100 * g("7B", s)["I"]["coverage"]["16"][0] for s in SETS]; cg = [100 * g("7B", s)["I"]["coverage"]["16"][1] for s in SETS]
     b.bar(X - 0.2, cw, 0.36, color="#bdbdbd"); b.bar(X + 0.2, cg, 0.36, color=INK); b.set_xticks(X); b.set_xticklabels(T2, fontsize=6.3, linespacing=0.9); b.set_ylim(0, 118); b.set_yticks([0, 50, 100]); b.grid(axis="x", visible=False); title(b, "b", "Reference covered (%)")
-    b.text(-0.42, 101, "words", fontsize=6.5, color=SUB); b.text(3.42, 101, "groups", fontsize=6.5, ha="right", fontweight="bold")
+    b.text(-0.42, 101, "words", fontsize=6.5, color=SUB); b.text(2.42, 101, "groups", fontsize=6.5, ha="right", fontweight="bold")
     for i, s in enumerate(SETS):
         o = g("7B", s)["O"]; c.plot([i, i], [o["sel"], o["con"]], color="#bdbdbd", lw=3, solid_capstyle="butt", zorder=1); c.plot([i], [o["sel"]], "o", ms=5, color="white", mec=INK, mew=1, zorder=3); c.plot([i], [o["con"]], "o", ms=5, color=INK, zorder=3)
-    c.set_xlim(-0.6, 3.6); c.set_ylim(75, 98.5); c.set_xticks(X); c.set_xticklabels(T2, fontsize=6.3, linespacing=0.9); c.set_yticks([80, 90]); c.grid(axis="x", visible=False); title(c, "c", "Best attainable EW-F")
-    c.text(-0.45, 95.2, "best combination", fontsize=6.5, fontweight="bold"); c.text(3.5, 76.3, "best single answer", fontsize=6.5, ha="right")
-    for s in ("MER2025-FG", "EmoS-MELD"):
-        kk = g("7B", s)["D"]["k"]; q = sorted((v["words"], v["ew"]) for v in kk.values() if v["words"] >= 0.8); m = max(z[1] for z in q); d.plot([z[0] for z in q], [z[1] - m for z in q], color=RAMP[s], lw=1.6); z = max(q, key=lambda t: t[1]); d.plot([z[0]], [0], MK[s], ms=5.5, color=RAMP[s], zorder=4, **W)
-    d.set_xlim(0.8, 11.5); d.set_ylim(-21, 6.5); d.set_yticks([-20, -10, 0]); d.set_xticks([3, 6, 9]); d.set_xlabel("Words per prediction", labelpad=2); title(d, "d", "EW-F below best")
-    d.text(1.2, 2.2, "1.3 words\nper ref.", fontsize=6.2, ha="left", linespacing=0.95); d.text(8.4, 2.2, "6.2 words\nper ref.", fontsize=6.2, ha="center", linespacing=0.95)
+    c.set_xlim(-0.6, 2.6); c.set_ylim(75, 98.5); c.set_xticks(X); c.set_xticklabels(T2, fontsize=6.3, linespacing=0.9); c.set_yticks([80, 90]); c.grid(axis="x", visible=False); title(c, "c", "Best attainable EW-F")
+    c.text(-0.45, 95.2, "best combination", fontsize=6.5, fontweight="bold"); c.text(2.5, 76.3, "best single answer", fontsize=6.5, ha="right")
+    an = [g("7B", s)["D"]["answer"] for s in SETS]; rf = [g("7B", s)["D"]["ref"] for s in SETS]
+    d.bar(X - 0.2, an, 0.36, color="#bdbdbd"); d.bar(X + 0.2, rf, 0.36, color=INK); d.set_xticks(X); d.set_xticklabels(T2, fontsize=6.3, linespacing=0.9); d.set_ylim(0, 2.95); d.set_yticks([0, 1, 2]); d.grid(axis="x", visible=False); title(d, "d", "Groups per wheel")
+    d.text(-0.42, 2.52, "one answer", fontsize=6.5, color=SUB); d.text(2.42, 2.52, "reference", fontsize=6.5, ha="right", fontweight="bold")
     save(fig, "fig_motivation")
 
 
@@ -74,7 +73,7 @@ def efficiency():
     N = ncurve(); fig, (a, b, c) = row(TEXT, 2.0, (0.36, 2.02, 4.62), (1.22, 1.62, 1.6))
     for key, k, m in (("\\balance{}", "BALANCE", "o"), ("\\textsc{Clip-F}", "CLIPF", "s"), ("MBR", "MBR", "D"), ("Top-$k$", "TOPK", "^"), ("Majority", "VOTE", "v")):
         a.plot(range(5), np.mean([N[s][key] for s in SETS], 0), color=C[k], ls=LS[k], marker=m, ms=3.4, lw=2 if k == "BALANCE" else 1.3, label=LAB[k], **W)
-    a.set_xticks(range(5)); a.set_xticklabels([1, 2, 4, 8, 16]); a.set_ylim(52, 72.5); a.set_xlabel("Sampled answers $N$", labelpad=2); a.set_ylabel("EW-F", labelpad=1); title(a, "a", "Mean of four benchmarks")
+    a.set_xticks(range(5)); a.set_xticklabels([1, 2, 4, 8, 16]); a.set_ylim(53, 72.5); a.set_xlabel("Sampled answers $N$", labelpad=2); a.set_ylabel("EW-F", labelpad=1); title(a, "a", "Mean of three benchmarks")
     h, l = a.get_legend_handles_labels(); fig.legend(h, l, loc="upper left", ncol=3, bbox_to_anchor=(0.03, 0.0), handlelength=2.2, columnspacing=1.0, handletextpad=0.4, fontsize=7)
     lat = [18.30, 19.67, 22.09]; bal = N["OV-MERD+"]["\\balance{}"][2:]; b.plot(lat, bal, color=C["BALANCE"], marker="o", ms=4.2, lw=2, zorder=4, **W)
     for x, y, n, o, ha in zip(lat, bal, (4, 8, 16), ((-5, -1), (-5, 1), (4, 2)), ("right", "right", "left")):
@@ -101,13 +100,13 @@ def efficiency():
 def agreement():
     fig, (a, b, c, d) = row(TEXT, 1.85, (0.44, 1.98, 3.52, 5.06), (1.16, 1.16, 1.16, 1.16))
     for i, s in enumerate(SETS):
-        y = 3 - i
+        y = 2 - i
         for bb, o, fill in (("7B", 0.15, True), ("MC", -0.17, False)):
             w, gr = A8[f"{bb}/{s}/seed1"]["agree"]["auroc_word"], A8[f"{bb}/{s}/seed1"]["agree"]["auroc_group"]; a.plot([w, gr], [y + o] * 2, color="#cfcfcf", lw=1.4, zorder=1)
             for v, col, m in ((w, C["VOTE"], "v"), (gr, C["BALANCE"], "o")):
                 a.plot([v], [y + o], m, ms=4.2, color=col if fill else "white", mec=col if not fill else "white", mew=1.0 if not fill else 0.5, zorder=3)
-    a.set_xlim(0.5, 0.9); a.set_ylim(-0.6, 4.2); a.set_xticks([0.5, 0.6, 0.7, 0.8, 0.9]); a.set_xticklabels([".5", ".6", ".7", ".8", ".9"]); a.set_yticks([3, 2, 1, 0]); a.set_yticklabels([SH[s] for s in SETS]); a.grid(axis="y", visible=False); a.set_xlabel("AUROC", labelpad=2); title(a, "a", "Discrimination")
-    a.text(0.585, 3.62, "words", fontsize=6.5, ha="center"); a.text(0.77, 3.62, "groups", fontsize=6.5, ha="center")
+    a.set_xlim(0.5, 0.9); a.set_ylim(-0.6, 3.1); a.set_xticks([0.5, 0.6, 0.7, 0.8, 0.9]); a.set_xticklabels([".5", ".6", ".7", ".8", ".9"]); a.set_yticks([2, 1, 0]); a.set_yticklabels([SH[s] for s in SETS]); a.grid(axis="y", visible=False); a.set_xlabel("AUROC", labelpad=2); title(a, "a", "Discrimination")
+    a.text(0.585, 2.55, "words", fontsize=6.5, ha="center"); a.text(0.77, 2.55, "groups", fontsize=6.5, ha="center")
     set_lines(b, lambda s: ([q[2] for q in g("7B", s)["I"]["reliability"]], [q[3] for q in g("7B", s)["I"]["reliability"]])); b.plot([0, 1], [0, 1], color=SUB, lw=0.8, ls=(0, (1, 1.5)), zorder=1)
     b.set_xlim(0, 1); b.set_ylim(0, 1); b.set_xticks([0, .5, 1]); b.set_xticklabels(["0", ".5", "1"]); b.set_yticks([0, .5, 1]); b.set_yticklabels(["0", ".5", "1"]); b.set_xlabel("Group support", labelpad=2); title(b, "b", "Share correct")
     NN = ["1", "2", "4", "8", "16"]
@@ -116,8 +115,8 @@ def agreement():
     c.set_xticks(range(5)); c.set_xticklabels(NN); c.set_ylim(0, 100); c.set_yticks([0, 50, 100]); c.set_xlabel("Sampled answers $N$", labelpad=2); title(c, "c", "Coverage (%)"); c.text(1.5, 88, "groups", fontsize=6.5, ha="center"); c.text(1.5, 32, "words", fontsize=6.5, ha="center")
     for s in SETS:
         r = g("7B", s)["I"]["risk"]; x = [100 * v for v in r["grid"]]; d.plot(x, r["entropy"], color=RAMP[s], lw=1.5); d.plot([100], [r["entropy"][-1]], MK[s], color=RAMP[s], ms=4, clip_on=False, zorder=5, **W)
-    d.set_xlim(10, 100); d.set_xticks([25, 50, 75, 100]); d.set_ylim(45, 90); d.set_yticks([50, 60, 70, 80, 90]); d.set_xlabel("Clips kept (%)", labelpad=2); title(d, "d", "F-score of kept clips")
-    legend(fig, b, 4, -0.02); save(fig, "fig_evidence")
+    d.set_xlim(10, 100); d.set_xticks([25, 50, 75, 100]); d.set_ylim(55, 90); d.set_yticks([60, 70, 80, 90]); d.set_xlabel("Clips kept (%)", labelpad=2); title(d, "d", "F-score of kept clips")
+    legend(fig, b, 3, -0.02); save(fig, "fig_evidence")
 
 
 def combination():
@@ -146,7 +145,7 @@ def combination():
 
 def size():
     fig, axs = row(TEXT, 2.0, (0.36, 2.52, 4.76), (1.82, 1.82, 1.46))
-    for ax, s, l in zip(axs, ("MER2025-FG", "EmoS-MELD"), "ab"):
+    for ax, s, l in zip(axs, ("MER2025-FG", "OV-MERD+"), "ab"):
         D = FR["Qwen2.5-Omni-7B"][s]
         for k in ("TOPK", "KOFN", "MULTIMER", "CLIPF", "BALANCE"):
             p = [z for z in D[k] if z[0] <= 8]; ax.plot([z[0] for z in p], [z[1] for z in p], color=C[k], ls=LS[k], lw=2 if k == "BALANCE" else 1.4, label=V3.NAME[k])
@@ -161,30 +160,22 @@ def size():
 
 
 def density():
-    fig, (a, b, c, d) = row(TEXT, 2.05, (0.3, 1.72, 3.1, 5.06), (1.1, 1.1, 1.1, 1.2)); X = np.arange(4)
-    for k, lab, m, col, ls in (("ref", "references", "D", INK, "-"), ("balance", "BALANCE", "o", C["BALANCE"], "-"), ("answer", "sampled answer", "o", C["GREEDY"], (0, (3, 1.4)))):
+    CAL, TH = json.load(open("data/calibrated_rate_v77.json")), json.load(open("data/thinned_mer_v78.json"))
+    fig, (a, b, c, d) = row(TEXT, 2.0, (0.3, 1.74, 3.3, 4.98), (1.1, 1.26, 1.26, 1.3)); X = np.arange(3)
+    for k, col, m, ls in (("ref", INK, "D", "-"), ("balance", C["BALANCE"], "o", "-"), ("answer", C["GREEDY"], "o", (0, (3, 1.4)))):
         a.plot(X, [g("7B", s)["D"][k] for s in SETS], color=col, marker=m, ms=4, lw=1.4, ls=ls, **W)
-    a.set_xticks(X); a.set_xticklabels(T2, fontsize=6.5, linespacing=0.9); a.set_ylim(0.6, 2.6); a.set_yticks([1, 1.5, 2, 2.5]); a.set_xlim(-0.3, 3.4); a.grid(axis="x", visible=False); title(a, "a", "Groups per wheel")
-    a.text(3.3, 0.72, "references", fontsize=6.3, ha="right"); a.text(3.3, 2.28, "BALANCE", fontsize=6.3, ha="right"); a.text(-0.2, 1.17, "sampled answer", fontsize=6.3)
-    for s in SETS:
-        L = g("7B", s)["D"]["lam"]; x = sorted(float(z) for z in L); e = {z: L[f"{z}"]["ew"] - L["1.0"]["ew"] for z in x}; b.plot(x, [e[z] for z in x], color=RAMP[s], lw=1.5); m = max(x, key=e.get); b.plot([m], [e[m]], MK[s], ms=4.8, color=RAMP[s], label=SH[s], ls="-", zorder=4, **W)
-    b.set_xscale("log", base=2); b.set_xticks([0.25, 0.5, 1, 2, 4]); b.set_xticklabels(["¼", "½", "1", "2", "4"]); b.minorticks_off(); b.axvline(1, color=SUB, lw=0.7, ls=(0, (1, 1.5))); b.set_ylim(-7, 3); b.set_xlabel("Rate $\\lambda$", labelpad=2); title(b, "b", "Change in EW-F")
-    th = g("7B", "MER2025-FG")["D"]["thin"]; t = [th[f"group{k}"] for k in range(1, 7)]; c.plot([z["groups"] for z in t], [z["lam"] for z in t], color=C["BALANCE"], marker="o", ms=3.4, lw=1.6, **W)
-    q = [RS[f"7B/{s}"] for s in SETS]; c.plot(np.mean([z["size"] for z in q], 0), np.exp(np.mean(np.log([z["best"] for z in q]), 0)), color=C["GREEDY"], marker="o", ms=4, lw=1.4, ls=(0, (3, 1.4)), **W)  # references built from the answers
-    vt = json.load(open("data/votes_v62.json"))["7B"]; c.plot([0.91, 0.98, 1.57], [vt[k]["best"] for k in ("three", "two", "one")], color=RAMP["EmoS-MELD"], marker="D", ms=2.8, lw=1.3, **W)  # references with three, two, one vote (groups per wheel: v62)
-    for s in SETS:
-        r = g("7B", s)["D"]; L = r["lam"]; c.plot([r["ref"]], [float(max(L, key=lambda z: L[z]["ew"]))], MK[s], ms=5, color=RAMP[s], zorder=5, **W)
-    c.set_xlim(0.55, 2.65); c.set_ylim(0.4, 3.0); c.set_yticks([0.5, 1, 1.5, 2, 2.5]); c.set_xlabel("Groups per reference", labelpad=2); title(c, "c", "Best rate $\\lambda$"); c.text(1.02, 1.72, "MER25,\nthinned", fontsize=6.3, ha="center", linespacing=0.95); c.text(1.93, 2.62, "built from\nanswers", fontsize=6.3, ha="center", linespacing=0.95)
-    from matplotlib.colors import LinearSegmentedColormap
-    cm = LinearSegmentedColormap.from_list("d", ["#d95b18", "#f8b794", "#f3f3f3", "#9cc4f5", "#1c66bd"]); M, rows = [], []
-    for m, nm in (("BALANCE", "$\\lambda$"), ("MULTIMER", "$\\tau$")):
+    a.set_xticks(X); a.set_xticklabels(T2, fontsize=6.5, linespacing=0.9); a.set_ylim(1.0, 2.5); a.set_yticks([1, 1.5, 2, 2.5]); a.set_xlim(-0.3, 2.3); a.grid(axis="x", visible=False); title(a, "a", "Groups per wheel")
+    a.text(0.08, 2.27, "reference", fontsize=6.3); a.text(2.2, 2.0, "BALANCE", fontsize=6.3, ha="right"); a.text(-0.2, 1.15, "sampled answer", fontsize=6.3)
+    for ax, key, l, t in ((b, "joint", "b", "EW-F, support as sampled"), (c, "cal", "c", "EW-F, calibrated support")):
         for s in SETS:
-            t = A9["transfer"][m][s]; M.append([t["delta"][z] for z in SETS]); rows.append(f"{SH[s]}, {nm}$=${t['value']:g}")
-    M = np.array(M); d.imshow(M, cmap=cm, vmin=-5.1, vmax=5.1, aspect="auto"); d.set_xticks(range(4)); d.set_xticklabels(T2, fontsize=6.3, linespacing=0.9); d.set_yticks(range(8)); d.set_yticklabels(rows, fontsize=6.3); d.grid(False); d.tick_params(length=0); d.axhline(3.5, color="white", lw=2.5)
-    for i in range(8):
-        for j in range(4):
-            d.text(j, i, f"{M[i, j]:+.1f}".replace("-", "−"), ha="center", va="center", fontsize=6.2, color=INK, fontweight="bold" if i % 4 == j else "normal")
-    [d.spines[z].set_visible(False) for z in d.spines]; title(d, "d", "Transfer"); d.set_xlabel("Evaluated on", labelpad=1); legend(fig, b, 4, -0.02); save(fig, "fig_transfer")
+            r = CAL[f"7B/{s}/run1"]; x, e = np.array(r["grid"]), np.array(r[key]["ewf"]); e = e - e[list(x).index(1.0)]; i = int(e.argmax()); ax.plot(x, e, color=RAMP[s], lw=1.5); ax.plot([x[i]], [e[i]], MK[s], ms=4.8, color=RAMP[s], label=SH[s], ls="-", zorder=4, **W)
+        ax.set_xscale("log", base=2); ax.set_xticks([0.25, 0.5, 1, 2, 4]); ax.set_xticklabels(["¼", "½", "1", "2", "4"]); ax.minorticks_off(); ax.axvline(1, color=SUB, lw=0.7, ls=(0, (1, 1.5))); ax.set_ylim(-6, 3); ax.set_yticks([-6, -4, -2, 0, 2]); ax.set_xlabel("Rate $\\lambda$", labelpad=2); title(ax, l, t)
+    q = [RS[f"7B/{s}"] for s in SETS]
+    d.plot(np.mean([z["size"] for z in q], 0), np.exp(np.mean(np.log([z["best"] for z in q]), 0)), color=C["GREEDY"], marker="o", ms=4, lw=1.4, ls=(0, (3, 1.4)), **W)
+    for s in SETS:
+        r = TH[f"7B/{s}"]["rows"]; k = ("1", "2", "3", "4", "6", "all"); d.plot([r[z]["groups"] for z in k], [r[z]["best"] for z in k], color=RAMP[s], marker=MK[s], ms=3.0, lw=1.4, **W); d.plot([r["all"]["groups"]], [r["all"]["best"]], MK[s], ms=5.4, color=RAMP[s], zorder=5, **W)
+    d.axhline(1, color=SUB, lw=0.7, ls=(0, (1, 1.5))); d.set_xlim(0.55, 2.65); d.set_ylim(0.4, 3.0); d.set_yticks([0.5, 1, 1.5, 2, 2.5]); d.set_xlabel("Groups per reference", labelpad=2); title(d, "d", "Best rate $\\lambda$"); d.text(2.36, 2.72, "built from\nanswers", fontsize=6.3, ha="right", linespacing=0.95, va="center"); d.text(0.62, 1.55, "thinned", fontsize=6.3)
+    legend(fig, b, 3, -0.02); save(fig, "fig_transfer")
 
 
 if __name__ == "__main__":

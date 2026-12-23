@@ -43,67 +43,46 @@ For $\lambda<\lambda'$, let $\hat Y_i$ maximize $p_i+\lambda r_i$ and $\hat Y'_i
 \begin{proof}
 Adding the two optimality conditions, $p_i(\hat Y_i)+\lambda r_i(\hat Y_i)\ge p_i(\hat Y'_i)+\lambda r_i(\hat Y'_i)$ and $p_i(\hat Y'_i)+\lambda' r_i(\hat Y'_i)\ge p_i(\hat Y_i)+\lambda' r_i(\hat Y_i)$, gives $(\lambda'-\lambda)\big(r_i(\hat Y'_i)-r_i(\hat Y_i)\big)\ge0$. The first condition then gives $p_i(\hat Y_i)\ge p_i(\hat Y'_i)$.
 \end{proof}
-The ratio $\bar p/\bar r$ thus never increases with $\lambda$, while $\sqrt\lambda$ does. The condition $\lambda=(\bar p/\bar r)^2$ of Proposition~\ref{prop:main} is therefore met at a single rate. If decisions change at this rate, ties can be resolved one clip at a time, which meets the condition up to a term of order $1/n$. The rate lies between one and the value of $(\bar p/\bar r)^2$ at $\lambda=1$. In all eight cases, the rate at $J^\star$ lies in this range (Tables~\ref{tab:optgap} and~\ref{tab:ratecost}).
+The ratio $\bar p/\bar r$ thus never increases with $\lambda$, while $\sqrt\lambda$ does. The condition $\lambda=(\bar p/\bar r)^2$ of Proposition~\ref{prop:main} is therefore met at a single rate. If decisions change at this rate, ties can be resolved one clip at a time, which meets the condition up to a term of order $1/n$. The rate lies between one and the value of $(\bar p/\bar r)^2$ at $\lambda=1$. In all six cases, the rate at $J^\star$ lies in this range (Tables~\ref{tab:optgap} and~\ref{tab:ratecost}).
 
-\begin{proof}[Proof of Proposition~\ref{prop:gap}]
-Let the predictions maximize $p_i+\lambda r_i$, and let $x$ and $y$ be the averages of any other choice of candidate sets, so that $x+\lambda y\le\bar p+\lambda\bar r$. Lemma~\ref{lem:plane}, for averages whose ratio is $\sqrt{s\lambda}$, gives
-\[
-F(sx,y)\le\frac{2s\,(x+\lambda y)}{(1+\sqrt{s\lambda})^2}\le\frac{2s\,(\bar p+\lambda\bar r)}{(1+\sqrt{s\lambda})^2}.
-\]
-The predictions themselves score $F(s\bar p,\bar r)=\frac{2s\,\bar p\,\bar r}{s\bar p+\bar r}$. With $\kappa=\bar p/\bar r$, they thus attain at least the share
+\paragraph{Other fixed rates.}
+Let the predictions maximize $p_i+\lambda r_i$, and let $x$ and $y$ be the averages of any other choice of candidate sets, so that $x+\lambda y\le\bar p+\lambda\bar r$. Lemma~\ref{lem:plane}, for averages whose ratio is $\sqrt\lambda$, gives $F(x,y)\le2(\bar p+\lambda\bar r)/(1+\sqrt\lambda)^2$. With $\kappa=\bar p/\bar r$, the predictions therefore attain at least the share
 \begin{equation}
-g_\lambda(s,\kappa)=\frac{\kappa\,(1+\sqrt{s\lambda})^2}{(\lambda+\kappa)(1+s\kappa)}
+g_\lambda(\kappa)=\frac{\kappa\,(1+\sqrt\lambda)^2}{(1+\kappa)(\lambda+\kappa)}
 \label{eq:share}
 \end{equation}
-of the highest possible score.
-
-\emph{Guarantee for $\lambda=1$.} If one argument of $g_1$ is fixed, $g_1$ increases in the other up to a maximum (at $\kappa=1/\sqrt s$ or $s=1/\kappa^2$) and decreases afterwards. Its minimum over $[\frac1d,d]\times[\frac1c,c]$ is therefore attained at a corner. Since $g_1(s,\kappa)=g_1(\frac1s,\frac1\kappa)$, only two values occur at the corners, $\frac{c(1+\sqrt d)^2}{(1+c)(1+cd)}$ and $\frac{c(1+\sqrt d)^2}{(1+c)(c+d)}$, and the first is the smaller one because $1+cd-c-d=(c-1)(d-1)\ge0$.
-
-\emph{Other rates.} For fixed $s$ and $\kappa$, $g_\lambda(s,\kappa)$ increases in $\lambda$ up to $\lambda=s\kappa^2$ and decreases afterwards, and $g_\lambda(s,\kappa)=g_{1/\lambda}(\frac1s,\frac1\kappa)$. Let $\lambda\neq1$, and let $(s,\kappa)$ be a point of the range at which $g_1$ is smallest. Because $1$ lies strictly between $\lambda$ and $\frac1\lambda$, $g_1(s,\kappa)$ exceeds the smaller of $g_\lambda(s,\kappa)$ and $g_{1/\lambda}(s,\kappa)=g_\lambda(\frac1s,\frac1\kappa)$. Both $(s,\kappa)$ and $(\frac1s,\frac1\kappa)$ belong to the range, so the minimum of $g_\lambda$ over the range is smaller than that of $g_1$.
-
-\emph{The share $g_\lambda(s,\kappa)$ is attained.} It remains to show that no guarantee for the rate $\lambda$ can exceed this minimum. Consider a clip, or several identical ones, for which every answer names $h$ groups. Let $a$ groups be named by a small share $f$ of the answers each and $b-a$ further groups, with $b>a$, by a share $f'=f\,h/(h+\lambda b)$, and let the remaining names be spread over many rare groups. A set of $m$ groups that are named by shares with sum $S$ has $p=S/m$ and $r=S/h$. For the $m$ most frequent groups, $p+\lambda r=S(\frac1m+\frac\lambda h)$ increases up to $m=a$, is convex between $a$ and $b$ with the same value at both ends, and decreases afterwards. The set $A$ of the first $a$ groups and the set $B$ of the first $b$ groups thus both maximize $p+\lambda r$, and their ratios $p/r$ are $h/a$ and $h/b$. A decoder with the rate $\lambda$ may return $A$, and does so if $f$ is raised by any small amount. If $h/b=\sqrt{\lambda/s}$, $B$ reaches the upper bound above, and the share attained by $A$ is $g_\lambda(s,h/a)$. Exchanging the roles of $A$ and $B$ covers $\kappa<\sqrt{\lambda/s}$. Ratios that are not rational can be approximated, because the inequality for $\lambda\neq1$ is strict. All sets in this example consist of sampled words, so the result also holds when $\mathcal D_i$ contains every such set.
-\end{proof}
-
-\paragraph{Density ratio.}
-If the references name every group $s$ times as often as the answers, the expected number of groups that a set shares with the reference, and hence its expected precision, is multiplied by $s$. Expected recall stays the same if the shared groups remain the same proportion of the reference. Both hold when every group of an answer is dropped independently with probability $1-s$ and answers without a remaining group are excluded from recall: each group of the answer is equally likely to remain, so a set still covers the same expected proportion of what is left. For the benchmarks, $s$ is measured by the average number of groups per wheel in a reference divided by that in an answer.
-
-\paragraph{Prior knowledge.}
-The range in Proposition~\ref{prop:gap} favors neither dense nor sparse references and leads to $\lambda=1$. Knowledge about the annotation shifts the rate. If $s$ is known and $\kappa$ lies in $[\ell,u]$, the smaller of $g_\lambda(s,\ell)$ and $g_\lambda(s,u)$ is largest at $\lambda=s\,\ell u$, where the two are equal. The rate is then proportional to the density of the references.
+of the highest score. For $\lambda=1$, this is $4\kappa/(1+\kappa)^2$, the relative form of Proposition~\ref{prop:gap}. For fixed $\kappa$, $g_\lambda(\kappa)$ is largest at $\lambda=\kappa^2$ and decreases on both sides. If all that is known is that $\kappa$ lies between $\frac1c$ and $c$ for some $c>1$, the smallest share is $4c/(1+c)^2$ for $\lambda=1$ and lower for any other rate, because $g_\lambda(\frac1c)<g_1(\frac1c)$ for $\lambda>1$ and $g_\lambda(c)<g_1(c)$ for $\lambda<1$.
 
 \paragraph{Five wheels.}
-If $S_w$ and $s$ are the same for all wheels, summing the two bounds of the proof over the wheels shows that the predictions attain at least the smallest $g_\lambda(s,\kappa_w)$ of the five wheels, with $\kappa_w=\bar p_w/\bar r_w$. The examples of the second part apply when all wheels have the same groups. \balance{} weights the wheels equally in Eq.~\ref{eq:balance}, whereas $J$ weights them by $1/S_w$. The difference is small, since $S_w/n$ lies between 0.83 and 0.96. By the same argument as above, $\frac1{10}\sum_i\max_{Y\in\mathcal D_i}\sum_w\frac1{S_w}\big(p_{i,w}(Y)+r_{i,w}(Y)\big)$ is an upper bound on $J^\star$. The value of $J^\star$ itself is found by repeating Proposition~\ref{prop:main}: starting from the predictions of \balance{}, the coefficients $a_w$ and $b_w$ are recomputed from the current averages and all clips are decoded again. By Lemma~\ref{lem:plane}, each step also yields an upper bound on $J^\star$. In all eight cases, this bound and the best value of $J$ agree to within 0.002 points after a few steps, which determines $J^\star$. Table~\ref{tab:optgap} reports the results.
+Summing the bound of Proposition~\ref{prop:gap} over the wheels covers the case in which the expected number of evaluable clips $S_w$ is the same for all wheels. \balance{} weights the wheels equally in Eq.~\ref{eq:balance}, whereas $J$ weights them by $1/S_w$. The difference is small, since $S_w/n$ lies between 0.83 and 0.96. By the same argument as above, $\frac1{10}\sum_i\max_{Y\in\mathcal D_i}\sum_w\frac1{S_w}\big(p_{i,w}(Y)+r_{i,w}(Y)\big)$ is an upper bound on $J^\star$. The value of $J^\star$ itself is found by repeating Proposition~\ref{prop:main}: starting from the predictions of \balance{}, the coefficients $a_w$ and $b_w$ are recomputed from the current averages and all clips are decoded again. By Lemma~\ref{lem:plane}, each step also yields an upper bound on $J^\star$. In all six cases, this bound and the best value of $J$ agree to within 0.002 points after a few steps, which determines $J^\star$. Table~\ref{tab:optgap} reports the results.
 
 \begin{table}[!htb]
 \centering\small
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{l cccc}
+\begin{tabular}{l ccc}
 \toprule
-& MER25 & MER26 & OV & EmoS \\
+& MER25 & MER26 & OV \\
 \midrule
-\multicolumn{5}{l}{\emph{Qwen2.5-Omni-7B}} \\
-$J$ of \balance{} & 79.01 & 83.59 & 82.30 & 79.95 \\
-Bound on $J^\star-J$ & 0.71 & 0.20 & 0.40 & 0.60 \\
-$J^\star-J$ & 0.23 & 0.06 & 0.11 & 0.20 \\
-Rate at $J^\star$ & 0.77 & 0.87 & 0.83 & 0.80 \\
-EW-F: $\lambda=1$ minus $J^\star$ & +1.09 & +0.22 & +0.19 & $-$0.22 \\
-Density ratio $s$ & 1.57 & 1.34 & 1.17 & 0.64 \\
-Ratio $\kappa$, lowest wheel & 0.81 & 0.87 & 0.85 & 0.83 \\
-Ratio $\kappa$, highest wheel & 0.84 & 0.93 & 0.88 & 0.85 \\
-Guaranteed share (\%) & 99.9 & 99.9 & 99.8 & 96.0 \\
+\multicolumn{4}{l}{\emph{Qwen2.5-Omni-7B}} \\
+$J$ of \balance{} & 79.01 & 83.59 & 82.30 \\
+Bound on $J^\star-J$ & 0.71 & 0.20 & 0.40 \\
+$J^\star-J$ & 0.23 & 0.06 & 0.11 \\
+Rate at $J^\star$ & 0.77 & 0.87 & 0.83 \\
+EW-F: $\lambda=1$ minus $J^\star$ & +1.09 & +0.22 & +0.19 \\
+Ratio $\kappa$, lowest wheel & 0.81 & 0.87 & 0.85 \\
+Ratio $\kappa$, highest wheel & 0.84 & 0.93 & 0.88 \\
 \midrule
-\multicolumn{5}{l}{\emph{MiniCPM-o-2.6}} \\
-$J$ of \balance{} & 77.08 & 80.59 & 79.88 & 73.57 \\
-Bound on $J^\star-J$ & 0.97 & 0.47 & 0.61 & 1.90 \\
-$J^\star-J$ & 0.33 & 0.15 & 0.20 & 0.74 \\
-Rate at $J^\star$ & 0.76 & 0.83 & 0.80 & 0.68 \\
-EW-F: $\lambda=1$ minus $J^\star$ & +1.36 & +0.39 & +0.72 & $-$0.37 \\
-Density ratio $s$ & 1.62 & 1.32 & 1.19 & 0.64 \\
-Ratio $\kappa$, lowest wheel & 0.76 & 0.80 & 0.80 & 0.70 \\
-Ratio $\kappa$, highest wheel & 0.84 & 0.92 & 0.87 & 0.78 \\
-Guaranteed share (\%) & 99.9 & 99.8 & 99.6 & 92.2 \\
+\multicolumn{4}{l}{\emph{MiniCPM-o-2.6}} \\
+$J$ of \balance{} & 77.08 & 80.59 & 79.88 \\
+Bound on $J^\star-J$ & 0.97 & 0.47 & 0.61 \\
+$J^\star-J$ & 0.33 & 0.15 & 0.20 \\
+Rate at $J^\star$ & 0.76 & 0.83 & 0.80 \\
+EW-F: $\lambda=1$ minus $J^\star$ & +1.36 & +0.39 & +0.72 \\
+Ratio $\kappa$, lowest wheel & 0.76 & 0.80 & 0.80 \\
+Ratio $\kappa$, highest wheel & 0.84 & 0.92 & 0.87 \\
 \bottomrule
 \end{tabular}
-\caption{Label-free objective $J$ (times 100) of the predictions of \balance{}, the upper bound on what any choice of candidate sets could add, and the amount that the optimal choice adds, followed by the rate at this optimum (mean over the wheels) and the difference in EW-F between \balance{} and the optimal choice. The last four rows of each block give the quantities of Proposition~\ref{prop:gap}: the density ratio $s$, the range over the five wheels of the ratio $\kappa$ that \balance{} attains, and the guaranteed share $g_1(s,\kappa)$ on the wheel where it is lowest. Only the EW-F rows and $s$ use reference labels. First sampling run; the EW-F row of the main backbone averages three runs.}
+\caption{Label-free objective $J$ (times 100) of the predictions of \balance{}, the upper bound on what any choice of candidate sets could add, and the amount that the optimal choice adds, followed by the rate at this optimum (mean over the wheels), the difference in EW-F between \balance{} and the optimal choice, and the range over the five wheels of the ratio $\kappa=\bar p/\bar r$ that \balance{} attains. Only the EW-F rows use reference labels. First sampling run; the EW-F row of the main backbone averages three runs.}
 \label{tab:optgap}
 \end{table}
 

@@ -1,26 +1,23 @@
 \begin{table*}[!htb]
 \centering\small
 \setlength{\tabcolsep}{5pt}
-\begin{tabular}{ll c cccc c cccc}
+\begin{tabular}{ll c ccc c ccc}
 \toprule
-& & \multicolumn{5}{c}{Qwen2.5-Omni-7B} & \multicolumn{5}{c}{MiniCPM-o-2.6} \\
-\cmidrule(lr){3-7}\cmidrule(lr){8-12}
-Decoder & Selected on & Value & MER25 & MER26 & OV & EmoS & Value & MER25 & MER26 & OV & EmoS \\
+& & \multicolumn{4}{c}{Qwen2.5-Omni-7B} & \multicolumn{4}{c}{MiniCPM-o-2.6} \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}
+Decoder & Selected on & Value & MER25 & MER26 & OV & Value & MER25 & MER26 & OV \\
 \midrule
-Agent-MER & MER25 & 2 & \textcolor{gray}{+1.03} & $-$0.28 & $-$1.96 & $-$4.90 & 2 & \textcolor{gray}{$-$0.92} & $-$3.87 & $-$0.99 & $-$4.11 \\
- & MER26 & 3 & $-$1.83 & \textcolor{gray}{$-$0.08} & $-$1.77 & $-$2.77 & 2 & $-$0.92 & \textcolor{gray}{$-$3.87} & $-$0.99 & $-$4.11 \\
- & OV & 3 & $-$1.83 & $-$0.08 & \textcolor{gray}{$-$1.77} & $-$2.77 & 2 & $-$0.92 & $-$3.87 & \textcolor{gray}{$-$0.99} & $-$4.11 \\
- & EmoS & 4 & $-$6.25 & $-$3.13 & $-$3.78 & \textcolor{gray}{$-$2.68} & 3 & $-$4.67 & $-$4.32 & $-$2.99 & \textcolor{gray}{$-$3.41} \\
+Agent-MER & MER25 & 2 & \textcolor{gray}{+1.03} & $-$0.28 & $-$1.96 & 2 & \textcolor{gray}{$-$0.92} & $-$3.87 & $-$0.99 \\
+ & MER26 & 3 & $-$1.83 & \textcolor{gray}{$-$0.08} & $-$1.77 & 2 & $-$0.92 & \textcolor{gray}{$-$3.87} & $-$0.99 \\
+ & OV & 3 & $-$1.83 & $-$0.08 & \textcolor{gray}{$-$1.77} & 2 & $-$0.92 & $-$3.87 & \textcolor{gray}{$-$0.99} \\
 \midrule
-MultiMER & MER25 & 0.1 & \textcolor{gray}{+0.93} & $-$0.08 & $-$2.21 & $-$5.03 & 0.1 & \textcolor{gray}{$-$0.63} & $-$2.26 & $-$1.61 & $-$4.28 \\
- & MER26 & 0.25 & +0.25 & \textcolor{gray}{+1.71} & $-$1.38 & $-$2.55 & 0.25 & $-$1.53 & \textcolor{gray}{$-$0.33} & $-$1.43 & $-$3.31 \\
- & OV & 0.35 & $-$0.62 & +1.40 & \textcolor{gray}{$-$1.27} & $-$2.40 & 0.15 & $-$0.77 & $-$1.14 & \textcolor{gray}{$-$1.27} & $-$4.03 \\
- & EmoS & 0.45 & $-$1.29 & +1.43 & $-$1.51 & \textcolor{gray}{$-$2.34} & 0.3 & $-$2.13 & $-$0.41 & $-$1.80 & \textcolor{gray}{$-$3.27} \\
+MultiMER & MER25 & 0.1 & \textcolor{gray}{+0.93} & $-$0.08 & $-$2.21 & 0.1 & \textcolor{gray}{$-$0.63} & $-$2.26 & $-$1.61 \\
+ & MER26 & 0.25 & +0.25 & \textcolor{gray}{+1.71} & $-$1.38 & 0.25 & $-$1.53 & \textcolor{gray}{$-$0.33} & $-$1.43 \\
+ & OV & 0.35 & $-$0.62 & +1.40 & \textcolor{gray}{$-$1.27} & 0.15 & $-$0.77 & $-$1.14 & \textcolor{gray}{$-$1.27} \\
 \midrule
-\balance{} & MER25 & 2 & \textcolor{gray}{+2.38} & +0.69 & +0.37 & $-$2.54 & 2 & \textcolor{gray}{+1.65} & $-$0.89 & +0.98 & $-$2.39 \\
- & MER26 & 1.5 & +1.73 & \textcolor{gray}{+0.90} & +1.02 & $-$1.39 & 1.25 & +0.58 & \textcolor{gray}{+0.28} & +0.79 & $-$0.66 \\
- & OV & 1.5 & +1.73 & +0.90 & \textcolor{gray}{+1.02} & $-$1.39 & 1.5 & +1.22 & +0.01 & \textcolor{gray}{+1.28} & $-$1.22 \\
- & EmoS & 0.8 & $-$0.89 & $-$0.55 & $-$0.63 & \textcolor{gray}{+0.45} & 0.8 & $-$0.98 & $-$0.41 & $-$0.78 & \textcolor{gray}{+0.41} \\
+\balance{} & MER25 & 2 & \textcolor{gray}{+2.38} & +0.69 & +0.37 & 2 & \textcolor{gray}{+1.65} & $-$0.89 & +0.98 \\
+ & MER26 & 1.5 & +1.73 & \textcolor{gray}{+0.90} & +1.02 & 1.25 & +0.58 & \textcolor{gray}{+0.28} & +0.79 \\
+ & OV & 1.5 & +1.73 & +0.90 & \textcolor{gray}{+1.02} & 1.5 & +1.22 & +0.01 & \textcolor{gray}{+1.28} \\
 \bottomrule
 \end{tabular}
 \caption{EW-F of each label-informed decoder minus EW-F of label-free \balance{} when its hyperparameter is selected on the benchmark in the row and applied to the benchmark in the column (first sampling run). Gray: selected on the evaluated benchmark itself.}
