@@ -1,0 +1,54 @@
+% rows added by make_tables_v4.py
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l ccc}
+\toprule
+& MER25 & MER26 & OV \\
+\midrule
+\multicolumn{4}{l}{\emph{Qwen2.5-Omni-7B}} \\
+Words shared by two answers (\%) & 17.2 & 21.2 & 21.3 \\
+\quad answers to different clips & 4.0 & 6.5 & 4.2 \\
+Groups shared by two answers (\%) & 46.9 & 53.0 & 52.9 \\
+\quad answers to different clips & 20.7 & 25.4 & 19.4 \\
+AUROC, group support & 0.761 & 0.831 & 0.774 \\
+AUROC, word support & 0.578 & 0.616 & 0.589 \\
+AUROC, each group counted once & 0.749 & 0.809 & 0.783 \\
+\quad overall frequency of the group & 0.648 & 0.643 & 0.597 \\
+ECE, group support & 0.127 & 0.072 & 0.090 \\
+ECE, each group counted once & 0.149 & 0.096 & 0.086 \\
+Reference groups covered (\%) & 86.4 & 90.8 & 89.0 \\
+\quad by the answers of another clip & 69.1 & 66.1 & 64.0 \\
+Reference words covered (\%) & 34.0 & 20.1 & 43.6 \\
+\quad by the answers of another clip & 15.1 & 7.8 & 13.3 \\
+Spearman $\rho$, entropy and F & $-$0.16 & $-$0.29 & $-$0.46 \\
+AURC, clips ordered by entropy & 0.362 & 0.277 & 0.267 \\
+AURC, random order & 0.393 & 0.329 & 0.356 \\
+AURC, ordered by F-score & 0.212 & 0.139 & 0.148 \\
+\midrule
+\multicolumn{4}{l}{\emph{MiniCPM-o-2.6}} \\
+Words shared by two answers (\%) & 12.5 & 15.0 & 13.5 \\
+\quad answers to different clips & 3.8 & 5.4 & 2.9 \\
+Groups shared by two answers (\%) & 40.5 & 45.0 & 44.9 \\
+\quad answers to different clips & 20.3 & 23.7 & 18.7 \\
+AUROC, group support & 0.756 & 0.826 & 0.745 \\
+AUROC, word support & 0.572 & 0.603 & 0.574 \\
+AUROC, each group counted once & 0.737 & 0.794 & 0.735 \\
+\quad overall frequency of the group & 0.640 & 0.642 & 0.568 \\
+ECE, group support & 0.128 & 0.070 & 0.098 \\
+ECE, each group counted once & 0.145 & 0.067 & 0.099 \\
+Reference groups covered (\%) & 85.7 & 89.1 & 86.3 \\
+\quad by the answers of another clip & 71.1 & 71.3 & 63.3 \\
+Reference words covered (\%) & 30.5 & 32.6 & 35.9 \\
+\quad by the answers of another clip & 13.7 & 14.4 & 10.6 \\
+Spearman $\rho$, entropy and F & $-$0.13 & $-$0.32 & $-$0.35 \\
+AURC, clips ordered by entropy & 0.379 & 0.293 & 0.359 \\
+AURC, random order & 0.402 & 0.349 & 0.423 \\
+AURC, ordered by F-score & 0.225 & 0.166 & 0.201 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{Agreement among the 16 sampled answers (first sampling run). Shared: mean Jaccard similarity of two answers to the same clip, over words and over groups pooled across the wheels. Support: share of answers naming a group or a word. AUROC and ECE are computed over all pairs of a wheel and a candidate word mapped on it; ``each group counted once'' uses the distinct groups of each clip and wheel instead of words. Coverage refers to the union of the answers. The Spearman row correlates the entropy of the group votes with the per-clip F-score of \balance{}. AURC: area under the risk--coverage curve, where the risk is one minus the per-clip F-score (lower is better).}
+\label{tab:agreement}
+\end{table}

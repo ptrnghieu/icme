@@ -1,6 +1,6 @@
 # Bỏ EmoS-MELD: phần lý thuyết hỏng ở đâu, chứng minh lại thế nào (2026-12-23)
 
-Trạng thái: **đề xuất, bài chưa sửa.** Bản nháp LaTeX: `draft_s34_no_density.tex` (§3.4), `draft_s54_no_density.tex` (§5.4), `draft_tab_calibrated.tex`. Số liệu: `data/calibrated_rate_v77.json`, `data/thinned_mer_v78.json`; script `explore/ovmer/v77_calibrated_rate.py`, `v77b_closed_loop.py`, `v78_thinned_all.py`. Thăm dò, chạy sau khi đã thấy điểm.
+Trạng thái: **đề xuất, bài chưa sửa.** Bản nháp LaTeX đã nhập vào `trial_3bench/` (xem `drop_emos_2026-12-23.md`). Số liệu: `data/calibrated_rate_v77.json`, `data/thinned_mer_v78.json`; script `explore/ovmer/v77_calibrated_rate.py`, `v77b_closed_loop.py`, `v78_thinned_all.py`. Thăm dò, chạy sau khi đã thấy điểm.
 
 ## 1. Hỏng ở đâu
 | Phần | Khi bỏ EmoS-MELD |
