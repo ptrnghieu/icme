@@ -285,7 +285,7 @@ Từ ngữ bên trong chỉ đổi ở các chỗ: "whatever the annotation guid
 - Limitations: không có kết quả mới (đúng quy định ARR); không mục nào khác nêu hạn chế.
 
 ## 5. Chờ bạn quyết
-- **Câu kết abstract.** Abstract đang kết bằng điểm số. Với một nghiên cứu decision-theoretic, nên thêm một câu phát hiện ở cuối (17 từ, abstract thành khoảng 241 từ):
+- **Câu kết abstract — ĐÃ GHÉP 23/12 (user đồng ý).** Abstract trước đây kết bằng điểm số. Với một nghiên cứu decision-theoretic, nên thêm một câu phát hiện ở cuối (17 từ, abstract thành khoảng 241 từ):
 ```latex
 The best trade-off follows annotation density, which explains why settings tuned on one benchmark can be harmful on another.
 ```
