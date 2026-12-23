@@ -1,7 +1,7 @@
 """Composite figures of the main text (2026-12-22, figure plan of the checklist of 14/12). Aggregate numbers only; vector PDF, one style (rcParams,
 decoder colours and helpers come from figures_v3.py, which still draws the per-benchmark appendix figures).
 Encoding: decoder = colour of figures_v3.C; benchmark = ordinal ramp from the densest to the sparsest references, plus its own marker.
-Inputs: data/analyses_v48.json, data/analyses_v49.json, data/frontier.json, data/reference_size_v58.json, app_ncurve.tex. Usage: python figures_v4.py"""
+Inputs: data/analyses_v48.json, data/analyses_v49.json, data/votes_v62.json, data/frontier.json, data/reference_size_v58.json, app_ncurve.tex. Usage: python figures_v4.py"""
 import json, re
 import numpy as np
 import figures_v3 as V3
@@ -171,6 +171,7 @@ def density():
     b.set_xscale("log", base=2); b.set_xticks([0.25, 0.5, 1, 2, 4]); b.set_xticklabels(["¼", "½", "1", "2", "4"]); b.minorticks_off(); b.axvline(1, color=SUB, lw=0.7, ls=(0, (1, 1.5))); b.set_ylim(-7, 3); b.set_xlabel("Rate $\\lambda$", labelpad=2); title(b, "b", "Change in EW-F")
     th = g("7B", "MER2025-FG")["D"]["thin"]; t = [th[f"group{k}"] for k in range(1, 7)]; c.plot([z["groups"] for z in t], [z["lam"] for z in t], color=C["BALANCE"], marker="o", ms=3.4, lw=1.6, **W)
     q = [RS[f"7B/{s}"] for s in SETS]; c.plot(np.mean([z["size"] for z in q], 0), np.exp(np.mean(np.log([z["best"] for z in q]), 0)), color=C["GREEDY"], marker="o", ms=4, lw=1.4, ls=(0, (3, 1.4)), **W)  # references built from the answers
+    vt = json.load(open("data/votes_v62.json"))["7B"]; c.plot([0.91, 0.98, 1.57], [vt[k]["best"] for k in ("three", "two", "one")], color=RAMP["EmoS-MELD"], marker="D", ms=2.8, lw=1.3, **W)  # references with three, two, one vote (groups per wheel: v62)
     for s in SETS:
         r = g("7B", s)["D"]; L = r["lam"]; c.plot([r["ref"]], [float(max(L, key=lambda z: L[z]["ew"]))], MK[s], ms=5, color=RAMP[s], zorder=5, **W)
     c.set_xlim(0.55, 2.65); c.set_ylim(0.4, 3.0); c.set_yticks([0.5, 1, 1.5, 2, 2.5]); c.set_xlabel("Groups per reference", labelpad=2); title(c, "c", "Best rate $\\lambda$"); c.text(1.02, 1.72, "MER25,\nthinned", fontsize=6.3, ha="center", linespacing=0.95); c.text(1.93, 2.62, "built from\nanswers", fontsize=6.3, ha="center", linespacing=0.95)

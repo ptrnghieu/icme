@@ -49,29 +49,29 @@ p_i(Y)+\lambda\,r_i(Y),\qquad \lambda=(\bar p/\bar r)^2,
 over $Y\in\mathcal D_i$, the predictions jointly maximize $J$. Conversely, if they jointly maximize $J$, every $\hat Y_i$ maximizes Eq.~\ref{eq:rule} up to a term of order $1/n$.
 \end{proposition}
 
-The proof (Appendix~\ref{app:v1proof}) replaces $F$ by its tangent plane at $(\bar p,\bar r)$, an upper bound that can be maximized for each clip separately. The best rate is thus the same for all clips, whether their answers agree or not. Similar linearizations are known for corpus-level BLEU \citep{tromble-etal-2008-lattice} and multi-label metrics \citep{koyejo2015consistent,narasimhan2015multiclass,schultheis2024consistent}.
+The proof (Appendix~\ref{app:v1proof}) replaces $F$ by its tangent plane at $(\bar p,\bar r)$, an upper bound that can be maximized for each clip separately. The best rate is thus the same for all clips, whether their answers agree or not. Because it depends on the averages of the predictions, Eq.~\ref{eq:rule} is a fixed-point condition, which is met at a single rate (Appendix~\ref{app:v1proof}). Similar linearizations are known for corpus-level BLEU \citep{tromble-etal-2008-lattice} and multi-label metrics \citep{koyejo2015consistent,narasimhan2015multiclass,schultheis2024consistent}.
 
 \subsection{\balance{}}
 \label{sec:balance}
 
-A decoder that sees neither the references nor the other clips has to fix the rate in advance. The right rate, however, depends on the references. Equation~\ref{eq:rule} ties it to the ratio of precision to recall, and on a clip where prediction and reference share a group, this ratio equals the number of reference groups divided by the number of predicted groups. Dense references therefore call for a high rate and sparse ones for a low rate, but the sampled answers do not reveal which kind a benchmark has (\S\ref{sec:density}). \balance{} sets $\lambda=1$, which gives precision and recall equal weight, and sums over the five wheels $w$:
+A decoder that sees neither the references nor the other clips has to fix the rate in advance. The right rate, however, depends on the references. Suppose that they name every group $s$ times as often as the sampled answers do, so that the expected precision of a set against them is $s\,p_i$ while its expected recall is still $r_i$; dropping groups of an answer at random, for example, has this effect with $s<1$ (Appendix~\ref{app:v1proof}). The score against such references is $F(s\bar p,\bar r)$, which, by Proposition~\ref{prop:main}, is maximized with the rate $s\,(\bar p/\bar r)^2$. Dense references therefore call for a high rate and sparse ones for a low rate, but the sampled answers do not reveal which kind a benchmark has (\S\ref{sec:density}). \balance{} sets $\lambda=1$, which gives precision and recall equal weight, and sums over the five wheels $w$:
 \begin{equation}
 \hat Y_i=\arg\max_{Y\in\mathcal D_i}\;\sum_{w=1}^{5}\big[p_{i,w}(Y)+r_{i,w}(Y)\big].
 \label{eq:balance}
 \end{equation}
-A larger set is preferred when the expected recall it gains exceeds the expected precision it loses. The sets in $\mathcal D_i$ contain up to $M=6$ of the $K=12$ words that appear in the most answers, and no two words with the same groups on all wheels. This leaves at most 2{,}509 sets per clip, all of which are evaluated (Appendix~\ref{app:balancealg}).
+A larger set is preferred when the expected recall it gains exceeds the expected precision it loses. The sets in $\mathcal D_i$ contain up to $M=6$ of the $K=12$ words that appear in the most answers and belong to the official mapping, and no two words with the same groups on all wheels. This leaves at most 2{,}509 sets per clip, all of which are evaluated (Appendix~\ref{app:balancealg}).
 
-Equal weights are also the safest fixed choice, in the following sense.
+Equal weights are the safest fixed choice when $s$ is unknown, in the following sense.
 
 \begin{proposition}\label{prop:gap}
-Let $J^\star$ be the maximum of $J$ over all choices of candidate sets, with a single wheel, and let $c>1$. If $\frac1c\le\bar p/\bar r\le c$ for every choice, the predictions with $\lambda=1$ satisfy
+Consider a single wheel and a decoder that maximizes $p_i+\lambda r_i$ with a fixed rate $\lambda$, and let $\kappa=\bar p/\bar r$ be the ratio that it attains. If all that is known is that $\frac1d\le s\le d$ and $\frac1c\le\kappa\le c$ for some $c,d\ge1$, then $\lambda=1$ attains at least the share
 \[
-J\;\ge\;\frac{4c}{(1+c)^2}\,J^\star,
+\frac{c\,(1+\sqrt d)^2}{(1+c)(1+cd)}
 \]
-and no other fixed rate guarantees as large a share of $J^\star$ on all such problems.
+of the highest score $F(s\bar p,\bar r)$ that any choice of candidate sets can reach, and no other rate guarantees as large a share.
 \end{proposition}
 
-For example, if precision and recall differ by a factor of at most 1.5, $\lambda=1$ attains at least 96\% of $J^\star$. On the four benchmarks, it attains 99.0--99.9\% (Table~\ref{tab:optgap}). The proof, the case of five wheels, and the best rate for a known range of $\bar p/\bar r$ are given in Appendix~\ref{app:v1proof}. The rate that maximizes $J$ could also be computed without labels, by iterating Eq.~\ref{eq:rule} over the whole test set. However, $J$ takes single answers as references, so this rate hardly differs between benchmarks with dense and with sparse references (\S\ref{sec:density}).
+On the four benchmarks, the references are 0.64--1.62 times as dense as the answers, and the ratio $\kappa$ of \balance{} lies between 0.70 and 0.93. Both are covered by $d=2$ and $c=1.5$, for which the guaranteed share is 87\%; with the measured values, it is at least 92\% on every benchmark (Table~\ref{tab:optgap}). For $s=1$, the score is $J$ itself, and \balance{} attains 99.0--99.9\% of its maximum $J^\star$. The proof, the case of five wheels, and the best rate for a known $s$ are given in Appendix~\ref{app:v1proof}. For F-measures of classifiers, \citet{parambath2014fmeasures} bound the loss that results from an approximate rate. The rate that maximizes $J$ could also be computed without labels, by iterating Eq.~\ref{eq:rule} over the whole test set. However, $J$ takes single answers as references, so this rate hardly differs between benchmarks with dense and with sparse references (\S\ref{sec:density}).
 
 \subsection{Relation to Existing Decoders}
 \label{sec:decoders}
@@ -81,7 +81,7 @@ Existing decoders determine the size of a prediction by a cutoff on counts or vo
 \bar F_i(Y)=\mathbb{E}\big[F\big(P(Y,L),R(Y,L)\big)\big].
 \label{eq:clipf}
 \end{equation}
-MBR selects the answer with the highest $\bar F_i$ \citep{freitag2022mbr}, and \textsc{Clip-F}, included here for comparison, combines sampled words into the set with the highest $\bar F_i$, as \citet{raina2023mbrgec} do for edits in grammatical error correction.
+MBR selects the answer with the highest $\bar F_i$ \citep{freitag2022mbr}, and \textsc{Clip-F}, included here for comparison, combines sampled words into the set with the highest $\bar F_i$, as \citet{raina2023mbrgec} do for edits in grammatical error correction. In the same terms, \balance{} searches the sets of sampled words for the highest expected value of $\frac12(P+R)$ instead of the F-score.
 
 \phantomsection\label{sec:mismatch}%
-Maximizing $\bar F_i$ trades precision for recall at a rate of approximately $(p_i/r_i)^2$, which differs between clips (Appendix~\ref{app:cliprate}). When the answers spread over several groups, $p_i$ falls below $r_i$ and recall counts less, whereas Proposition~\ref{prop:main} calls for the same rate on every clip. Suppose, for example, that 11 of 16 answers say only \textit{happy} and 5 say only \textit{nervous}. Adding \textit{nervous} to \textit{happy} changes $(p_i,r_i)$ from $(0.69,0.69)$ to $(0.50,1.00)$. Their sum rises from 1.38 to 1.50, so \balance{} predicts both emotions, whereas $\bar F_i$ falls from 0.69 to 0.67, and \textsc{Clip-F} predicts only \textit{happy}.
+Maximizing $\bar F_i$ trades precision for recall at a rate of approximately $(p_i/r_i)^2$, which differs between clips (Appendix~\ref{app:cliprate}). When the answers spread over several groups, $p_i$ falls below $r_i$ and recall counts less, whereas Proposition~\ref{prop:main} calls for the same rate on every clip. Suppose, for example, that 11 of 16 answers say only \textit{happy} and 5 say only \textit{nervous}. Adding \textit{nervous} to \textit{happy} changes $(p_i,r_i)$ from $(0.69,0.69)$ to $(0.50,1.00)$. Their sum rises from 1.38 to 1.50, so \balance{} predicts both emotions, whereas $\bar F_i$ falls from 0.69 to 0.67, and \textsc{Clip-F} predicts only \textit{happy}. Any shared rate above 0.6 leads to the same prediction. In general, if every answer names a single emotion, \balance{} adds a second one when its support exceeds one third of that of the first, and a third one when its support exceeds one eighth of that of the first two.

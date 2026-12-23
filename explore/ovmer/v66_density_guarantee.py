@@ -29,3 +29,19 @@ for _ in range(6000):
     ch = np.array(list(itertools.product(range(K), repeat=n))); P = p[np.arange(n), ch].mean(1); R = r[np.arange(n), ch].mean(1); i = (p + l * r).sum(2).argmax(1); a, b = p[np.arange(n), i].mean(0), r[np.arange(n), i].mean(0)
     sh = F(s * a, b).mean() / F(s * P, R).mean(1).max(); g = B(l, s, a / b).min(); bad += sh < g - 1e-12; tight = min(tight, sh / g)
 print("Claim D: 6,000 problems with two to five wheels, violations", bad, "| smallest share / bound %.4f" % tight)
+# Closed form of the guarantee of rate 1 for s in [1/d, d], kappa in [1/c, c]: c (1 + sqrt d)^2 / ((1 + c)(1 + c d))
+err = 0.
+for _ in range(400):
+    c, d = 1 + rng.exponential(.8, 2); g = np.linspace(-1, 1, 161); S, Kp = np.meshgrid(np.exp(g * np.log(d)), np.exp(g * np.log(c))); err = max(err, abs(B(1., S, Kp).min() - c * (1 + d ** .5) ** 2 / ((1 + c) * (1 + c * d))))
+print("Closed form: 400 ranges, largest deviation from the grid minimum %.1e" % err)
+# Tightness inside the family of ALL sets of sampled words: every answer names l groups; a groups have support f, b - a further groups f l / (l + lam b), the rest is spread
+# over many rare groups. Sets are described by the numbers of groups of each kind. The two best sets of p + lam r are the first a and the first b groups, and the share is B.
+bad, worst, m = 0, 0., 0
+for _ in range(3000):
+    l = int(rng.integers(3, 40)); a, b = sorted(rng.integers(1, 3 * l, 2)); 
+    if a == b: continue
+    s, big = float(np.exp(rng.uniform(-1.3, 1.3))), bool(rng.integers(2)); better, chosen = (a, b) if big else (b, a); lam = s * (l / better) ** 2; f = .5 / (3 * l); f2 = f * l / (l + lam * b); tiny = 1e-12
+    val = lambda i, j, k: ((i * f + j * f2 + k * tiny) / (i + j + k), (i * f + j * f2 + k * tiny) / l); obj = lambda i, j, k: val(i, j, k)[0] + lam * val(i, j, k)[1]
+    V_ = {(i, j, k): obj(i, j, k) for i in range(a + 1) for j in range(b - a + 1) for k in (0, 1, 5) if i + j + k}; top = max(V_.values()); m += 1; bad += abs(obj(a, 0, 0) - top) > 1e-12 or abs(obj(a, b - a, 0) - top) > 1e-12
+    q = lambda n: val(a, 0, 0) if n == a else val(a, b - a, 0); p1, r1 = q(chosen); p2, r2 = q(better); hi = max(F(s * val(*t)[0], val(*t)[1]) for t in V_); worst = max(worst, abs(F(s * p1, r1) / hi - B(lam, s, p1 / r1)), abs(F(s * p2, r2) - hi) / hi)
+print(f"Tightness with all sets of sampled words: {m} examples, sets that beat the tie {bad}, largest error of the share {worst:.1e}")

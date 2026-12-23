@@ -26,7 +26,7 @@ def main():
             o |= memo[x, w]
         return o
     Ys = {"CLIP-F": [r[0] for r in res], **{lam: [r[1][lam] for r in res] for lam in B.LAMS}}; Q = {m: [[g(y, w) for w in WHEELS] for y in Y] for m, Y in Ys.items()}
-    rng = np.random.default_rng(7); W = np.stack([np.bincount(rng.integers(0, n, n), minlength=n) for _ in range(1000)] + [np.ones(n)]).astype(float); out = dict(name=name, n=n)
+    rng = np.random.default_rng(7); W = np.stack([np.bincount(rng.integers(0, n, n), minlength=n) for _ in range(2000)] + [np.ones(n)]).astype(float); out = dict(name=name, n=n)
     for lab_, th in (("one", .3), ("two", .5), ("three", .9)):
         gt = [[e for e, v in vote[k].items() if v >= th] for k in keys]; R = [[g(y, w) for w in WHEELS] for y in gt]; ok = np.array([[bool(r) for r in x] for x in R]); E = {}
         if lab_ == "two": assert sum(sorted(a) != sorted(b) for a, b in zip(gt, GT)) == 0, "the two-vote references differ from the paper"

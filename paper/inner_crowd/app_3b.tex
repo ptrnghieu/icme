@@ -6,6 +6,7 @@
 \toprule
 Decoder & MER2025-FG & MER2026-FG & OV-MERD+ & EmoS-MELD \\
 \midrule
+\multicolumn{5}{l}{\emph{Label-free}} \\
 Greedy decoding & 52.00 & 60.93 & 62.16 & 54.34 \\
 \midrule
 Top-$k$ voting & 57.51 & 66.80 & 63.57 & 56.73 \\
@@ -18,29 +19,16 @@ USC$^\dagger$ & 53.36 & 61.86 & 58.94 & 52.75 \\
 \midrule
 MBR & 63.36 & 70.54 & 66.57 & 58.52 \\
 \textsc{Clip-F} & \underline{65.25} & \underline{72.37} & \underline{67.65} & \textbf{59.50} \\
-\balance{} (ours) & \textbf{68.37} & \textbf{73.48} & \textbf{69.09} & \underline{59.49} \\
+\balance{} & \textbf{68.37} & \textbf{73.48} & \textbf{69.09} & \underline{59.49} \\
+\midrule
+\multicolumn{5}{l}{\emph{Label-informed: selected hyperparameter in parentheses}} \\
+Agent-MER ($k$) & 68.02 (2) & 73.01 (3) & 66.43 (2) & 56.77 (3) \\
+MultiMER ($\tau$) & 68.56 (0.15) & \textbf{74.80} (0.3) & 67.39 (0.35) & 57.53 (0.35) \\
+\textsc{Clip-F} ($\beta$) & \underline{69.10} (2.5) & 73.64 (1.75) & \underline{68.97} (1.75) & \underline{59.68} (0.9) \\
+\balance{} ($\lambda$) & \textbf{69.28} (2.0) & \underline{74.02} (1.5) & \textbf{69.47} (1.5) & \textbf{60.26} (0.7) \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{EW-F of label-free decoders with the smaller backbone (one run), as in Table~\ref{tab:main}.}
+\caption{EW-F of all decoders with the smaller backbone (one run), as in Table~\ref{tab:main}. Best in \textbf{bold} and second best \underline{underlined} within each block.}
 \label{tab:main3b}
 \end{table*}
-
-\begin{table}[!htb]
-\centering\small
-\setlength{\tabcolsep}{4pt}
-\begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{l ccc}
-\toprule
-Benchmark & Agent-MER ($k$) & MultiMER ($\tau$) & \balance{} ($\lambda$) \\
-\midrule
-MER2025-FG & 68.02 (2) & \underline{68.56} (0.15) & \textbf{69.28} (2.0) \\
-MER2026-FG & 73.01 (3) & \textbf{74.80} (0.3) & \underline{74.02} (1.5) \\
-OV-MERD+ & 66.43 (2) & \underline{67.39} (0.35) & \textbf{69.47} (1.5) \\
-EmoS-MELD & 56.77 (3) & \underline{57.53} (0.35) & \textbf{60.26} (0.7) \\
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\caption{EW-F of label-informed decoders with the smaller backbone (one run). Selected hyperparameter in parentheses.}
-\label{tab:tuned3b}
-\end{table}

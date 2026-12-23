@@ -4,6 +4,15 @@ Bản được chấm: PDF dựng từ `submission/main.tex` ngày 23/12 (33 tra
 
 **Giới hạn của phép thử.** Ba agent dùng cùng một model nên có thể cùng sai một kiểu. Số lượng "3/3 nêu ra" không tương đương ba người thật.
 
+## 0. Trạng thái (cùng ngày): đã ghép vào bài, theo yêu cầu "Ghép tất cả" của user
+
+- **Phần đã chốt:** chỉ đổi bốn câu ở mục 5.
+- **§3.4, Phụ lục A.2:** Mệnh đề 2 mới. Dạng trong bài: với 1/d ≤ s ≤ d và 1/c ≤ κ ≤ c, λ = 1 giữ ít nhất c(1+√d)²/((1+c)(1+cd)), và không λ cố định nào khác bảo đảm được bằng. Ví dụ đạt dấu bằng chỉ dùng tập con của các từ lấy mẫu, nên trả lời luôn nhận xét của R1 về họ mọi tập con. Nhận xét (ii) đã sửa.
+- **Bảng 1:** thêm Clip-F với β chọn trên benchmark. BALANCE (λ chọn tương tự) hơn ở 8/8 ô, 0,1–1,2 điểm, CI loại 0 ở 6/8 ô.
+- **§4–§5:** các mục 2.2–2.6 và bảng ở mục 3, cộng EW-F mức 2.
+- **Số mới phát sinh khi ghép:** (a) so ở cùng số *nhóm* thay vì cùng số từ, Agent-MER và Top-k chỉ kém 0,1–4,2 điểm (cùng số từ: 2,8–12,7), nên câu cũ "reflects which words are kept, not how many" đã bỏ; (b) 16 câu trả lời của một clip khác cũng phủ 64–69% số nhóm của nhãn (Omni-7B); (c) làm thưa nhãn MER2025-FG còn 0,7 nhóm thì λ = 2 chuyển từ +2,4 thành −0,5 điểm và ngưỡng 0,10 của MultiMER mất 1,8 điểm; (d) Bảng chuyển tham số dùng MiniCPM-o-2.6 thay cho Omni-3B.
+- **Chưa làm:** mục 4; câu khai báo hai model cùng dựng trên Qwen2.5-7B (quyết định cũ của user); một câu trong Related Work (phần đã chốt) mà R1 cho là chưa chính xác: "BALANCE determines this size by scoring whole sets under EW-F" (đúng ra là theo mục tiêu suy ra từ EW-F).
+
 ## 1. Điểm
 
 | | R1: decoding, lý thuyết quyết định | R2: affective computing | R3: phương pháp thực nghiệm |
@@ -36,7 +45,7 @@ R1 gợi ý một bảo đảm chịu được mật độ nhãn chưa biết. M
 - *λ = 1.* g_λ(s, κ) = g_{1/λ}(1/s, 1/κ), và theo log λ thì g_λ tăng tới λ = sκ² rồi giảm. Với λ ≠ 1, số 1 nằm giữa λ và 1/λ, nên g_1(s, κ) > min(g_λ(s, κ), g_λ(1/s, 1/κ)) tại mọi điểm của miền; do đó bảo đảm của λ = 1 lớn hơn.
 - *Năm bánh xe.* Khi số clip được tính trên các bánh xe bằng nhau và s chung, phần đạt được không thấp hơn giá trị nhỏ nhất của g_λ(s, κ_w) (tỉ số của hai tổng không nhỏ hơn tỉ số nhỏ nhất); 6.000 bài toán, 0 vi phạm.
 - *Khi nào giả thiết đúng.* Bỏ ngẫu nhiên từng nhóm khỏi câu trả lời cho đúng tính chất này với s < 1. Giả thiết vẫn coi nhãn và câu trả lời giống nhau ở mọi mặt trừ mật độ; điều này phải ghi trong bài.
-- *Kiểm số* (`explore/ovmer/v66_density_guarantee.py`): 30.000 bài toán ngẫu nhiên, 0 vi phạm; 20.000 ví dụ hai tập đạt đúng dấu bằng; 300 miền đối xứng, không λ nào hơn λ = 1. Với s đo được trên bốn benchmark (0,64–1,62), λ = 1 giữ ít nhất 93% điểm cao nhất có thể.
+- *Kiểm số* (`explore/ovmer/v66_density_guarantee.py`): 30.000 bài toán ngẫu nhiên, 0 vi phạm; 20.000 ví dụ hai tập đạt đúng dấu bằng; 300 miền đối xứng, không λ nào hơn λ = 1. Với s đo được trên bốn benchmark (0,64–1,62), λ = 1 giữ ít nhất 92% điểm cao nhất có thể (lấy bánh xe thấp nhất; bản đầu của báo cáo ghi 93% vì dùng trung bình năm bánh xe).
 
 Mệnh đề 2 hiện tại là trường hợp s = 1. Bản mới trả lời thẳng câu "vì sao λ = 1 khi không biết nhãn dày hay thưa", và nối phần lý thuyết với §5.4.
 
