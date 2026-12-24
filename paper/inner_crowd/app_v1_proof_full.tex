@@ -1,0 +1,105 @@
+\subsection{Proofs}
+\label{app:v1proof}
+
+\paragraph{Setting.}
+Answers that cover no group on wheel $w$ contribute zero to $p_{i,w}$ and $r_{i,w}$, and the metric averages only over clips whose reference covers a group. Let $m_{i,w}$ be the share of answers for clip $i$ that cover a group on wheel $w$, and let $S_w=\sum_i m_{i,w}$ be the expected number of evaluable clips. Then
+\begin{align*}
+J&=\tfrac15\textstyle\sum_{w}F(\bar p_w,\bar r_w),\\
+\bar p_w&=\tfrac1{S_w}\textstyle\sum_{i}p_{i,w}(\hat Y_i),\quad \bar r_w=\tfrac1{S_w}\textstyle\sum_{i}r_{i,w}(\hat Y_i).
+\end{align*}
+$S_w$ does not depend on the predictions. The main text considers one wheel on which every answer covers a group, so that $S_w=n$.
+
+\begin{lemma}\label{lem:plane}
+Let $\bar p,\bar r>0$, $a=\frac{2\bar r^2}{(\bar p+\bar r)^2}$, and $b=\frac{2\bar p^2}{(\bar p+\bar r)^2}$. For all $x,y\ge0$ with $x+y>0$,
+\[
+a\,x+b\,y-F(x,y)=\frac{2(\bar r x-\bar p y)^2}{(\bar p+\bar r)^2(x+y)}\ge0,
+\]
+with equality at $(x,y)=(\bar p,\bar r)$.
+\end{lemma}
+\begin{proof}
+Multiplying the left-hand side by $\frac12(\bar p+\bar r)^2(x+y)$ gives $(\bar r^2x+\bar p^2y)(x+y)-xy(\bar p+\bar r)^2=\bar r^2x^2+\bar p^2y^2-2\bar p\bar r\,xy$, which is $(\bar r x-\bar p y)^2$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:main}]
+The first part is shown for five wheels. Let $a_w$ and $b_w$ be the coefficients of Lemma~\ref{lem:plane} at $(\bar p_w,\bar r_w)$, and suppose that every $\hat Y_i$ maximizes $\sum_w\frac1{S_w}\big(a_wp_{i,w}(Y)+b_wr_{i,w}(Y)\big)$ over $\mathcal D_i$. For one wheel, this is Eq.~\ref{eq:rule} multiplied by $a/S$. Consider any other choice $Y'_i\in\mathcal D_i$ with averages $x_w,y_w$ and objective $J'$. Then
+\begin{align*}
+5J'&\le\textstyle\sum_w(a_wx_w+b_wy_w)\\
+&=\textstyle\sum_i\sum_w\frac1{S_w}\big(a_wp_{i,w}(Y'_i)+b_wr_{i,w}(Y'_i)\big)\\
+&\le\textstyle\sum_i\sum_w\frac1{S_w}\big(a_wp_{i,w}(\hat Y_i)+b_wr_{i,w}(\hat Y_i)\big)\\
+&=\textstyle\sum_w(a_w\bar p_w+b_w\bar r_w)=5J,
+\end{align*}
+where the first step and the last equality follow from Lemma~\ref{lem:plane}, and the second inequality from the choice of $\hat Y_i$.
+
+For the converse, consider one wheel, let the predictions maximize $J$, and suppose that replacing $\hat Y_i$ by $Y$ would raise $a\,p_i+b\,r_i$ by $\delta>0$. Let $\Delta p$ and $\Delta r$ be the changes in $p_i$ and $r_i$, both at most one in absolute value, and let $x=\bar p+\Delta p/S$ and $y=\bar r+\Delta r/S$ be the new averages. By Lemma~\ref{lem:plane}, $J$ changes by $\delta/S-\rho$ with
+\[
+\rho=\frac{2(\bar r\Delta p-\bar p\Delta r)^2}{S^2(\bar p+\bar r)^2(x+y)}\le\frac{2}{S^2(x+y)}.
+\]
+Since $J$ is maximal, $\delta/S\le\rho$ and thus $\delta\le\frac{2}{S(x+y)}$, which is of order $1/n$. On OV-MERD+ ($n=532$), $\rho$ is below 0.001 EW-F points.
+\end{proof}
+
+\begin{lemma}\label{lem:mono}
+For $\lambda<\lambda'$, let $\hat Y_i$ maximize $p_i+\lambda r_i$ and $\hat Y'_i$ maximize $p_i+\lambda' r_i$ over $\mathcal D_i$. Then $p_i(\hat Y_i)\ge p_i(\hat Y'_i)$ and $r_i(\hat Y_i)\le r_i(\hat Y'_i)$.
+\end{lemma}
+\begin{proof}
+Adding the two optimality conditions, $p_i(\hat Y_i)+\lambda r_i(\hat Y_i)\ge p_i(\hat Y'_i)+\lambda r_i(\hat Y'_i)$ and $p_i(\hat Y'_i)+\lambda' r_i(\hat Y'_i)\ge p_i(\hat Y_i)+\lambda' r_i(\hat Y_i)$, gives $(\lambda'-\lambda)\big(r_i(\hat Y'_i)-r_i(\hat Y_i)\big)\ge0$. The first condition then gives $p_i(\hat Y_i)\ge p_i(\hat Y'_i)$.
+\end{proof}
+The ratio $\bar p/\bar r$ thus never increases with $\lambda$, while $\sqrt\lambda$ does. The condition $\lambda=(\bar p/\bar r)^2$ of Proposition~\ref{prop:main} is therefore met at a single rate. If decisions change at this rate, ties can be resolved one clip at a time, which meets the condition up to a term of order $1/n$. The rate lies between one and the value of $(\bar p/\bar r)^2$ at $\lambda=1$. In all six cases, the rate at $J^\star$ lies in this range (Tables~\ref{tab:optgap} and~\ref{tab:ratecost}).
+
+\paragraph{Fixed rates.}
+Proposition~\ref{prop:gap} bounds the cost of equal weights for given predictions. The following result compares fixed rates in advance. It concerns a decoder whose expectations are accurate but which decides on each clip alone, without knowing the averages over the benchmark.
+
+\begin{proposition}\label{prop:fixed}
+Consider a single wheel, and let $p_i$ and $r_i$ be the expected precision and recall under the distribution of the references. Let every $\hat Y_i$ maximize $p_i+\lambda r_i$ over $\mathcal D_i$ for a fixed rate $\lambda$, and let $\bar p$ and $\bar r$ be the averages of these predictions. If $1/c\le\bar p/\bar r\le c$ for some $c>1$, the predictions attain at least a certain share of the best score. The largest share that a fixed rate can guarantee in this way is $4c/(1+c)^2$, and only $\lambda=1$ guarantees it.
+\end{proposition}
+\begin{proof}
+Let the predictions maximize $p_i+\lambda r_i$, and let $x$ and $y$ be the averages of any other choice of candidate sets, so that $x+\lambda y\le\bar p+\lambda\bar r$. Lemma~\ref{lem:plane}, for averages whose ratio is $\sqrt\lambda$, gives $F(x,y)\le2(\bar p+\lambda\bar r)/(1+\sqrt\lambda)^2$. With $\kappa=\bar p/\bar r$, the predictions therefore attain at least the share
+\begin{equation}
+g_\lambda(\kappa)=\frac{\kappa\,(1+\sqrt\lambda)^2}{(1+\kappa)(\lambda+\kappa)}
+\label{eq:share}
+\end{equation}
+of the highest score. For $\lambda=1$, this is $4\kappa/(1+\kappa)^2$, the relative form of the bound in Proposition~\ref{prop:gap}. Since $1/g_\lambda(\kappa)$ is convex in $\kappa$, the smallest share on $[\frac1c,c]$ is attained at one of the ends. For $\lambda=1$, both ends give $4c/(1+c)^2$. For fixed $\kappa$, $g_\lambda(\kappa)$ is largest at $\lambda=\kappa^2$ and decreases on both sides, so $g_\lambda(\frac1c)<g_1(\frac1c)$ for $\lambda>1$ and $g_\lambda(c)<g_1(c)$ for $\lambda<1$.
+
+It remains to show that the share $g_\lambda(\kappa)$ can occur. Consider one clip and two candidate sets, one with ratio $\kappa$ and one with ratio $\sqrt\lambda$, that have the same value of $p+\lambda r$. If the first is returned, the share is exactly $g_\lambda(\kappa)$. Sampled answers can produce such a tie: if a fraction $q$ of the answers covers $h$ groups, $k$ of them in $G(Y)$, and no other answer covers a group of $Y$, then $p(Y)=qk/|G(Y)|$ and $r(Y)=qk/h$, and $q$, $h$, $k$, and $|G(Y)|$ can be chosen for each of the two sets. Irrational ratios are approximated. Every rate other than one therefore guarantees less than $4c/(1+c)^2$.
+\end{proof}
+If precision and recall differ by a factor of at most 1.5, for example, $\lambda=1$ guarantees 96\% of the best score, whereas $\lambda=2$ and $\lambda=0.5$ guarantee 87\%. For F-measures of classifiers, \citet{parambath2014fmeasures} bound the loss that results from an approximate rate. The proposition does not cover references that name more or fewer emotions than the answers, for which the expectations are not accurate; \S\ref{sec:density} examines this case.
+
+\paragraph{A common class of problems.}
+In Proposition~\ref{prop:fixed}, $\bar p/\bar r$ is the ratio attained by the predictions of the rate under consideration, which treats all rates alike but lets the class of problems change with the rate. The conclusion also holds on one class for all rates, the problems on which the predictions with $\lambda=1$ satisfy $1/c\le\bar p/\bar r\le c$. There, $\lambda=1$ attains at least the share $4c/(1+c)^2$, whereas no other fixed rate guarantees any positive share. Consider one clip and a candidate set with $p=r=a$. For $\lambda>1$, add a second set with $p=\varepsilon$ and $\frac{1+\lambda}{\lambda}a<r<2a-\varepsilon$, which exists for small $\varepsilon$. The rate one returns the first set, since $p+r<2a$ for the second. The rate $\lambda$ returns the second, whose score tends to zero with $\varepsilon$. For $\lambda<1$, precision and recall exchange their roles, with $r=\varepsilon$ and $(1+\lambda)a<p<2a-\varepsilon$.
+
+\paragraph{Five wheels.}
+Proposition~\ref{prop:gap} holds on every wheel and, with both terms averaged over the wheels, for EW-F. When the sampled answers serve as references, the first term is at most zero for \balance{} if the expected number of evaluable clips $S_w$ is the same for all wheels. In general, \balance{} weights the wheels equally in Eq.~\ref{eq:balance}, whereas $J$ weights them by $1/S_w$. The difference is small, since $S_w/n$ lies between 0.83 and 0.96, and it is covered by a slightly larger bound: since a harmonic mean never exceeds the arithmetic mean, $\frac1{10}\sum_i\max_{Y\in\mathcal D_i}\sum_w\frac1{S_w}\big(p_{i,w}(Y)+r_{i,w}(Y)\big)$ is an upper bound on $J^\star$. The value of $J^\star$ itself is found by repeating Proposition~\ref{prop:main}: starting from the predictions of \balance{}, the coefficients $a_w$ and $b_w$ are recomputed from the current averages and all clips are decoded again. By Lemma~\ref{lem:plane}, each step also yields an upper bound on $J^\star$. In all six cases, this bound and the best value of $J$ agree to within 0.002 points after a few steps, which determines $J^\star$. Table~\ref{tab:optgap} reports the results.
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l ccc}
+\toprule
+& MER25 & MER26 & OV \\
+\midrule
+\multicolumn{4}{l}{\emph{Qwen2.5-Omni-7B}} \\
+$J$ of \balance{} & 79.01 & 83.59 & 82.30 \\
+Bound, answers as references & 0.71 & 0.20 & 0.40 \\
+$J^\star-J$ & 0.23 & 0.06 & 0.11 \\
+Rate at $J^\star$ & 0.77 & 0.87 & 0.83 \\
+EW-F: $\lambda=1$ minus $J^\star$ & +1.09 & +0.22 & +0.19 \\
+Bound, human references & 0.28 & 0.11 & 0.05 \\
+Ratio $\kappa$, lowest wheel & 0.81 & 0.87 & 0.85 \\
+Ratio $\kappa$, highest wheel & 0.84 & 0.93 & 0.88 \\
+\midrule
+\multicolumn{4}{l}{\emph{MiniCPM-o-2.6}} \\
+$J$ of \balance{} & 77.08 & 80.59 & 79.88 \\
+Bound, answers as references & 0.97 & 0.47 & 0.61 \\
+$J^\star-J$ & 0.33 & 0.15 & 0.20 \\
+Rate at $J^\star$ & 0.76 & 0.83 & 0.80 \\
+EW-F: $\lambda=1$ minus $J^\star$ & +1.36 & +0.39 & +0.72 \\
+Bound, human references & 0.19 & 0.10 & 0.18 \\
+Ratio $\kappa$, lowest wheel & 0.76 & 0.80 & 0.80 \\
+Ratio $\kappa$, highest wheel & 0.84 & 0.92 & 0.87 \\
+\bottomrule
+\end{tabular}
+\caption{Cost of equal weights. Label-free objective $J$ (times 100) of the predictions of \balance{}, the bound on what any choice of candidate sets could add to it, the amount that the optimal choice adds, and the rate at this optimum (mean over the wheels); the difference in EW-F between \balance{} and the optimal choice, and the last term of Proposition~\ref{prop:gap} when precision and recall are measured against the human references; and the range over the five wheels of the ratio $\kappa=\bar p/\bar r$ that \balance{} attains with the answers as references. Only the two rows on EW-F and human references use labels. First sampling run; the EW-F row of the main backbone averages three runs.}
+\label{tab:optgap}
+\end{table}
+
+\paragraph{Remarks.}
+(i) The condition of Proposition~\ref{prop:main} is sufficient. For finite $n$, the averages change in steps, and $J^\star$ is located by the iteration described above. (ii) $J$ evaluates $F$ at expected averages. When the reference of each clip is drawn at random from its sampled answers, the EW-F of the predictions approaches $J$ as $n$ grows. If every answer covers a group, so that no clip is excluded, $J$ is also an upper bound on the expected EW-F, because $F$ is concave (Lemma~\ref{lem:plane}). (iii) Proposition~\ref{prop:main} is stated for $J$ but holds for any distribution of the references; Table~\ref{tab:ratecost} reports $(\bar p/\bar r)^2$ measured against human references, and \S\ref{sec:density} compares rates by EW-F.

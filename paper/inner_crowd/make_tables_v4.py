@@ -107,7 +107,7 @@ def ablation():
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Variants of \balance{}: EW-F of the full decoder and the change when one component is replaced (first sampling run). Confidence intervals are given in Table~\ref{tab:ciabl}.}
+\caption{Variants of \balance{}: EW-F of the full decoder and the change when one component is replaced (first sampling run).}
 \label{tab:grid}
 \end{table}
 """)
