@@ -13,8 +13,8 @@ NB = [  # file, part, what it runs, clips, estimated hours, HF_TOKEN with MER ac
     ("42_07_minicpmo_r3_emos_1", "MCr3_C1", "MiniCPM-o-2.6, lượt 3 (seed 3000), EmoS-MELD nửa 1", 966, 7.4, False, ""),
     ("42_08_minicpmo_r3_emos_2", "MCr3_C2", "MiniCPM-o-2.6, lượt 3 (seed 3000), EmoS-MELD nửa 2", 966, 7.4, False, ""),
     ("42_09_table2_omni7b", "T2", "Qwen2.5-Omni-7B, A+T và V+T, lượt 2 và 3, OV-MERD+ (Bảng 2)", 2128, 7.9, True, ""),
-    ("42_10_fusion_omni7b", "F1", "LLM fusion trên mô tả đã có của Qwen2.5-Omni-7B, lượt 2 và 3, 4 benchmark", 8924, 6.3, False, "fusion_input_42_10.zip"),
-    ("42_11_fusion_minicpmo", "F2", "LLM fusion trên mô tả đã có của MiniCPM-o-2.6, lượt 1, 4 benchmark", 4462, 3.3, False, "fusion_input_42_11.zip")]
+    ("42_10_fusion_omni7b", "F1", "LLM fusion trên mô tả đã có của Qwen2.5-Omni-7B, lượt 2 và 3, 3 benchmark", 5060, 3.7, False, "fusion_input_42_10.zip"),
+    ("42_11_fusion_minicpmo", "F2", "LLM fusion trên mô tả đã có của MiniCPM-o-2.6, lượt 1, 3 benchmark", 2530, 2.0, False, "fusion_input_42_11.zip")]
 
 
 def cells(name, part, what, clips, hours, mer, inp):

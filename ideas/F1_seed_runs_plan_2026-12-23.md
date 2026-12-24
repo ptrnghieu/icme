@@ -31,8 +31,8 @@ Thời gian ước lượng từ tốc độ đo ở lượt 1 (sinh, trích, US
 | 42_04 | MCr2_C2 | MiniCPM-o lượt 2: EmoS-MELD, nửa 2 | 966 | 7,4 h |
 | 42_05 – 42_08 | MCr3_* | như trên, lượt 3 | | như trên |
 | 42_09 | T2 | Omni-7B A+T và V+T, lượt 2 và 3, OV-MERD+ | 532 × 4 | 7,9 h |
-| 42_10 | F1 | LLM fusion, Omni-7B lượt 2 và 3 (chỉ văn bản) | 8.924 | 6,3 h |
-| 42_11 | F2 | LLM fusion, MiniCPM-o lượt 1 (chỉ văn bản) | 4.462 | 3,3 h |
+| 42_10 | F1 | LLM fusion, Omni-7B lượt 2 và 3 (chỉ văn bản), ba benchmark của bài | 5.060 | 3,7 h |
+| 42_11 | F2 | LLM fusion, MiniCPM-o lượt 1 (chỉ văn bản), ba benchmark của bài | 2.530 | 2,0 h |
 
 Trong một notebook, thứ tự là: sinh → trích nhãn → USC-text → USC-self → fusion. Hết giờ thì phần sau dừng trước và chạy tiếp theo clip ở session sau.
 
@@ -44,3 +44,7 @@ Trong một notebook, thứ tự là: sinh → trích nhãn → USC-text → USC
 5. Với fusion: dấu vết của file mô tả trùng bản đã chấm; 3 clip smoke ra danh sách nhãn.
 
 Notebook không chấm điểm và không đọc nhãn tham chiếu.
+
+## Trạng thái 24/12/2026
+- Đã nhận và đã vào bài: 42_01, 42_02, 42_05, 42_06. Không cần chạy: 42_03, 42_04, 42_07, 42_08.
+- Còn lại: 42_09, 42_10, 42_11. Hai notebook fusion rút còn ba benchmark; file input `fusion_input_42_10.zip` và `fusion_input_42_11.zip` đóng gói lại (chỉ gửi user). Chạy thử trên CPU với engine giả: cả ba tới ALL DONE.

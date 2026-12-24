@@ -58,6 +58,7 @@ PARTS = {**_mc("r2", 2000), **_mc("r3", 3000),
                            for r, s in (("r2", 2000), ("r3", 3000)) for m, ref in (("at", _AT), ("vt", _VT))]),
          "F1": dict(fusion={"O7r2": "desc_O7r2_{}.jsonl", "O7r3": "desc_O7r3_{}.jsonl"}),
          "F2": dict(fusion={"MCr1": "desc_MCavt_{}.jsonl"})}
+FUSE_SETS = "ABD"  # the three benchmarks of the paper
 FUSE_INPUT = {  # file: clips, fingerprint of the clip keys and the 16 answers (the runs scored for the paper)
     "desc_O7r2_A.jsonl": (1000, "b582a413216c516f"), "desc_O7r2_B.jsonl": (532, "49b2eda20e5988f0"),
     "desc_O7r2_C.jsonl": (1932, "e5d53846e5cb1b46"), "desc_O7r2_D.jsonl": (998, "69fcf873bfeff8f3"),
@@ -258,10 +259,10 @@ def restore(J, patterns):
 def prepare(J):
     p = J.p
     if "fusion" in p:
-        restore(J, [t.format(s) for t in p["fusion"].values() for s in "ABCD"] + [f"*_{J.part}_*.jsonl", f"qa_{J.part}.md"])
+        restore(J, [t.format(s) for t in p["fusion"].values() for s in FUSE_SETS] + [f"*_{J.part}_*.jsonl", f"qa_{J.part}.md"])
         J.descs = {}
         for tag, t in p["fusion"].items():
-            files = [t.format(s) for s in "ABCD"]
+            files = [t.format(s) for s in FUSE_SETS]
             for f in files:
                 n, fp = fp_descs(f"{KOUT}/{f}"); print(f"{f}: {n} clips, fingerprint {fp}", flush=True)
                 if (n, fp) != FUSE_INPUT[f]:
