@@ -57,7 +57,7 @@ Qwen2.5-Omni-7B + \balance{} (ours) & \underline{64.64} & \textbf{68.77} & \unde
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_evidence.pdf}
-\caption{Evidence in the sampled answers. (a) AUROC with which the share of answers naming a word or a group separates correct from incorrect candidates. (b) Share of groups that occur in the reference by the share of answers that name them (main backbone); the dotted line marks perfect calibration. (c) Clips for which \balance{} returns a set that matches no sampled answer, and its gain over MBR in per-clip F-score, by the diversity of the answers. (d) Change in EW-F when one component of \balance{} is replaced; marker shapes as in (b). Filled markers: Qwen2.5-Omni-7B; open markers: MiniCPM-o-2.6.}
+\caption{Evidence in the sampled answers. (a) AUROC with which the share of answers naming a word or a group separates correct from incorrect candidates. (b) Share of groups that occur in the reference by the share of answers that name them, averaged over the benchmarks (band: range for the main backbone); the dotted line marks perfect calibration. (c) Clips for which \balance{} returns a set that matches no sampled answer, and its gain over MBR in per-clip F-score, by the diversity of the answers. (d) Change in EW-F when one component of \balance{} is replaced (mean and range over the benchmarks).}
 \label{fig:evidence}
 \end{figure*}
 

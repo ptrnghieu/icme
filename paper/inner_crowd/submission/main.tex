@@ -73,10 +73,10 @@ Decoders that sample a language model several times differ in what they optimize
 \begin{figure*}[t]
 \centering
 \setlength{\unitlength}{\textwidth}%
-\begin{picture}(1,0.3137)
+\begin{picture}(1,0.3125)
 \put(0,0){\includegraphics[width=\textwidth]{fig_method.pdf}}
-\IfFileExists{fig1_frames/f1.jpg}{\put(0.01653,0.28071){\raisebox{-\height}{\includegraphics[width=0.06423\textwidth]{fig1_frames/f1.jpg}}}}{}
-\IfFileExists{fig1_frames/f2.jpg}{\put(0.01653,0.24217){\raisebox{-\height}{\includegraphics[width=0.06423\textwidth]{fig1_frames/f2.jpg}}}}{}
+\IfFileExists{fig1_frames/f1.jpg}{\put(0.00125,0.27625){\raisebox{-\height}{\includegraphics[width=0.06563\textwidth]{fig1_frames/f1.jpg}}}}{}
+\IfFileExists{fig1_frames/f2.jpg}{\put(0.00125,0.23688){\raisebox{-\height}{\includegraphics[width=0.06563\textwidth]{fig1_frames/f2.jpg}}}}{}
 \end{picture}
 \caption{\balance{} on one OV-MERD+ clip, with answers of the smaller backbone. (a) Emotion words extracted from the sampled answers (4 of 16 shown). (b) Number of answers that name each group (darker: more); outlined groups are predicted. (c) Change in expected recall and precision with each added word. (d) Predictions and human reference; on this clip, \textsc{Clip-F} is closest to the reference. Dashed words have no group on wheel~1.}
 \label{fig:method}
@@ -247,7 +247,7 @@ Qwen2.5-Omni-7B + \balance{} (ours) & \underline{64.64} & \textbf{68.77} & \unde
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_evidence.pdf}
-\caption{Evidence in the sampled answers. (a) AUROC with which the share of answers naming a word or a group separates correct from incorrect candidates. (b) Share of groups that occur in the reference by the share of answers that name them (main backbone); the dotted line marks perfect calibration. (c) Clips for which \balance{} returns a set that matches no sampled answer, and its gain over MBR in per-clip F-score, by the diversity of the answers. (d) Change in EW-F when one component of \balance{} is replaced; marker shapes as in (b). Filled markers: Qwen2.5-Omni-7B; open markers: MiniCPM-o-2.6.}
+\caption{Evidence in the sampled answers. (a) AUROC with which the share of answers naming a word or a group separates correct from incorrect candidates. (b) Share of groups that occur in the reference by the share of answers that name them, averaged over the benchmarks (band: range for the main backbone); the dotted line marks perfect calibration. (c) Clips for which \balance{} returns a set that matches no sampled answer, and its gain over MBR in per-clip F-score, by the diversity of the answers. (d) Change in EW-F when one component of \balance{} is replaced (mean and range over the benchmarks).}
 \label{fig:evidence}
 \end{figure*}
 
@@ -333,8 +333,8 @@ and both are zero when the prediction covers no group. A clip whose reference co
 
 \begin{figure}[!htb]
 \centering
-\includegraphics{fig_wheel.pdf}
-\caption{Computation of EW-F. \ding{172} Words are mapped to level-1 groups on each of five wheels (wheel~1 shown), so synonyms such as \textit{anxious} and \textit{worried} share a group. \ding{173} Precision and recall compare the groups of the prediction $\hat Y$ with those of the reference $Y$. \ding{174} Both are averaged over clips, combined into an F-score per wheel, and averaged over wheels.}
+\includegraphics[width=\columnwidth]{fig_wheel.pdf}
+\caption{Computation of EW-F. (a) Words are mapped to level-1 groups on each of five wheels (wheel~1 shown), so synonyms such as \textit{anxious} and \textit{worried} share a group. (b) Precision and recall compare the groups of the prediction $\hat Y$ with those of the reference $Y$. Both are averaged over clips, combined into an F-score per wheel, and averaged over wheels.}
 \label{fig:wheel}
 \end{figure}
 
