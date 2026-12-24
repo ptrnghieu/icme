@@ -183,7 +183,7 @@ Utility & MBR & 62.71\sd{0.31} & 70.90\sd{0.14} & 68.10\sd{0.13} & 67.24\sd{0.19
  & \textsc{Clip-F} & \underline{64.78}\sd{0.50} & \underline{72.53}\sd{0.35} & \underline{68.94}\sd{0.47} & \underline{68.75}\sd{0.27} & 2.2 & \underline{62.68} & \underline{69.81} & \underline{62.13} & \underline{64.87} & 2.7 \\
  & \balance{} (ours) & \textbf{67.31}\sd{0.48} & \textbf{73.90}\sd{0.35} & \textbf{70.07}\sd{0.50} & \textbf{70.43}\sd{0.26} & 2.6 & \textbf{65.52} & \textbf{71.13} & \textbf{63.07} & \textbf{66.57} & 3.1 \\
 \midrule
-\multicolumn{12}{l}{\emph{Label-informed: one hyperparameter selected on the evaluated benchmark$^\star$}} \\
+\multicolumn{12}{l}{\emph{Label-informed (one hyperparameter tuned on the evaluated benchmark)}} \\
 Frequency & Agent-MER ($k$) & 67.94\sd{0.17} & 73.93\sd{0.46} & 68.74\sd{0.56} & 70.21\sd{0.30} & 5.3 & 64.60 & 67.26 & 62.08 & 64.65 & 9.0 \\
  & MultiMER ($\tau$) & 68.12\sd{0.24} & \textbf{75.72}\sd{0.44} & 68.78\sd{0.44} & 70.87\sd{0.29} & 4.2 & 64.89 & \underline{70.80} & 61.80 & 65.83 & 5.0 \\
 Utility & \textsc{Clip-F} ($\beta$) & \underline{69.16}\sd{0.49} & 74.45\sd{0.23} & \underline{70.37}\sd{0.56} & \underline{71.33}\sd{0.11} & 3.2 & \underline{66.20} & 70.68 & \underline{63.15} & \underline{66.68} & 3.5 \\
@@ -191,21 +191,21 @@ Utility & \textsc{Clip-F} ($\beta$) & \underline{69.16}\sd{0.49} & 74.45\sd{0.23
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{EW-F of decoders applied to the same 16 sampled answers. MER25, MER26, OV: MER2025-FG, MER2026-FG, OV-MERD+; Avg.: mean of the three; Words: average number of words per prediction (references: 5.0). $^\dagger$Text-only LLM as the selector. $^\ddagger$One sampling run. $^\star$Optimistic. --: not evaluated. Best in \textbf{bold} and second best \underline{underlined} within each block.}
+\caption{Comparison of decoders on the same 16 sampled answers (EW-F). MER25, MER26, OV: MER2025-FG, MER2026-FG, OV-MERD+; Avg.: mean of the three benchmarks; Words: average number of words per prediction (5.0 in the references). $^\dagger$With a text-only LLM. $^\ddagger$Single run. --: not evaluated. Best in \textbf{bold}, second best \underline{underlined} within each block.}
 \label{tab:main}
 \end{table*}
 
 \subsection{Experimental Setup}
 \label{sec:setup}
 
-\paragraph{Data and models.}
-The evaluation uses three OV-MER benchmarks with human-verified references: MER2025-FG \citep{lian2025mer}, MER2026-FG \citep{lian2026mer}, and OV-MERD+ \citep{lian2025affectgpt}, with 1,000, 998, and 532 clips and on average 6.2, 5.1, and 3.8 reference words per clip. The main backbone is a frozen Qwen2.5-Omni-7B \citep{xu2025qwenomni}, and MiniCPM-o-2.6 \citep{yao2024minicpmv} serves as a second model family; both receive the video, the audio, and the subtitle. All settings were fixed on MER2025-FG with a smaller backbone and are the same everywhere (Appendix~\ref{app:data}).
+\paragraph{Datasets and models.}
+We evaluate on three OV-MER benchmarks with human-verified references: MER2025-FG \citep{lian2025mer}, MER2026-FG \citep{lian2026mer}, and OV-MERD+ \citep{lian2025affectgpt}, which contain 1,000, 998, and 532 clips with an average of 6.2, 5.1, and 3.8 emotion words per reference. The main backbone is a frozen Qwen2.5-Omni-7B \citep{xu2025qwenomni}; MiniCPM-o-2.6 \citep{yao2024minicpmv} serves as a second model family. Both take video, audio, and subtitles as input. All hyperparameters are fixed on MER2025-FG with a smaller backbone and kept unchanged across benchmarks and models (Appendix~\ref{app:data}).
 
-\paragraph{Decoders.}
-Apart from greedy decoding, all decoders use the same 16 sampled answers. \emph{Label-free} decoders determine a prediction by frequency (Top-$k$ and majority voting over words or groups), by an LLM (USC, \citealp{chen2023usc}, which selects an answer, and LLM fusion, which merges all of them), or by expected utility (MBR and \textsc{Clip-F}, which combines sampled words into the set with the highest expected F-score; cf.\ \citealp{raina2023mbrgec}). \emph{Label-informed} decoders select one hyperparameter on the evaluated benchmark: the vote cutoffs of Agent-MER \citep[$k$;][]{lai2025agentmer} and MultiMER \citep[$\tau$;][]{bao2026multimer}, the weight $\beta$ of an expected $\mathrm{F}_\beta$-score in \textsc{Clip-F}, and the rate $\lambda$ in \balance{}.
+\paragraph{Baselines.}
+Except for greedy decoding, all decoders operate on the same 16 sampled answers. \emph{Label-free} baselines comprise frequency-based decoders (Top-$k$ and majority voting over words or groups), LLM-based decoders (USC, \citealp{chen2023usc}, which selects the most consistent answer, and LLM fusion, which merges all answers), and utility-based decoders, namely MBR and \textsc{Clip-F}, which combines sampled words into the set with the highest expected F-score \citep[cf.][]{raina2023mbrgec}. \emph{Label-informed} baselines tune one hyperparameter on the evaluated benchmark: the vote thresholds of Agent-MER \citep[$k$;][]{lai2025agentmer} and MultiMER \citep[$\tau$;][]{bao2026multimer}, and the weight $\beta$ of an expected $\mathrm{F}_\beta$-score in \textsc{Clip-F}. In this setting, \balance{} uses a tuned $\lambda$.
 
 \paragraph{Evaluation.}
-Scores are EW-F (0--100), averaged over three sampling runs for the main backbone and from one run for MiniCPM-o-2.6. Brackets contain paired 95\% bootstrap confidence intervals.
+Results are reported in EW-F (0--100), averaged over three sampling runs for Qwen2.5-Omni-7B and from a single run for MiniCPM-o-2.6. Brackets denote paired 95\% bootstrap confidence intervals.
 
 \subsection{Main Results}
 \label{sec:results}
@@ -216,14 +216,14 @@ Scores are EW-F (0--100), averaged over three sampling runs for the main backbon
 \begin{adjustbox}{max width=\columnwidth}
 \begin{tabular}{l ccc}
 \toprule
-System & A+T & V+T & A+V+T \\
+Method & A+T & V+T & A+V+T \\
 \midrule
-\multicolumn{4}{l}{\emph{Fine-tuned on emotion data}} \\
+\multicolumn{4}{l}{\emph{Supervised fine-tuning}} \\
 Emotion-LLaMA \citep{cheng2024emotionllama} & -- & -- & 52.97 \\
 AffectGPT \citep{lian2025affectgpt} & 59.98 & 61.65 & 62.52 \\
 Nano-EmoX \citep{huang2026nanoemox} & -- & -- & 64.75 \\
 \midrule
-\multicolumn{4}{l}{\emph{Trained with reinforcement learning}} \\
+\multicolumn{4}{l}{\emph{Reinforcement learning}} \\
 R1-Omni \citep{zhao2025r1omni} & -- & -- & 55.24 \\
 Light-MER \citep{zheng2026lightmer} & 53.75 & 51.51 & 63.28 \\
 EmoAgent-R1 \citep{fang2026emoagentr1} & -- & \underline{64.29} & -- \\
@@ -235,23 +235,23 @@ MER-R1 \citep{han2026merr1} & -- & -- & \textbf{70.68} \\
 \multicolumn{4}{l}{\emph{Training-free}} \\
 Qwen3-VL-8B + VEENA \citep{zhang2026veena} & -- & 49.86 & -- \\
 AffectGPT + LAMR$^\S$ \citep{huang2026lamr} & -- & -- & 61.04 \\
-Qwen2.5-Omni-7B, greedy decoding & 54.72 & 61.21 & 61.75\sd{0.17} \\
-Qwen2.5-Omni-7B + \balance{} & \underline{64.64} & \textbf{68.77} & \underline{70.07}\sd{0.50} \\
+Qwen2.5-Omni-7B (greedy) & 54.72 & 61.21 & 61.75\sd{0.17} \\
+Qwen2.5-Omni-7B + \balance{} (ours) & \underline{64.64} & \textbf{68.77} & \underline{70.07}\sd{0.50} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{EW-F on OV-MERD+ reported in peer-reviewed papers, and our runs with the frozen Qwen2.5-Omni-7B. A: audio; V: video; T: text; --: not reported; $\pm$: standard deviation over runs. $^\ddagger$Reinforcement learning on MER2025-FG. $^\S$Applied to the trained AffectGPT. Best in \textbf{bold}, second best \underline{underlined}. Appendix~\ref{app:models} lists the sources.}
+\caption{Comparison with existing methods on OV-MERD+ (EW-F). A: audio; V: video; T: text; --: not reported; $\pm$: standard deviation over runs. $^\ddagger$Uses MER2025-FG for reinforcement learning. $^\S$Applied to the fine-tuned AffectGPT. Best in \textbf{bold}, second best \underline{underlined}. Sources are given in Appendix~\ref{app:models}.}
 \label{tab:published}
 \end{table}
 
-\paragraph{Label-free decoders.}
-\balance{} obtains the highest EW-F on all three benchmarks and with both model families (Table~\ref{tab:main}). On average, it is 10.8 and 12.6 points above greedy decoding, 3.2 and 3.7 points above MBR, and 1.7 points above \textsc{Clip-F}, which combines the same candidate words but maximizes the F-score of each clip. The confidence intervals of these differences exclude zero on every benchmark (Appendix~\ref{app:ci}), and \balance{} also leads with the smaller backbone and with the finer groups of level~2 of the wheels (Appendices~\ref{app:3b} and~\ref{app:measures}). Decoders based on frequency or on an LLM do not exceed MBR on average. Majority voting even falls below greedy decoding, because the answers often choose different words for the same emotion (\S\ref{sec:agreement}). A label-free threshold from concurrent work \citep{kotte2026frequencies} scores 1.9--11.2 points below \balance{} (Appendix~\ref{app:threshold}).
+\paragraph{Label-free setting.}
+\balance{} achieves the highest EW-F on all three benchmarks with both model families (Table~\ref{tab:main}). Averaged over the benchmarks, it improves on greedy decoding by 10.8 and 12.6 points and on MBR by 3.2 and 3.7 points with Qwen2.5-Omni-7B and MiniCPM-o-2.6, respectively. The improvement over \textsc{Clip-F}, which draws on the same candidate words but maximizes the F-score of each clip, is 1.7 points with both models. All of these improvements are statistically significant on every benchmark (Appendix~\ref{app:ci}), and \balance{} also ranks first with a smaller backbone and under the finer emotion groups of wheel level~2 (Appendices~\ref{app:3b} and~\ref{app:measures}). Frequency-based and LLM-based decoders do not outperform MBR on average; majority voting even falls below greedy decoding, since different answers often express the same emotion in different words (\S\ref{sec:agreement}). \balance{} also outperforms a label-free threshold from concurrent work \citep{kotte2026frequencies} by 1.9--11.2 points (Appendix~\ref{app:threshold}).
 
-\paragraph{Label-informed decoders.}
-One hyperparameter selected on the evaluated benchmark raises the scores further, and \balance{} with a selected $\lambda$ is highest in five of six cases. Without labels, \balance{} already performs on the level of the tuned voting rules: it averages 70.43 against 70.21 for Agent-MER and 70.87 for MultiMER with the main backbone, and 66.57 against 64.65 and 65.83 with MiniCPM-o-2.6.
+\paragraph{Label-informed setting.}
+With one hyperparameter tuned on the evaluated benchmark, \balance{} achieves the best result in five of six cases. Even without labels, it is on par with the tuned voting schemes of prior OV-MER systems, averaging 70.43 compared with 70.21 for Agent-MER and 70.87 for MultiMER on Qwen2.5-Omni-7B, and 66.57 compared with 64.65 and 65.83 on MiniCPM-o-2.6.
 
-\paragraph{Published systems.}
-On OV-MERD+, \balance{} raises the frozen Qwen2.5-Omni-7B from 61.75 to 70.07 (Table~\ref{tab:published}). The only higher score in the table is 70.68 for MER-R1, which trains Qwen2.5-Omni with supervised fine-tuning and reinforcement learning; AffectGPT-RL and OPPO, trained in the same two stages, reach 68.05 and 67.16. With video and text, \balance{} has the highest score (68.77), and with audio and text the second highest (64.64). It samples 16 answers per clip, whereas most of these systems generate one (Appendix~\ref{app:cost} reports the cost). \balance{} also improves AffectGPT-RL itself, by 0.8 points [0.43, 1.24] over a single answer (Appendix~\ref{app:trained}).
+\paragraph{Comparison with existing methods.}
+Table~\ref{tab:published} compares \balance{} with existing OV-MER methods on OV-MERD+. With all three modalities, it raises the frozen Qwen2.5-Omni-7B from 61.75 to 70.07, surpassing AffectGPT-RL (68.05) and OPPO (67.16), which combine supervised fine-tuning with reinforcement learning, and approaching MER-R1 (70.68), which trains Qwen2.5-Omni in the same two stages. \balance{} further achieves the best result with video and text (68.77) and the second best with audio and text (64.64). It requires no training but samples 16 answers per clip, whereas most existing methods generate a single one (Appendix~\ref{app:cost} discusses the cost). Applied to AffectGPT-RL, \balance{} still improves on a single answer by 0.8 points [0.43, 1.24] (Appendix~\ref{app:trained}).
 \section{Analysis}
 \label{sec:analysis}
 
@@ -449,7 +449,7 @@ The equal weighting of precision and recall is a fixed choice made for its neutr
 
 The gains are measured with the metric that \balance{} is derived from, and they are averages over a benchmark. The mean F-score of the individual clips improves less (Table~\ref{tab:measures}). On OV-MERD+ with the main backbone, the clips on which \balance{} is further from the reference than MBR slightly outnumber those on which it is closer (Table~\ref{tab:regret}). The size of a prediction reflects how much the answers disagree, not how many emotions the reference of a clip names. In 72--84\% of the predicted pairs of groups, at least one group is not in the reference, so most pairs are alternatives and not emotions that occur together (Table~\ref{tab:pairs}). \balance{} can only return words of the official mapping.
 
-The published systems in Table~\ref{tab:published} differ in backbone, visual input, and training data, so the table does not isolate the effect of decoding. The same holds for the models in Table~\ref{tab:trained}, where \balance{} was not run on AffectGPT and the reproduced score of this model is below the published one. The latency comparison with AffectGPT-RL uses a short-answer prompt, with which the frozen model is less accurate than with the description prompt used elsewhere, and sampling requires 4 to 11 times the GPU time of that system, depending on the prompt. LLM fusion was run with the main backbone only, and most analyses of \S\ref{sec:analysis} use one sampling run. The intervals of MiniCPM-o-2.6 and of the smaller backbone do not include the variation between runs.
+The methods in Table~\ref{tab:published} differ in backbone, visual input, and training data, so the table does not isolate the effect of decoding. The same holds for the models in Table~\ref{tab:trained}, where \balance{} was not run on AffectGPT and the reproduced score of this model is below the reported one. The latency comparison with AffectGPT-RL uses a short-answer prompt, with which the frozen model is less accurate than with the description prompt used elsewhere, and sampling requires 4 to 11 times the GPU time of that system, depending on the prompt. LLM fusion was run with the main backbone only, and most analyses of \S\ref{sec:analysis} use one sampling run. The intervals of MiniCPM-o-2.6 and of the smaller backbone do not include the variation between runs.
 
 The sampling settings were fixed on MER2025-FG with a smaller backbone, so this benchmark is not entirely unseen. Overlap between the benchmarks was checked by clip name only.
 
@@ -728,7 +728,7 @@ The benchmarks share no clip name; 200 clips that an earlier version of MER2025-
 The main backbone is Qwen2.5-Omni-7B, and Qwen2.5-Omni-3B is the smaller one. Both (thinker only) run in fp16 with vLLM 0.34 \citep{kwon2023vllm}, the 7B model on two T4 GPUs with tensor parallelism. They receive frames sampled at the default rate and size of \texttt{qwen-omni-utils} (median of 4 frames; 560$\times$1008 pixels for 16:9 video), the audio track at 16\,kHz, and the released English translation of the subtitle. MiniCPM-o-2.6 (revision \texttt{cf0b69a}, vLLM 0.34, two T4 GPUs) receives the same frames, uniformly subsampled to at most 16 as required by its implementation, the same audio and subtitle, and the same prompt in its own chat template. One MER2026-FG clip with a prompt longer than 16{,}384 tokens is processed with a context of 24{,}576 tokens. Sampling uses temperature 1.0 and min-$p$ 0.05 \citep{nguyen2025minp} with a fixed seed per request, and the greedy answer is generated separately. The sampling settings and the constants $N$, $K$, and $M$ were fixed in preliminary experiments on MER2025-FG with Qwen2.5-Omni-3B and then applied unchanged. Three sampling settings were compared there by the EW-F of \textsc{Clip-F} and its variants: temperature 1.0 and 0.7, both with top-$p$ 0.95 and top-$k$ 50, and temperature 1.0 with min-$p$ 0.05. The settings differed by at most 1.1 points, and the last one was adopted. The rate $\lambda=1$ is not a tuned value: it weighs precision and recall equally (\S\ref{sec:balance}), and Table~\ref{tab:ratecost} compares it with other fixed rates. For the A+T and V+T rows of Table~\ref{tab:published}, the video frames or the audio track are omitted, and A+T uses the official prompt for audio input. Qwen2.5-Omni-7B, MiniCPM-o-2.6, and Qwen2.5-7B-Instruct are released under Apache~2.0, and Qwen2.5-Omni-3B under the Qwen Research License.
 
 \paragraph{Extraction and scoring.}
-Qwen2.5-7B-Instruct \citep{qwen2024qwen25} converts each description into words with the official extraction prompt and sampling settings (temperature 0.7, top-$p$ 0.8, repetition penalty 1.05) and a fixed seed. Before extraction, any further dialogue turn that the model generates after its description is removed; this is the only deviation from the official evaluation code. The scorer is a line-by-line re-implementation of the official EW-F code with the official mapping file. The scores of published systems in Table~\ref{tab:published} are copied from the cited papers, and those of Emotion-LLaMA, R1-Omni, AffectGPT, and AffectGPT-RL from \citet[Table~3]{lian2026affectgptrl}; AffectGPT and AffectGPT-RL receive face crops as video input. The comparison is limited to OV-MERD+ because AffectGPT-RL was trained on MER2025-FG and MER2026-FG was released only in 2026.
+Qwen2.5-7B-Instruct \citep{qwen2024qwen25} converts each description into words with the official extraction prompt and sampling settings (temperature 0.7, top-$p$ 0.8, repetition penalty 1.05) and a fixed seed. Before extraction, any further dialogue turn that the model generates after its description is removed; this is the only deviation from the official evaluation code. The scorer is a line-by-line re-implementation of the official EW-F code with the official mapping file. The results of existing methods in Table~\ref{tab:published} are taken from the original papers, except for Emotion-LLaMA, R1-Omni, AffectGPT, and AffectGPT-RL, whose results are taken from \citet[Table~3]{lian2026affectgptrl}; AffectGPT and AffectGPT-RL receive face crops as video input. The comparison is limited to OV-MERD+ because AffectGPT-RL was trained on MER2025-FG and MER2026-FG was released only in 2026.
 
 \subsection{Decoders}
 \label{app:decoders}
@@ -1058,7 +1058,7 @@ Table~\ref{tab:trained} uses the two public checkpoints of the AffectGPT family:
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{l l c cccc cccc cc}
 \toprule
-& & Published & \multicolumn{4}{c}{Reproduced} & \multicolumn{4}{c}{Diversity of the 16 answers} & \multicolumn{2}{c}{Oracle} \\
+& & Reported & \multicolumn{4}{c}{Reproduced} & \multicolumn{4}{c}{Diversity of the 16 answers} & \multicolumn{2}{c}{Oracle} \\
 \cmidrule(lr){3-3}\cmidrule(lr){4-7}\cmidrule(lr){8-11}\cmidrule(lr){12-13}
 & & One & One & & & & Same & New & Distinct & Groups & Best & Best \\[-2pt]
 Model & Training & answer & answer & MBR & \textsc{Clip-F} & \balance{} & groups & sets & groups & covered & answer & set \\
@@ -1077,7 +1077,7 @@ AffectGPT-RL & SFT + RL & 68.05 & 67.86\sd{0.41} & 68.29 & 68.35 & 68.69 & 36.1 
 For AffectGPT-RL, \balance{} exceeds a single answer by 0.83 points (95\% confidence interval [0.43, 1.24]), MBR by 0.41 [0.06, 0.82], and \textsc{Clip-F} by 0.34 [0.02, 0.71]. For the frozen model, the corresponding differences are 10.36 [9.34, 11.42], 1.76 [0.68, 2.89], and 1.45 [0.60, 2.35]. Selection regret averages 0.14 points for AffectGPT-RL and 1.41 for the frozen model, in line with the difference in diversity. For AffectGPT, whose answers are about as diverse as those of the frozen model, \textsc{Clip-F} raises the score of a single answer from 60.63 to 66.03; its difference to MBR is 0.43 [$-$0.13, 0.92]. With \balance{} and 16 answers for both models, the frozen model is 1.4 points above AffectGPT-RL ([$-$0.78, 3.64], three sampling runs); compared with a single answer of AffectGPT-RL on the same clips, it is 2.2 points [0.06, 4.40] higher.
 
 \paragraph{Reproduction.}
-The published scores refer to one answer per clip. For AffectGPT-RL, the mean over 16 answers is 67.86 and the highest value is 68.55, consistent with the published 68.05. For AffectGPT, the public checkpoint that corresponds to the official configuration (epoch 35) scores 60.63 on average and 61.88 at most; the published score is 62.52. All comparisons between decoders use the same checkpoint.
+The scores reported in the original papers refer to one answer per clip. For AffectGPT-RL, the mean over 16 answers is 67.86 and the highest value is 68.55, consistent with the reported 68.05. For AffectGPT, the public checkpoint that corresponds to the official configuration (epoch 35) scores 60.63 on average and 61.88 at most; the reported score is 62.52. All comparisons between decoders use the same checkpoint.
 
 \subsection{Confidence Intervals}
 \label{app:ci}
