@@ -90,7 +90,7 @@ Table~\ref{tab:cost} reports latency and GPU time, measured on 48 clips of OV-ME
 
 \subsection{Confidence Intervals}
 \label{app:ci}
-Table~\ref{tab:ci} gives paired 95\% confidence intervals from 2,000 bootstrap resamples of the clips. For the main backbone, the same resample is applied to the three sampling runs and the difference is averaged over runs; the intervals of MiniCPM-o-2.6 refer to a single run. The six differences between \balance{} and \textsc{Clip-F} remain significant at the 5\% level after a Holm correction (normal approximation). With hyperparameters selected on the other two benchmarks, \balance{} leads \textsc{Clip-F} by 0.12 [$-$0.09, 0.32] and 0.83 [0.47, 1.20] points on average with the two model families.
+Table~\ref{tab:ci} gives paired 95\% confidence intervals from 2,000 bootstrap resamples of the clips. The same resample is applied to the three sampling runs, and the difference is averaged over runs. The six differences between \balance{} and \textsc{Clip-F} remain significant at the 5\% level after a Holm correction (normal approximation). With hyperparameters selected on the other two benchmarks, \balance{} leads \textsc{Clip-F} by 0.12 [$-$0.09, 0.32] and 1.29 [1.02, 1.54] points on average with the two model families.
 
 \input{apx_ci}
 
@@ -104,7 +104,7 @@ With Qwen2.5-Omni-3B (Table~\ref{tab:main3b}), \balance{} is again the best labe
 
 \subsection{Label-Free Threshold}
 \label{app:threshold}
-\citet{kotte2026frequencies} keeps every candidate whose share of answers reaches a threshold. The threshold is one value per benchmark, derived from the shares alone for the micro-averaged F1 of the predicted items: with $s$ ranging over the shares of all candidates of all clips, it is the $\theta$ that maximizes $\sum_{s\ge\theta}s\,/\,\big(|\{s\ge\theta\}|+\sum_s s\big)$. Table~\ref{tab:threshold} applies it to the shares of words, as in the original method, and to group support. \balance{} scores 1.9--11.2 points higher in all 12 comparisons, and all paired 95\% confidence intervals exclude zero.
+\citet{kotte2026frequencies} keeps every candidate whose share of answers reaches a threshold. The threshold is one value per benchmark, derived from the shares alone for the micro-averaged F1 of the predicted items: with $s$ ranging over the shares of all candidates of all clips, it is the $\theta$ that maximizes $\sum_{s\ge\theta}s\,/\,\big(|\{s\ge\theta\}|+\sum_s s\big)$. Table~\ref{tab:threshold} applies it to the shares of words, as in the original method, and to group support. \balance{} scores 1.9--10.5 points higher in all 12 comparisons, and all paired 95\% confidence intervals exclude zero.
 
 \input{apx_threshold}
 
@@ -152,7 +152,7 @@ Table~\ref{tab:equalsize} compares predictions of equal average size. For unifor
 \label{app:calibration}
 \input{apx_density}
 
-For every wheel, isotonic regression maps the share of answers that name a group to the frequency with which such a group occurs in the references. The mapping for a clip is fitted on the other four of five random folds of the benchmark, so the reference of the clip itself is never used. Since only the probability of each group is known afterwards, the groups of a reference are treated as independent, which alone changes the EW-F of \balance{} by at most 0.3 points. The groups with little support mentioned in \S\ref{sec:number} are those named by at most one eighth of the answers, one in twelve on average. Table~\ref{tab:density} gives the best rates and gains under calibrated support. The best rate remains between 0.71 and 1.02 with other folds or with logistic regression, and between 0.66 and 1.25 when the mapping is learned on the other two benchmarks. Calibration requires labels and serves the analysis only.
+For every wheel, isotonic regression maps the share of answers that name a group to the frequency with which such a group occurs in the references. The mapping for a clip is fitted on the other four of five random folds of the benchmark, so the reference of the clip itself is never used. Since only the probability of each group is known afterwards, the groups of a reference are treated as independent, which alone changes the EW-F of \balance{} by at most 0.3 points. The groups with little support mentioned in \S\ref{sec:number} are those named by at most one eighth of the answers, one in twelve on average. Table~\ref{tab:density} gives the best rates and gains under calibrated support. The best rate remains between 0.69 and 1.06 with other folds or with logistic regression, and between 0.65 and 1.32 when the mapping is learned on the other two benchmarks. Calibration requires labels and serves the analysis only.
 
 \subsection{Reference Density}
 \label{app:density}

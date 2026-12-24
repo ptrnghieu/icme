@@ -20,6 +20,7 @@ PINK = G["scared"]; edge = lambda c: mix(c, 0.85, "#000000"); tint = lambda c, t
 THEME = dict(dk1=INK, lt1="#ffffff", dk2=SUB, lt2="#ededed", accent1=BLUE, accent2=ORANGE, accent3=PINK, accent4=G["mad"], accent5=G["sad"], accent6=G["disgusted"], hlink=BLUE, folHlink=G["strong"])
 DASH, DOT, SD = "dash", "sysDot", "sysDash"
 DEC = dict(BALANCE=(BLUE, None, "o"), CLIPF=(ORANGE, SD, "s"), MBR=(SUB, None, "D"), TOPK=(GREY, None, "t"), VOTE=(GREY, SD, "v"))
+from three_runs import rate_curve  # noqa: E402
 SETS, SH, BB = ("MER2025-FG", "MER2026-FG", "OV-MERD+"), ("MER25", "MER26", "OV"), (("7B", "Qwen2.5-Omni-7B", True), ("MC", "MiniCPM-o-2.6", False))
 D = lambda f: json.load(open(f"data/{f}.json"))  # noqa: E731
 A8, A9, FX, TD, CAL, CE, TH, RS = (D(f) for f in ("analyses_v48", "analyses_v49", "fixed_size_v82", "thinned_decoders_v81", "calibrated_rate_v77", "calibration_effect_v87", "thinned_mer_v78", "reference_size_v58"))
@@ -112,7 +113,7 @@ def number():
     d = Ax(F, (X[0], Y[1], wd, hh), (0.24, 4.2), (-6, 2.8), [0.25, 0.5, 1, 2, 4], [-6, -4, -2, 0, 2], ["¼", "½", "1", "2", "4"], xlabel=["Rate ", ("λ", dict(i=1))], title=("(d)", "EW-F relative to ", ("λ", dict(i=1)), " = 1"), log=True, group="(d) Rate"); d.seg(1, -6, 1, 2.8, SUB, 0.7, DOT, "rate 1")
     for k, n, full in BB:
         for key, ls in (("joint", None), ("cal", SD)):
-            x = np.array(CAL[f"{k}/{SETS[0]}/run1"]["grid"]); y = mean(lambda s: np.array(CAL[f"{k}/{s}/run1"][key]["ewf"]) - CAL[f"{k}/{s}/run1"][key]["ewf"][list(x).index(1.0)]); i = int(y.argmax()); t = "as sampled " if key == "joint" else "calibrated "; d.curve(x, y, BLUE, lw(full), ls, t + n); d.mark([x[i]], [y[i]], "o", BLUE, full, 1.15, "best rate, " + t + n)
+            x = np.array(rate_curve(CAL, k, SETS[0], key)[0]); y = mean(lambda s: rate_curve(CAL, k, s, key)[1] - rate_curve(CAL, k, s, key)[1][list(x).index(1.0)]); i = int(y.argmax()); t = "as sampled " if key == "joint" else "calibrated "; d.curve(x, y, BLUE, lw(full), ls, t + n); d.mark([x[i]], [y[i]], "o", BLUE, full, 1.15, "best rate, " + t + n)
     d.note(4.1, 2.15, "as sampled", "r"); d.note(1.12, -4.6, "calibrated")
     y0 = [3.35 - 1.95 * i - 0.8 * j for i in (0, 1) for j in (0, 1)]; e = Ax(F, (X[1], Y[1], wd, hh), (64, 73.4), (0.1, 3.9), [64, 66, 68, 70, 72], y0, None, ["BALANCE", "CLIP-F"] * 2, "EW-F", title=("(e)", "Effect of calibrated support"), grid="x", group="(e) Effect of calibrated support")
     for i, (k, n, full) in enumerate(BB):

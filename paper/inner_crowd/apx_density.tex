@@ -16,15 +16,15 @@ One sampled answer & 1.39 & 1.31 & 1.42 & 1.35 & 1.33 & 1.40 \\
 $R^2$ of the size predicted from the answers & $-$0.31 & $-$0.01 & $-$0.29 & $-$0.33 & $-$0.02 & $-$0.26 \\
 \midrule
 \multicolumn{7}{l}{\emph{Support as sampled}} \\
-Best rate $\lambda$ & 2.16 & 1.50 & 1.56 & 2.14 & 1.19 & 1.57 \\
-Best rate minus $\lambda=1$ & +2.38 & +0.90 & +1.02 & +1.65 & +0.28 & +1.28 \\
-$\lambda=1.25$ minus $\lambda=1$ & +0.92 & +0.50 & +0.48 & +0.58 & +0.28 & +0.79 \\
+Best rate $\lambda$ & 2.24 & 1.49 & 1.63 & 1.97 & 1.19 & 1.52 \\
+Best rate minus $\lambda=1$ & +2.01 & +0.62 & +0.71 & +1.26 & +0.06 & +0.51 \\
+$\lambda=1.25$ minus $\lambda=1$ & +0.92 & +0.50 & +0.48 & +0.66 & +0.06 & +0.24 \\
 \midrule
 \multicolumn{7}{l}{\emph{Calibrated support}} \\
-Best rate $\lambda$ & 0.89 & 0.87 & 0.87 & 0.93 & 1.00 & 0.77 \\
-$\lambda=1.5$ minus $\lambda=1$ & $-$0.96 & $-$0.79 & $-$1.42 & $-$1.16 & $-$1.40 & $-$1.10 \\
-Gain of \balance{} from calibration & +2.09 & +0.45 & +0.69 & +1.69 & +0.27 & +0.60 \\
-Gain of \textsc{Clip-F} from calibration & +4.46 & +1.57 & +1.30 & +3.76 & +1.01 & +1.07 \\
+Best rate $\lambda$ & 0.92 & 0.84 & 0.93 & 0.97 & 0.93 & 0.67 \\
+$\lambda=1.5$ minus $\lambda=1$ & $-$1.10 & $-$0.86 & $-$1.24 & $-$1.28 & $-$1.31 & $-$1.41 \\
+Gain of \balance{} from calibration & +2.09 & +0.45 & +0.69 & +1.43 & +0.30 & $-$0.16 \\
+Gain of \textsc{Clip-F} from calibration & +4.46 & +1.57 & +1.30 & +3.23 & +0.94 & +0.84 \\
 \midrule
 \multicolumn{7}{l}{\emph{Human references reduced to one emotion}} \\
 Best rate $\lambda$ & 1.23 & 0.88 & 0.92 & 0.99 & 0.81 & 1.14 \\
@@ -33,6 +33,6 @@ Best rate $\lambda$ & 1.23 & 0.88 & 0.92 & 0.99 & 0.81 & 1.14 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Density of the references and rate $\lambda$. Differences are in points of EW-F (first sampling run; for Qwen2.5-Omni-7B, the rows on $\lambda=1.25$ and on gains from calibration average three runs).}
+\caption{Density of the references and rate $\lambda$. Differences are in points of EW-F (second and third blocks: mean of three sampling runs; others: first run).}
 \label{tab:density}
 \end{table*}

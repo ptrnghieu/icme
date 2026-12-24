@@ -7,7 +7,7 @@ def ewf(P, R, M, W): d = W @ M; a, b = (W @ (P * M)) / d, (W @ (R * M)) / d; ret
 def clip(P, R, M, W): f = np.where(P + R > 0, 2 * P * R / np.maximum(P + R, 1e-12), 0); return 100 * ((W @ (f * M)) / (W @ M)).mean(1)
 ci = lambda v: [round(float(v[0]), 2), *[round(float(x), 2) for x in np.percentile(v[1:], [2.5, 97.5])]]
 out = {}
-for bb, runs in (("7B", (1, 2, 3)), ("MC", (1,)), ("3B", (1,))):
+for bb, runs in (("7B", (1, 2, 3)), ("MC", (1, 2, 3)), ("3B", (1,))):
     A = {}
     for d in D:
         n = len(np.load(f"{SP}/{bb}_{d}_seed1.npz")["rok"]); W = np.stack([np.ones(n)] + [np.bincount(np.random.default_rng(500 + i).integers(0, n, n), minlength=n) for i in range(1500)]).astype(float)

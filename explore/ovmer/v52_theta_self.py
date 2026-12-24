@@ -39,6 +39,7 @@ def theta_self(C):
 
 res = {}; spec = json.load(open(SPEC))
 for BB in ("7B", "MC", "3B"):
+    if not any(r[0].startswith(f"{BB}/{DS}/") for r in spec): continue
     t0 = time.time(); L = [Q.load(r[2], r[3]) for r in spec if r[0].startswith(f"{BB}/{DS}/")]; common = sorted(set.intersection(*[set(l[0]) for l in L])); n = len(common); GT = [L[0][3][k] for k in common]
     fast = Q.Fast(ew, GT); one = np.ones(n); F = Q.Fast.f; rng = np.random.default_rng(7); BW = [np.bincount(rng.integers(0, n, n), minlength=n).astype(float) for _ in range(2000)]; per = []
     for keys, Gr, Xs, _ in L:

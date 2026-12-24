@@ -86,7 +86,7 @@ def measures():
 def threshold():
     r = lines("app_threshold.tex"); b = []
     for m, n in MOD: b += [f"\\multicolumn{{4}}{{l}}{{\\emph{{{n}}}}} \\\\"] + [row(k, cell(r, m, k)) for k in ("Threshold on words", "Threshold on groups", "\\balance{}")] + ["\\midrule"]
-    table("apx_threshold.tex", "l ccc", "& MER25 & MER26 & OV \\\\\n\\midrule\n" + "\n".join(b[:-1]), "EW-F of the label-free threshold of \\citet{kotte2026frequencies}, applied to the share of answers that name a word or a group (Qwen2.5-Omni-7B: mean of three runs).", "tab:threshold")
+    table("apx_threshold.tex", "l ccc", "& MER25 & MER26 & OV \\\\\n\\midrule\n" + "\n".join(b[:-1]), "EW-F of the label-free threshold of \\citet{kotte2026frequencies}, applied to the share of answers that name a word or a group (mean of three sampling runs).", "tab:threshold")
 
 
 def agreement():
@@ -109,13 +109,14 @@ def size():
 def density():
     la, ca, rc, sp, cr = lines("tab_lambda.tex"), J("calibrated_rate_v77"), lines("app_ratecost.tex"), lines("app_sparse.tex"), lines("app_density.tex"); ce, th = J("calibration_effect_v87"), J("thinned_mer_v78"); b = []
     M = ("7B", "MC"); per = lambda f: [f(m, s) for m in M for s in S]  # noqa: E731
-    two = lambda k: cell(la, "Qwen", k) + cell(la, "MiniCPM", k); rr = cell(rc, "relative to", "$\\lambda=1.25$"); rr = rr[:3] + rr[4:7]  # noqa: E731
+    from three_runs import rate_curve, best_rate; cv = {(k, m, s): rate_curve(ca, m, s, k) for k in ("joint", "cal") for m in M for s in S}; dl = lambda k, l: per(lambda m, s: sg(cv[k, m, s][1][cv[k, m, s][0].index(l)] - cv[k, m, s][1][cv[k, m, s][0].index(1.0)]))  # noqa: E731
+    two = lambda k: cell(la, "Qwen", k) + cell(la, "MiniCPM", k)  # noqa: E731
     b += ["\\multicolumn{7}{l}{\\emph{Groups per wheel}} \\\\", row("Human reference", cell(la, "", "Groups per reference") * 2), row("One sampled answer", two("Groups per answer")), row("\\balance{}", cell(cr, "Qwen", "\\balance{}") + cell(cr, "MiniCPM", "\\balance{}")), row("$R^2$ of the size predicted from the answers", cell(cr, "Qwen", "$R^2$ over clips") + cell(cr, "MiniCPM", "$R^2$ over clips")), "\\midrule"]
-    b += ["\\multicolumn{7}{l}{\\emph{Support as sampled}} \\\\", row("Best rate $\\lambda$", two("Best rate")), row("Best rate minus $\\lambda=1$", per(lambda m, s: sg(ca[f"{m}/{s}/run1"]["joint"]["top"] - ca[f"{m}/{s}/run1"]["joint"]["at1"]))), row("$\\lambda=1.25$ minus $\\lambda=1$", rr), "\\midrule"]
-    b += ["\\multicolumn{7}{l}{\\emph{Calibrated support}} \\\\", row("Best rate $\\lambda$", two("Best rate, calibrated")), row("$\\lambda=1.5$ minus $\\lambda=1$", two("$\\lambda{=}1.5$ minus $1$, calibrated")), row("Gain of \\balance{} from calibration", per(lambda m, s: sg(ce[m]["cal_bal"][s] - ce[m]["raw_bal"][s]))), row("Gain of \\textsc{Clip-F} from calibration", per(lambda m, s: sg(ce[m]["cal_clipf"][s] - ce[m]["raw_clipf"][s]))), "\\midrule"]
+    b += ["\\multicolumn{7}{l}{\\emph{Support as sampled}} \\\\", row("Best rate $\\lambda$", per(lambda m, s: "%.2f" % best_rate(*cv["joint", m, s]))), row("Best rate minus $\\lambda=1$", per(lambda m, s: sg(max(cv["joint", m, s][1]) - cv["joint", m, s][1][cv["joint", m, s][0].index(1.0)]))), row("$\\lambda=1.25$ minus $\\lambda=1$", dl("joint", 1.25)), "\\midrule"]
+    b += ["\\multicolumn{7}{l}{\\emph{Calibrated support}} \\\\", row("Best rate $\\lambda$", per(lambda m, s: "%.2f" % best_rate(*cv["cal", m, s]))), row("$\\lambda=1.5$ minus $\\lambda=1$", dl("cal", 1.5)), row("Gain of \\balance{} from calibration", per(lambda m, s: sg(ce[m]["cal_bal"][s] - ce[m]["raw_bal"][s]))), row("Gain of \\textsc{Clip-F} from calibration", per(lambda m, s: sg(ce[m]["cal_clipf"][s] - ce[m]["raw_clipf"][s]))), "\\midrule"]
     v = lambda k: [re.search(r"shortstack\{([^\\]+)", x).group(1) if "shortstack{$" not in x else re.search(r"shortstack\{(\$-\$[0-9.]+)", x).group(1) for x in cell(sp, "One emotion", k)]  # noqa: E731
     b += ["\\multicolumn{7}{l}{\\emph{Human references reduced to one emotion}} \\\\", row("Best rate $\\lambda$", per(lambda m, s: f"{th[f'{m}/{s}']['rows']['1']['best']:.2f}")), row("\\balance{} minus MBR", v("\\balance{} $-$ MBR")), row("\\balance{} minus \\textsc{Clip-F}", v("\\balance{} $-$ \\textsc{Clip-F}"))]
-    table("apx_density.tex", "l ccc ccc", HEAD6 + "\n".join(b), "Density of the references and rate $\\lambda$. Differences are in points of EW-F (first sampling run; for Qwen2.5-Omni-7B, the rows on $\\lambda=1.25$ and on gains from calibration average three runs).", "tab:density", wide=True)
+    table("apx_density.tex", "l ccc ccc", HEAD6 + "\n".join(b), "Density of the references and rate $\\lambda$. Differences are in points of EW-F (second and third blocks: mean of three sampling runs; others: first run).", "tab:density", wide=True)
 
 
 def unknown():
