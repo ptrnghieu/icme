@@ -76,3 +76,12 @@ Methods that sample a language model repeatedly often return one of the samples:
 @article{kotte2026frequencies, title={Sample Frequencies Are Not Probabilities: Label-Free Thresholds for Set-Valued Self-Consistency}, author={Kotte, Varun}, journal={arXiv preprint arXiv:2612.13423}, year={2026}}
 @inproceedings{narasimhan2015multiclass, title={Consistent Multiclass Algorithms for Complex Performance Measures}, author={Narasimhan, Harikrishna and Ramaswamy, Harish G. and Saha, Aadirupa and Agarwal, Shivani}, booktitle={Proceedings of the 32nd International Conference on Machine Learning}, year={2015}, url={https://proceedings.mlr.press/v37/narasimhanb15.html}}
 ```
+
+## Cập nhật 2026-12-24: đã đọc toàn văn DCPM-OVMER (Wan et al., MRAC 2026)
+
+- **Kịch bản đã xảy ra:** họ tuyến tính hóa EW-F và dùng trọng số chung cho mọi clip, đúng dạng luật ở Mệnh đề 1 (kiểm số: hệ số trùng nhau tới 1e-10). Trọng số bằng nhau cũng là một lựa chọn trong hệ của họ.
+- **Còn khác:** (1) họ huấn luyện mạng trên nhãn và chọn hệ số recall, kiểu trọng số, trần số nhãn trên dữ liệu có nhãn; BALANCE không huấn luyện, không nhãn; (2) bằng chứng của họ là điểm của 253 từ cố định, của mình là câu trả lời tự do; (3) họ không chứng minh khi nào luật này tối ưu và không chặn được phần mất do trọng số; (4) họ không tách phần do metric với phần do bằng chứng.
+- **Trên cùng bằng chứng,** luật chọn của họ trùng với BALANCE (λ chọn bằng nhãn) khi coi các nhóm độc lập: EW-F lệch tối đa 0,23 điểm (lượt 1, sáu trường hợp).
+- **Quy định ARR** (cfp.md): bài đăng dưới 3 tháng trước hạn nộp được coi là đồng thời, không bắt buộc so sánh chi tiết. Bài đăng 10/11/2026 → đồng thời nếu nộp trước 10/02/2027.
+- **Không được nói:** "existing decoders" chung chung chỉ dùng ngưỡng hoặc F từng clip (phải là "existing label-free decoders"); "đầu tiên đưa cách tổng hợp của EW-F vào khâu giải mã".
+- **Verdict C4: đạt, trùng một phần với bài đồng thời.** Phần mới còn lại: thiết lập không nhãn, chứng minh và cận, phân tích metric so với bằng chứng.
