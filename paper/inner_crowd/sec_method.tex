@@ -9,7 +9,7 @@
 \IfFileExists{fig1_frames/f1.jpg}{\put(0.01653,0.28071){\raisebox{-\height}{\includegraphics[width=0.06423\textwidth]{fig1_frames/f1.jpg}}}}{}
 \IfFileExists{fig1_frames/f2.jpg}{\put(0.01653,0.24217){\raisebox{-\height}{\includegraphics[width=0.06423\textwidth]{fig1_frames/f2.jpg}}}}{}
 \end{picture}
-\caption{\balance{} on one OV-MERD+ clip, with answers of the smaller backbone. (a) Emotion words extracted from the sampled answers (4 of 16 shown). (b) Number of answers that name each group (darker: more); outlined groups are predicted. (c) Change in expected recall and precision with each added word. (d) Predictions and human reference. Dashed words have no group on wheel~1.}
+\caption{\balance{} on one OV-MERD+ clip, with answers of the smaller backbone. (a) Emotion words extracted from the sampled answers (4 of 16 shown). (b) Number of answers that name each group (darker: more); outlined groups are predicted. (c) Change in expected recall and precision with each added word. (d) Predictions and human reference; on this clip, \textsc{Clip-F} is closest to the reference. Dashed words have no group on wheel~1.}
 \label{fig:method}
 \end{figure*}
 
@@ -61,7 +61,7 @@ A decoder that sees neither the references nor the other clips has to fix the ra
 \end{equation}
 On each wheel, this is twice the average of precision and recall, the measure by which the MER2024 challenge ranked open-vocabulary predictions \citep{lian2024mer}. A larger set is preferred when the expected recall it gains exceeds the expected precision it loses. If every answer names a single emotion, for example, a second one is added when it is named more than a third as often as the first, and a third one when it is named more than an eighth as often as the first two together. The number of emotions thus follows from how the answers spread over groups and is not an estimate of how many the reference contains. The sets in $\mathcal D_i$ contain up to $M=6$ of the $K=12$ words that appear in the most answers and belong to the official mapping, and no two words with the same groups on all wheels. This leaves at most 2{,}509 sets per clip, all of which are evaluated (Appendix~\ref{app:balancealg}).
 
-Equal weights cost little even when the best rate is a different one, and no other fixed rate is safer.
+Under the label-free objective, equal weights cost little even when the best rate is a different one, and no other fixed rate offers a better guarantee.
 
 \begin{proposition}\label{prop:gap}
 Consider a single wheel, and let $p_i$ and $r_i$ be the expected precision and recall under any distribution of the references. Let every $\hat Y_i$ maximize $p_i+\lambda r_i$ over $\mathcal D_i$ for a fixed rate $\lambda$, and let $\bar p$ and $\bar r$ be the averages of these predictions.
@@ -70,16 +70,16 @@ Consider a single wheel, and let $p_i$ and $r_i$ be the expected precision and r
 \[
 F(p',r')\le F(\bar p,\bar r)+\frac{(\bar p-\bar r)^2}{2(\bar p+\bar r)}.
 \]
-\item On problems with $1/c\le\bar p/\bar r\le c$ for some $c>1$, $\lambda=1$ attains at least the share $4c/(1+c)^2$ of the best score, and no other fixed rate guarantees as large a share.
+\item If $1/c\le\bar p/\bar r\le c$ for some $c>1$, the predictions attain at least a certain share of the best score. The largest share that a fixed rate can guarantee in this way is $4c/(1+c)^2$, and only $\lambda=1$ guarantees it.
 \end{enumerate}
 \end{proposition}
 \begin{proof}
 A harmonic mean never exceeds the arithmetic mean, so $F(p',r')\le\frac12(p'+r')$. If $\hat Y_i$ maximizes $p_i+r_i$ on every clip, $\frac12(p'+r')\le\frac12(\bar p+\bar r)$. The difference between $\frac12(\bar p+\bar r)$ and $F(\bar p,\bar r)$ is the added term in (a). Appendix~\ref{app:v1proof} proves (b).
 \end{proof}
 
-\balance{} can thus be improved only to the extent that its average precision and recall differ. With the sampled answers as references, the score is $J$, and the bound amounts to 0.2--1.0 points on the three benchmarks. The maximum $J^\star$, which is found without labels by iterating Eq.~\ref{eq:rule} over the whole test set, exceeds the $J$ of \balance{} by 0.1--0.3 points (Table~\ref{tab:optgap}). Appendix~\ref{app:v1proof} treats the case of five wheels. For F-measures of classifiers, \citet{parambath2014fmeasures} bound the loss that results from an approximate rate.
+Under this objective, \balance{} can thus be improved only to the extent that its average precision and recall differ. With the sampled answers as references, the score is $J$, and the bound amounts to 0.2--1.0 points on the three benchmarks. The maximum $J^\star$, which is found without labels by iterating Eq.~\ref{eq:rule} over the whole test set, exceeds the $J$ of \balance{} by 0.1--0.3 points (Table~\ref{tab:optgap}). Appendix~\ref{app:v1proof} treats the case of five wheels. For F-measures of classifiers, \citet{parambath2014fmeasures} bound the loss that results from an approximate rate.
 
-Part (b) covers the case in which either precision or recall may turn out higher. If they differ by a factor of at most 1.5, for example, $\lambda=1$ guarantees 96\% of the best score, whereas $\lambda=2$ and $\lambda=0.5$ guarantee 87\%.
+Part (b) covers the case in which either precision or recall may turn out higher. If they differ by a factor of at most 1.5, for example, $\lambda=1$ guarantees 96\% of the best score, whereas $\lambda=2$ and $\lambda=0.5$ guarantee 87\%. Each guarantee refers to the ratio attained by the predictions made at that rate; Appendix~\ref{app:v1proof} compares the rates on one common class of problems, with the same conclusion. Both parts assume that the decisions are optimal for the distribution of the references. They therefore concern $J$ and not the EW-F measured against human references, which \S\ref{sec:density} examines.
 
 \subsection{Relation to Existing Decoders}
 \label{sec:decoders}

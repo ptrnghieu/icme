@@ -1,0 +1,116 @@
+{
+"MC/OV-MERD+/seed1": {
+"cell": "MC/OV-MERD+/seed1",
+"size": 3.649,
+"groups": [
+2.026,
+2.022
+],
+"equal_groups": [
+0.92,
+0.33,
+1.53
+],
+"auroc_exact": {
+"word": 0.672,
+"group": 0.677,
+"positives": 0.0767
+},
+"no_mapped_word": 0
+},
+"7B/MER2026-FG/seed1": {
+"cell": "7B/MER2026-FG/seed1",
+"size": 2.845,
+"groups": [
+1.738,
+1.737
+],
+"equal_groups": [
+0.82,
+0.22,
+1.38
+],
+"auroc_exact": {
+"word": 0.474,
+"group": 0.747,
+"positives": 0.0714
+},
+"no_mapped_word": 0
+},
+"MC/MER2026-FG/seed1": {
+"cell": "MC/MER2026-FG/seed1",
+"size": 3.49,
+"groups": [
+1.919,
+1.918
+],
+"equal_groups": [
+1.68,
+1.15,
+2.21
+],
+"auroc_exact": {
+"word": 0.629,
+"group": 0.748,
+"positives": 0.0881
+},
+"no_mapped_word": 0
+},
+"7B/MER2025-FG/seed1": {
+"cell": "7B/MER2025-FG/seed1",
+"size": 3.347,
+"groups": [
+2.065,
+2.067
+],
+"equal_groups": [
+0.22,
+-0.34,
+0.78
+],
+"auroc_exact": {
+"word": 0.717,
+"group": 0.61,
+"positives": 0.1266
+},
+"no_mapped_word": 0
+},
+"MC/MER2025-FG/seed1": {
+"cell": "MC/MER2025-FG/seed1",
+"size": 3.838,
+"groups": [
+2.148,
+2.147
+],
+"equal_groups": [
+0.71,
+0.21,
+1.22
+],
+"auroc_exact": {
+"word": 0.669,
+"group": 0.636,
+"positives": 0.0991
+},
+"no_mapped_word": 0
+},
+"7B/OV-MERD+/seed1": {
+"cell": "7B/OV-MERD+/seed1",
+"size": 3.191,
+"groups": [
+1.921,
+1.921
+],
+"equal_groups": [
+1.91,
+1.06,
+2.82
+],
+"auroc_exact": {
+"word": 0.707,
+"group": 0.66,
+"positives": 0.1107
+},
+"no_mapped_word": 0
+}
+}
