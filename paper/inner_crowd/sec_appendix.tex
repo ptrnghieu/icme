@@ -38,7 +38,7 @@ Both decoders maximize the expected F-score of a clip (Eq.~\ref{eq:clipf}). Each
 Applying Lemma~\ref{lem:plane} to a single clip, at its own expected precision and recall, gives the rate $\lambda_i=(p_i/r_i)^2$. This is an approximation for \textsc{Clip-F}, which maximizes the expected F-score rather than the F-score of the expectations. With the main backbone, the median of $\lambda_i$ at the predictions of \textsc{Clip-F} is 1.05--1.09 on the fifth of the clips with the most consistent answers and 0.44--0.60 on the fifth with the least consistent ones.
 
 \paragraph{Example clip.}
-Figure~\ref{fig:method} uses the answers of the smaller backbone and shows the MBR answer and three others. The set predicted by \balance{} matches none of the 16 answers. Panel (c) adds its words in the order in which they increase the objective most, with values averaged over the wheels. The F-score of this clip against the human reference is 0.43 for \balance{}, 0.36 for MBR, and 0.49 for \textsc{Clip-F}.
+Figure~\ref{fig:method} uses the answers of Qwen2.5-Omni-3B and shows the MBR answer and three others. The set predicted by \balance{} matches none of the 16 answers. Panel (c) adds its words in the order in which they increase the objective most, with values averaged over the wheels. The F-score of this clip against the human reference is 0.43 for \balance{}, 0.36 for MBR, and 0.49 for \textsc{Clip-F}.
 
 \section{Experimental Details}
 \label{app:data}
@@ -138,7 +138,7 @@ The variation among the answers comes from the descriptions. If a single descrip
 
 \subsection{Components and Combination}
 \label{app:components}
-Table~\ref{tab:grid} gives the values of Figure~\ref{fig:evidence}d. The variants use the same candidates and limits as \balance{}. ``Words instead of groups'' computes precision and recall between sets of words. ``Groups treated as independent'' uses only the support of each group and computes expected recall as if groups occurred independently. A prediction is called new when its groups on the five wheels, taken together, differ from those of every sampled answer, and the diversity of a clip is the average Jaccard distance between the groups of two answers. The oracles of Figure~\ref{fig:teaser}c compare candidates with the human reference of a clip by their F-score: the best single answer is chosen among the sampled and the greedy answers, and the best combination among all sets of up to six of their words.
+Table~\ref{tab:grid} gives the values behind Figure~\ref{fig:evidence}d for each benchmark. The variants use the same candidates and limits as \balance{}. ``Words instead of groups'' computes precision and recall between sets of words. ``Groups treated as independent'' uses only the support of each group and computes expected recall as if groups occurred independently. A prediction is called new when its groups on the five wheels, taken together, differ from those of every sampled answer, and the diversity of a clip is the average Jaccard distance between the groups of two answers. Figure~\ref{fig:teaser}a varies the number of answers that must name a word for it to be predicted. The oracles of Figure~\ref{fig:teaser}c compare candidates with the human reference of a clip by their F-score: the best single answer is chosen among the sampled and the greedy answers, and the best combination among all sets of up to six of their words.
 
 \input{tab_ablation}
 

@@ -96,7 +96,7 @@ def agreement():
         w = [c for bl, l, c in s if m in bl and l == "\\quad answers to different clips"]
         b += [f"\\multicolumn{{4}}{{l}}{{\\emph{{{n}}}}} \\\\", row("Words shared by two answers (\\%)", g("Words shared by two answers (\\%)")), row("\\quad answers to different clips", w[0]), row("Groups shared by two answers (\\%)", g("Groups shared by two answers (\\%)")), row("\\quad answers to different clips", w[1]),
               row("AUROC, word support", g("AUROC, word support")), row("AUROC, group support", g("AUROC, group support")), row("Calibration error, group support", g("ECE, each group counted once")), row("Precision, most consistent fifth", p("Precision, most certain fifth")), row("Precision, least consistent fifth", p("Precision, least certain fifth")), "\\midrule"]
-    table("apx_agreement.tex", "l ccc", "& MER25 & MER26 & OV \\\\\n\\midrule\n" + "\n".join(b[:-1]), "Agreement among the 16 sampled answers (first sampling run). Shared: mean Jaccard similarity. Consistency: entropy of the group votes. Precision (\\%) refers to the predictions of \\balance{}.", "tab:agreement", sep=3)
+    table("apx_agreement.tex", "l ccc", "& MER25 & MER26 & OV \\\\\n\\midrule\n" + "\n".join(b[:-1]), "Agreement among the 16 sampled answers (first sampling run). Shared: mean Jaccard similarity. Consistency, and disagreement in Figure~\\ref{fig:number}a: entropy of the group votes. Precision (\\%) refers to the predictions of \\balance{}.", "tab:agreement", sep=3)
 
 
 def size():

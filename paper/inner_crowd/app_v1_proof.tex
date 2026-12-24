@@ -53,10 +53,9 @@ Consider a single wheel, and let $p_i$ and $r_i$ be the expected precision and r
 \end{proposition}
 \begin{proof}
 Let the predictions maximize $p_i+\lambda r_i$, and let $x$ and $y$ be the averages of any other choice of candidate sets, so that $x+\lambda y\le\bar p+\lambda\bar r$. Lemma~\ref{lem:plane}, for averages whose ratio is $\sqrt\lambda$, gives $F(x,y)\le2(\bar p+\lambda\bar r)/(1+\sqrt\lambda)^2$. With $\kappa=\bar p/\bar r$, the predictions therefore attain at least the share
-\begin{equation}
+\[
 g_\lambda(\kappa)=\frac{\kappa\,(1+\sqrt\lambda)^2}{(1+\kappa)(\lambda+\kappa)}
-\label{eq:share}
-\end{equation}
+\]
 of the highest score. For $\lambda=1$, this is $4\kappa/(1+\kappa)^2$, the relative form of the bound in Proposition~\ref{prop:gap}. Since $1/g_\lambda(\kappa)$ is convex in $\kappa$, the smallest share on $[\frac1c,c]$ is attained at one of the ends. For $\lambda=1$, both ends give $4c/(1+c)^2$. For fixed $\kappa$, $g_\lambda(\kappa)$ is largest at $\lambda=\kappa^2$ and decreases on both sides, so $g_\lambda(\frac1c)<g_1(\frac1c)$ for $\lambda>1$ and $g_\lambda(c)<g_1(c)$ for $\lambda<1$.
 
 It remains to show that the share $g_\lambda(\kappa)$ can occur. Consider one clip and two candidate sets, one with ratio $\kappa$ and one with ratio $\sqrt\lambda$, that have the same value of $p+\lambda r$. If the first is returned, the share is exactly $g_\lambda(\kappa)$. Sampled answers can produce such a tie: if a fraction $q$ of the answers covers $h$ groups, $k$ of them in $G(Y)$, and no other answer covers a group of $Y$, then $p(Y)=qk/|G(Y)|$ and $r(Y)=qk/h$, and $q$, $h$, $k$, and $|G(Y)|$ can be chosen for each of the two sets. Irrational ratios are approximated. Every rate other than one therefore guarantees less than $4c/(1+c)^2$.
