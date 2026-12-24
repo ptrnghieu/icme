@@ -48,7 +48,7 @@ def data():
 
 def cost():
     r = lines("tab_cost.tex"); sh, de = "Short-answer", "Description prompt, Qwen2.5-Omni-7B"; f = lambda b, k: [cell(r, b, k)[i] for i in (5, 6)]  # noqa: E731
-    b = ["\\multicolumn{3}{l}{\\emph{Short-answer prompt of AffectGPT-RL}} \\\\"] + [row(k, f(sh, k)) for k in ("AffectGPT-RL", "Greedy decoding", "\\balance{}, $N=16$")] + ["\\midrule", "\\multicolumn{3}{l}{\\emph{Description prompt}} \\\\"]
+    b = ["\\multicolumn{3}{l}{\\emph{Short-answer prompt}} \\\\"] + [row(k, f(sh, k)) for k in ("AffectGPT-RL", "Greedy decoding", "\\balance{}, $N=16$")] + ["\\midrule", "\\multicolumn{3}{l}{\\emph{Description prompt}} \\\\"]
     b += [row(k, f(de, k)) for k in ("Greedy decoding", "\\balance{}, $N=8$", "\\balance{}, $N=16$", "LLM fusion", "MBR", "USC$^\\dagger$", "USC")]
     table("apx_cost.tex", "l cc", "& Latency (s) & GPU time (s) \\\\\n\\midrule\n" + "\n".join(b), "Inference cost per clip on OV-MERD+ (means over 48 clips). All decoders use Qwen2.5-Omni-7B. $^\\dagger$With a text-only LLM.", "tab:cost", sep=3)
 
@@ -123,13 +123,14 @@ def unknown():
     u = J("unknown_density_v86c"); b = []
     for k, l in (("one to two answers", "One to two answers"), ("one emotion to two answers", "One emotion to two answers"), ("one to three answers", "One to three answers"), ("one emotion to three answers", "One emotion to three answers"), ("one emotion to four answers", "One emotion to four answers")):
         a = u[f"all/{k}"]; b.append(f"{l} & {a['groups'][0]:.1f}--{a['groups'][1]:.1f} & {a['best']:g} & {a['share_1']:.1f} \\\\")
-    table("apx_unknown.tex", "l ccc", "Size of the references & Groups & Rate & Retained (\\%) \\\\\n\\midrule\n" + "\n".join(b), "Fixed rates when the size of the references is only known to lie in a range. Rate: smallest worst-case loss. Retained: lowest share of the best EW-F attained by $\\lambda=1$, over all benchmarks and models.", "tab:unknown", sep=3)
+    table("apx_unknown.tex", "l ccc", "Size of the references & Groups & Rate & Retained (\\%) \\\\\n\\midrule\n" + "\n".join(b), "Fixed rates when the size of the references lies in a range. Rate: smallest worst-case loss. Retained: lowest share of the best EW-F attained by $\\lambda=1$, over all benchmarks and models.", "tab:unknown", sep=3)
 
 
 def trained():
-    r = lines("tab_trained.tex"); b = [row(l, [c[2], c[3], c[4], c[5], c[6]]) for _, l, c in r if l in ("Qwen2.5-Omni-7B", "AffectGPT", "AffectGPT-RL")]   # one answer, MBR, Clip-F, BALANCE, same groups
-    assert len(b) == 3
-    table("apx_trained.tex", "l ccccc", "& One answer & MBR & \\textsc{Clip-F} & \\balance{} & Same (\\%) \\\\\n\\midrule\n" + "\n".join(b), "EW-F of a frozen and two trained models on OV-MERD+ with 16 sampled answers per clip (no greedy answer). One answer: mean \\sd{SD} over the 16 answers. Same: clips whose answers all cover the same groups. --: not evaluated.", "tab:trained", sep=3)
+    r = lines("tab_trained.tex"); g = lambda *k: [row(l, [c[2], c[3], c[4], c[5], c[6]]) for _, l, c in r if l in k]   # one answer, MBR, Clip-F, BALANCE, same groups  # noqa: E731
+    q = g("Qwen2.5-Omni-7B", "MiniCPM-o-2.6"), g("Qwen2.5-Omni-7B, short answers", "MiniCPM-o-2.6, short answers"), g("AffectGPT", "AffectGPT-RL"); assert [len(x) for x in q] == [2, 2, 2]
+    b = ["\\multicolumn{6}{l}{\\emph{Frozen, description prompt}} \\\\", *q[0], "\\midrule", "\\multicolumn{6}{l}{\\emph{Frozen, short-answer prompt}} \\\\", *[x.replace(", short answers", "") for x in q[1]], "\\midrule", "\\multicolumn{6}{l}{\\emph{Trained for emotion recognition}} \\\\", *q[2]]
+    table("apx_trained.tex", "l ccccc", "& One answer & MBR & \\textsc{Clip-F} & \\balance{} & Same (\\%) \\\\\n\\midrule\n" + "\n".join(b), "EW-F on OV-MERD+ by prompt and model (first sampling run, no greedy answer). One answer: mean \\sd{SD} over the 16 answers. Same: clips whose answers all cover the same groups.", "tab:trained", sep=3)
 
 
 if __name__ == "__main__":

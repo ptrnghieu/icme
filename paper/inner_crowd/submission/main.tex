@@ -258,7 +258,7 @@ Qwen2.5-Omni-7B + \balance{} (ours) & \underline{64.64} & \textbf{68.77} & \unde
 With one hyperparameter tuned on the evaluated benchmark, \balance{} achieves the best result in five of six cases. Even without labels, it is on par with the tuned voting schemes of prior systems, averaging 70.43 against 70.21 for Agent-MER and 70.87 for MultiMER on Qwen2.5-Omni-7B, and 66.82 against 64.17 and 65.79 on MiniCPM-o-2.6.
 
 \paragraph{Comparison with existing methods.}
-Table~\ref{tab:published} compares \balance{} with existing OV-MER methods on OV-MERD+. With all three modalities, it raises the frozen Qwen2.5-Omni-7B from 61.75 to 70.07, surpassing AffectGPT-RL (68.05) and OPPO (67.16), which combine supervised fine-tuning with reinforcement learning, and approaching MER-R1 (70.68), which trains Qwen2.5-Omni in the same two stages. \balance{} further achieves the best result with video and text (68.77) and the second best with audio and text (64.64). It requires no training but samples 16 answers per clip, whereas most methods generate a single one (see Appendix~\ref{app:cost} for the cost). Applied to AffectGPT-RL, \balance{} still improves on a single answer by 0.8 points [0.43, 1.24] (Appendix~\ref{app:trained}).
+Table~\ref{tab:published} compares \balance{} with existing OV-MER methods on OV-MERD+. With all three modalities, it raises the frozen Qwen2.5-Omni-7B from 61.75 to 70.07, surpassing AffectGPT-RL (68.05) and OPPO (67.16), which combine supervised fine-tuning with reinforcement learning, and approaching MER-R1 (70.68), which trains Qwen2.5-Omni in the same two stages. \balance{} further achieves the best result with video and text (68.77) and the second best with audio and text (64.64). It requires no training but samples 16 answers per clip, whereas most methods generate a single one (see Appendix~\ref{app:cost} for the cost). \balance{} also applies to trained models: with 16 answers per clip, it raises AffectGPT from 60.6 to 67.0 and AffectGPT-RL from 67.9 to 68.7. On both models, as with a second, short-answer prompt, it significantly outperforms \textsc{Clip-F} (Appendix~\ref{app:trained}).
 \section{Analysis}
 \label{sec:analysis}
 
@@ -502,13 +502,15 @@ The system prompt of Qwen2.5-Omni and the extraction prompt are the official one
 
 \noindent\emph{Description prompt (official OV-MER prompt):} ``Subtitle content of the video: \{subtitle\} As an expert in the field of emotions, please focus on the facial expressions, body movements, environment, subtitle content, etc., in the video to discern clues related to the emotions of the individual. Please provide a detailed description and ultimately predict the emotional state of the individual in the video.''
 
+\noindent\emph{Short-answer prompt (after AffectGPT-RL):} ``The subtitle of this video is: \textless Subtitle\textgreater\{subtitle\}\textless/Subtitle\textgreater. Now, please answer my question based on all the provided information. Please recognize all possible emotional states of the character. Answer in one sentence of the form: The character's emotional state is \textless comma-separated emotion words\textgreater.''
+
 \noindent\emph{Fusion prompt:} ``Please assume the role of an expert in the field of emotions. Below are 16 descriptions of the same video clip, written independently by different observers. Based on all of them, please identify the emotional states of the main character. The main character is the one with the most detailed clues. You may combine emotions mentioned in different descriptions. Please separate different emotional categories with commas and output only the clearly identifiable emotional categories in a list format. If none are identified, please output an empty list. Example output: [happy, sad, angry]'', followed by the numbered descriptions.
 
 \noindent\emph{USC prompt:} ``I have generated the following responses to the question: \{description prompt\}'', followed by the numbered responses and ``Evaluate these responses. Select the most consistent response based on majority consensus. Start your answer with ``The most consistent response is Response X'' (without quotes).''
 
 \subsection{Inference Cost}
 \label{app:cost}
-Table~\ref{tab:cost} reports latency and GPU time, measured on 48 clips of OV-MERD+ with two T4 GPUs, one clip per request, and all caches cleared between requests. With the description prompt used in all experiments, \balance{} takes 22.1\,s per clip with 16 answers, compared with 14.0\,s for greedy decoding. Additional answers are inexpensive because all answers of a clip share one multimodal prefill \citep{kwon2023vllm} and are decoded in parallel, and the search over candidate sets takes about 20\,ms on one CPU core. For the comparison with AffectGPT-RL, both systems start from the raw video file and use the short-answer prompt of AffectGPT-RL, which runs with its released checkpoint and official inference code, in fp16 and split over the two GPUs. Their latencies are similar, because AffectGPT-RL requires face crops that OpenFace extracts on the CPU in 5.5\,s on average. In GPU time, \balance{} uses 4.1 times as much with this prompt and 10.6 times as much with the description prompt. With the short-answer prompt, \textsc{Clip-F} on 16 answers of the frozen model scores 66.6 on OV-MERD+, and one answer of AffectGPT-RL scores 68.0.
+Table~\ref{tab:cost} reports latency and GPU time, measured on 48 clips of OV-MERD+ with two T4 GPUs, one clip per request, and all caches cleared between requests. Additional answers are inexpensive: all answers of a clip share one multimodal prefill \citep{kwon2023vllm} and are decoded in parallel, and the search over candidate sets takes about 20\,ms on one CPU core. For the comparison with AffectGPT-RL, both systems start from the raw video file and use the short-answer prompt derived from AffectGPT-RL, which runs with its released checkpoint and official inference code, in fp16 and split over the two GPUs. Latencies are similar, because OpenFace takes 5.5\,s on the CPU to extract the face crops of AffectGPT-RL. The GPU time of \balance{} is 4.1 times as high with this prompt and 10.6 times with the description prompt. With short answers, \balance{} scores 67.7 on OV-MERD+, on par with the 67.9 of one answer of AffectGPT-RL ($-$0.20 [$-$2.70, 2.21]).
 
 \begin{table}[!htb]
 \centering\small
@@ -518,7 +520,7 @@ Table~\ref{tab:cost} reports latency and GPU time, measured on 48 clips of OV-ME
 \toprule
 & Latency (s) & GPU time (s) \\
 \midrule
-\multicolumn{3}{l}{\emph{Short-answer prompt of AffectGPT-RL}} \\
+\multicolumn{3}{l}{\emph{Short-answer prompt}} \\
 AffectGPT-RL & 7.75 & 4.07 \\
 Greedy decoding & 6.34 & 11.55 \\
 \balance{}, $N=16$ & 8.93 & 16.71 \\
@@ -543,7 +545,7 @@ USC & 29.37 & 57.65 \\
 
 \subsection{Confidence Intervals}
 \label{app:ci}
-Table~\ref{tab:ci} gives paired 95\% confidence intervals from 2,000 bootstrap resamples of the clips. The same resample is applied to the three sampling runs, and the difference is averaged over runs. The six differences between \balance{} and \textsc{Clip-F} remain significant at the 5\% level after a Holm correction (normal approximation). With hyperparameters selected on the other two benchmarks, \balance{} leads \textsc{Clip-F} by 0.12 [$-$0.09, 0.32] and 1.29 [1.02, 1.54] points on average with the two model families.
+Table~\ref{tab:ci} gives paired 95\% confidence intervals from 2,000 bootstrap resamples of the clips. The same resample is applied to the three sampling runs, and the difference is averaged over runs. The six differences between \balance{} and \textsc{Clip-F} remain significant at the 5\% level after a Holm correction (normal approximation). With hyperparameters selected on the other two benchmarks, \balance{} leads \textsc{Clip-F} by 0.12 [$-$0.09, 0.32] and 1.29 [1.02, 1.54] points with the two model families.
 
 \begin{table*}[!htb]
 \centering\small
@@ -664,9 +666,9 @@ Figure~\ref{fig:ncurve} varies the number of answers given to each decoder. \bal
 \label{fig:ncurve}
 \end{figure}
 
-\subsection{Trained Models}
+\subsection{Trained Models and Short Answers}
 \label{app:trained}
-Table~\ref{tab:trained} applies the decoders to the public checkpoints of AffectGPT \citep{lian2025affectgpt} and AffectGPT-RL \citep{lian2026affectgptrl}, with 16 answers sampled by the official inference code for each clip of OV-MERD+. A single answer of AffectGPT-RL reproduces the reported score, whereas the checkpoint of AffectGPT scores 1.9 points below the reported 62.52. The gain from combining answers depends on their diversity. For AffectGPT-RL, whose 16 answers cover the same groups on 36\% of the clips, \balance{} exceeds a single answer by 0.83 points [0.43, 1.24] and MBR by 0.41 [0.06, 0.82]; for the frozen model, the differences are 10.36 [9.34, 11.42] and 1.76 [0.68, 2.89]. On the same clips, the frozen model with \balance{} (three runs) scores 2.2 points [0.06, 4.40] above a single answer of AffectGPT-RL.
+Table~\ref{tab:trained} applies the decoders to a second prompt (Appendix~\ref{app:prompts}) and to the public checkpoints of AffectGPT and AffectGPT-RL, sampled with the official inference code. One answer of AffectGPT-RL reproduces the reported score; the checkpoint of AffectGPT scores 1.9 points below the reported 62.52. \balance{} has the highest EW-F in all six cases. It exceeds \textsc{Clip-F} by 1.08 points [0.37, 1.84] with Qwen2.5-Omni-7B and by 1.85 [0.97, 2.79] with MiniCPM-o-2.6 under the short-answer prompt, by 0.99 [0.33, 1.70] with AffectGPT, and by 0.34 [0.02, 0.71] with AffectGPT-RL. Short answers lower its score with Qwen2.5-Omni-7B but raise it with MiniCPM-o-2.6. The gain from combining answers depends on their diversity: it is 6.40 points [5.41, 7.37] over a single answer for AffectGPT but 0.83 [0.43, 1.24] for AffectGPT-RL, whose 16 answers cover the same groups on 36\% of the clips. The frozen Qwen2.5-Omni-7B with \balance{} (three runs) scores 2.2 points [0.06, 4.40] above a single answer of AffectGPT-RL.
 
 \begin{table}[!htb]
 \centering\small
@@ -676,13 +678,21 @@ Table~\ref{tab:trained} applies the decoders to the public checkpoints of Affect
 \toprule
 & One answer & MBR & \textsc{Clip-F} & \balance{} & Same (\%) \\
 \midrule
+\multicolumn{6}{l}{\emph{Frozen, description prompt}} \\
 Qwen2.5-Omni-7B & 59.60\sd{1.18} & 68.21 & 68.52 & 69.97 & 0.2 \\
-AffectGPT & 60.63\sd{0.74} & 65.60 & 66.03 & -- & 0.8 \\
+MiniCPM-o-2.6 & 50.37\sd{1.12} & 60.30 & 62.13 & 63.07 & 0.0 \\
+\midrule
+\multicolumn{6}{l}{\emph{Frozen, short-answer prompt}} \\
+Qwen2.5-Omni-7B & 58.52\sd{0.91} & 66.11 & 66.58 & 67.66 & 1.3 \\
+MiniCPM-o-2.6 & 53.60\sd{0.94} & 64.12 & 65.44 & 67.30 & 0.6 \\
+\midrule
+\multicolumn{6}{l}{\emph{Trained for emotion recognition}} \\
+AffectGPT & 60.63\sd{0.74} & 65.60 & 66.03 & 67.02 & 0.8 \\
 AffectGPT-RL & 67.86\sd{0.41} & 68.29 & 68.35 & 68.69 & 36.1 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{EW-F of a frozen and two trained models on OV-MERD+ with 16 sampled answers per clip (no greedy answer). One answer: mean \sd{SD} over the 16 answers. Same: clips whose answers all cover the same groups. --: not evaluated.}
+\caption{EW-F on OV-MERD+ by prompt and model (first sampling run, no greedy answer). One answer: mean \sd{SD} over the 16 answers. Same: clips whose answers all cover the same groups.}
 \label{tab:trained}
 \end{table}
 
@@ -693,7 +703,7 @@ AffectGPT-RL & 67.86\sd{0.41} & 68.29 & 68.35 & 68.69 & 36.1 \\
 \label{app:agreement}\label{app:extraction}
 Table~\ref{tab:agreement} gives the values summarized in \S\ref{sec:agreement}. The advantage of groups over words does not depend on frequent groups being represented by many words: when each group is counted once per clip, the AUROC of group support is 0.74--0.81, compared with 0.57--0.65 for the overall frequency of a group, which ignores the clip.
 
-The variation among the answers comes from the descriptions. If a single description is passed to the extractor 16 times, the resulting answers cover identical groups on 87--89\% of the clips, and \balance{} falls to 54.9--62.9 EW-F, about the level of greedy decoding. Conversely, extracting each of the 16 descriptions greedily changes its EW-F by at most 0.25 points. Removing the official limit of four labels per description, or raising it to eight, changes the EW-F of \balance{} by at most 0.4 points.
+The variation among the answers comes from the descriptions. If a single description is passed to the extractor 16 times, the resulting answers cover identical groups on 87--89\% of the clips, and \balance{} falls to 54.9--62.9 EW-F, about the level of greedy decoding. Conversely, extracting all 16 descriptions greedily changes its EW-F by at most 0.25 points, and removing the official limit of four labels per description, or raising it to eight, by at most 0.4 points.
 
 \begin{table}[!htb]
 \centering\small
@@ -733,7 +743,7 @@ Precision, least consistent fifth & 51.6 & 51.8 & 41.2 \\
 
 \subsection{Components and Combination}
 \label{app:components}
-Table~\ref{tab:grid} gives the values behind Figure~\ref{fig:evidence}d for each benchmark. The variants use the same candidates and limits as \balance{}. ``Words instead of groups'' computes precision and recall between sets of words. ``Groups treated as independent'' uses only the support of each group and computes expected recall as if groups occurred independently. A prediction is called new when its groups on the five wheels, taken together, differ from those of every sampled answer, and the diversity of a clip is the average Jaccard distance between the groups of two answers. Figure~\ref{fig:teaser}a varies the number of answers that must name a word for it to be predicted. The oracles of Figure~\ref{fig:teaser}c compare candidates with the human reference of a clip by their F-score: the best single answer is chosen among the sampled and the greedy answers, and the best combination among all sets of up to six of their words.
+Table~\ref{tab:grid} gives the values behind Figure~\ref{fig:evidence}d for each benchmark. ``Words instead of groups'' computes precision and recall between sets of words; ``groups treated as independent'' computes expected recall from the support of each group as if groups occurred independently. A prediction is called new when its groups on the five wheels, taken together, differ from those of every sampled answer, and the diversity of a clip is the average Jaccard distance between the groups of two answers. Figure~\ref{fig:teaser}a varies the number of answers that must name a word for it to be predicted. The oracles of Figure~\ref{fig:teaser}c compare candidates with the human reference of a clip by their F-score: the best single answer is chosen among the sampled and the greedy answers, and the best combination among all sets of up to six of their words.
 
 \begin{table}[!htb]
 \centering\small
@@ -773,7 +783,7 @@ Table~\ref{tab:grid} gives the values behind Figure~\ref{fig:evidence}d for each
 
 \subsection{Size of the Predictions}
 \label{app:words}
-Table~\ref{tab:equalsize} compares predictions of equal average size. For uniform sizes, the objective and the candidates of \balance{} are kept, and only the number of words per clip is imposed; sizes that match an average mix two neighboring values at random. For \textsc{Clip-F}, the weight $\beta$ is set so that both decoders predict the same average number of words or groups.
+Table~\ref{tab:equalsize} compares predictions of equal average size. Uniform sizes keep the objective and the candidates of \balance{}; an average between two integers mixes both at random. For \textsc{Clip-F}, the weight $\beta$ is set so that both decoders predict the same average number of words or groups.
 
 \begin{table*}[!htb]
 \centering\small
@@ -837,11 +847,11 @@ Best rate $\lambda$ & 1.23 & 0.88 & 0.92 & 0.99 & 0.81 & 1.14 \\
 \label{tab:density}
 \end{table*}
 
-For every wheel, isotonic regression maps the share of answers that name a group to the frequency with which such a group occurs in the references. The mapping for a clip is fitted on the other four of five random folds of the benchmark, so the reference of the clip itself is never used. Since only the probability of each group is known afterwards, the groups of a reference are treated as independent, which alone changes the EW-F of \balance{} by at most 0.3 points. The groups with little support mentioned in \S\ref{sec:number} are those named by at most one eighth of the answers, one in twelve on average. Table~\ref{tab:density} gives the best rates and gains under calibrated support. The best rate remains between 0.69 and 1.06 with other folds or with logistic regression, and between 0.65 and 1.32 when the mapping is learned on the other two benchmarks. Calibration requires labels and serves the analysis only.
+For every wheel, isotonic regression maps the share of answers that name a group to the frequency with which such a group occurs in the references. The mapping for a clip is fitted on the other four of five random folds of the benchmark, so the reference of the clip itself is never used. Since only the probability of each group is known afterwards, the groups of a reference are treated as independent, which alone changes the EW-F of \balance{} by at most 0.3 points. The groups with little support mentioned in \S\ref{sec:number} are those named by at most one eighth of the answers, one in twelve on average. The best rate in Table~\ref{tab:density} remains between 0.69 and 1.06 with other folds or with logistic regression, and between 0.65 and 1.32 when the mapping is learned on the other two benchmarks. Calibration requires labels and serves only the analysis.
 
 \subsection{Reference Density}
 \label{app:density}
-Table~\ref{tab:density} also gives the sizes of references and predictions and the best rates for human references. The size of a reference is predicted by a linear regression on the number of groups per answer, the number of groups in all answers, and the entropy of the group votes, fitted on the other two benchmarks. References reduced to one emotion keep one of their distinct emotions at random (means over 20 draws). In Table~\ref{tab:unknown}, the references are built from sampled answers and consist of a single emotion of one answer, of one answer, or of the union of two to four answers. The results are similar when eight answers are decoded and the references are built from the other eight: the rate with the smallest worst-case loss is 0.9--1.25, and $\lambda=1$ retains at least 96.5\% of the best score.
+In Table~\ref{tab:density}, the size of a reference is predicted by a linear regression on the number of groups per answer, the number of groups in all answers, and the entropy of the group votes, fitted on the other two benchmarks. References reduced to one emotion keep one of their distinct emotions at random (means over 20 draws). In Table~\ref{tab:unknown}, the references are built from sampled answers and consist of a single emotion of one answer, of one answer, or of the union of two to four answers. With disjoint halves of the answers for decoding and references, $\lambda=1$ retains at least 96.5\%.
 
 \begin{table}[!htb]
 \centering\small
@@ -859,7 +869,7 @@ One emotion to four answers & 0.7--2.5 & 1.25 & 95.1 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Fixed rates when the size of the references is only known to lie in a range. Rate: smallest worst-case loss. Retained: lowest share of the best EW-F attained by $\lambda=1$, over all benchmarks and models.}
+\caption{Fixed rates when the size of the references lies in a range. Rate: smallest worst-case loss. Retained: lowest share of the best EW-F attained by $\lambda=1$, over all benchmarks and models.}
 \label{tab:unknown}
 \end{table}
 \end{document}
