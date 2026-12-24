@@ -1,0 +1,126 @@
+{
+"all/one to two answers": {
+"groups": [
+1.35,
+1.89
+],
+"best": 1.0,
+"loss_best": 0.55,
+"loss_1": 0.55,
+"share_1": 99.4,
+"loss_125": 1.13
+},
+"all/one emotion to two answers": {
+"groups": [
+0.7,
+1.89
+],
+"best": 0.9,
+"loss_best": 0.92,
+"loss_1": 1.26,
+"share_1": 98.1,
+"loss_125": 2.5
+},
+"all/one to three answers": {
+"groups": [
+1.35,
+2.22
+],
+"best": 1.25,
+"loss_best": 1.19,
+"loss_1": 2.15,
+"share_1": 97.5,
+"loss_125": 1.19
+},
+"all/one emotion to three answers": {
+"groups": [
+0.7,
+2.22
+],
+"best": 1.1,
+"loss_best": 1.92,
+"loss_1": 2.15,
+"share_1": 97.5,
+"loss_125": 2.5
+},
+"all/one emotion to four answers": {
+"groups": [
+0.7,
+2.47
+],
+"best": 1.25,
+"loss_best": 2.93,
+"loss_1": 4.33,
+"share_1": 95.1,
+"loss_125": 2.93
+},
+"all/1.25 minus 1": {
+"one emotion": -0.96,
+"one answer": -0.6,
+"two answers": 0.27,
+"three answers": 1.01,
+"four answers": 1.55
+},
+"split/one to two answers": {
+"groups": [
+1.35,
+1.89
+],
+"best": 1.0,
+"loss_best": 0.39,
+"loss_1": 0.39,
+"share_1": 99.5,
+"loss_125": 0.87
+},
+"split/one emotion to two answers": {
+"groups": [
+0.69,
+1.89
+],
+"best": 0.9,
+"loss_best": 0.66,
+"loss_1": 0.97,
+"share_1": 98.5,
+"loss_125": 2.06
+},
+"split/one to three answers": {
+"groups": [
+1.35,
+2.23
+],
+"best": 1.25,
+"loss_best": 0.87,
+"loss_1": 1.56,
+"share_1": 98.1,
+"loss_125": 0.87
+},
+"split/one emotion to three answers": {
+"groups": [
+0.69,
+2.23
+],
+"best": 1.0,
+"loss_best": 1.56,
+"loss_1": 1.56,
+"share_1": 98.1,
+"loss_125": 2.06
+},
+"split/one emotion to four answers": {
+"groups": [
+0.69,
+2.47
+],
+"best": 1.1,
+"loss_best": 1.99,
+"loss_1": 2.87,
+"share_1": 96.5,
+"loss_125": 2.06
+},
+"split/1.25 minus 1": {
+"one emotion": -1.07,
+"one answer": -0.63,
+"two answers": 0.2,
+"three answers": 0.81,
+"four answers": 1.26
+}
+}
