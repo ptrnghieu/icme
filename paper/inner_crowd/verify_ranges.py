@@ -1,7 +1,7 @@
 """Recompute the ranges quoted in the text from the generated tables and data; prints every comparison and the number of mismatches. Usage: python verify_ranges.py"""
 import re,json,sys,numpy as np
 sys.path.insert(0,"."); from table_rows import rows,num,cis
-T=" ".join(open(f).read() for f in ("sec_experiments.tex","sec_analysis.tex","sec_appendix.tex","sec_method.tex")); bad=0
+T=" ".join(open(f).read() for f in ("sec_experiments.tex","sec_analysis.tex","sec_appendix.tex","sec_method.tex","app_v1_proof.tex")); bad=0
 def rng(v,d=1): a,b=min(v),max(v); return "%.*f--%.*f"%(d,a+1e-9,d,b+1e-9)
 def chk(name,text,v,d=1):
     global bad
@@ -69,4 +69,8 @@ chk("exact word, group",find("the AUROC is 0.61--0.75 for group support"),[CT[c]
 w=J_("clipf_weighting_v73"); w=[w[c]["bal_minus_eq4"] for c in CE]; chk("same wheel weights",find("by 0.7--2.4 points, when both weight"),[x[0] for x in w]); chk("same wheel weights 7B",find("is 1.08--2.23 and"),[x[0] for x in w[:3]],2); chk("same wheel weights MC",find("0.72--2.43 points ahead"),[x[0] for x in w[3:]],2); bad+=sum(x[1]>0 for x in w)!=5
 t=[TP[f"{b}/avg"] for b in ("7B","MC")]; find("reaches 71.28 and 67.11"); find("\\textsc{Clip-F} 71.16 and 66.28"); find("0.12 [$-$0.09, 0.32]"); find("0.83 [0.47, 1.20]"); find("is 0.73 points lower and 0.30 points higher"); ok=[x["ewf"]["bal_t"] for x in t]+[x["ewf"]["clip_t"] for x in t]+[t[0]["transferred"],t[1]["transferred"]]+[x["free_minus_clip_t"][0] for x in t]==[71.28,67.11,71.16,66.28,[.12,-.09,.32],[.83,.47,1.2],-.73,.3]; bad+=not ok; print("ok" if ok else "DIFF","transferred settings")
 aP=[100-x for x in R("app_pairs.tex","Both groups in the reference (\\%)","balance")+R("app_pairs.tex","Both groups in the reference (\\%)","balance",(3,4,5))]; chk("pairs not both in the reference",find("In 72--84\\% of the predicted pairs"),aP[:6],0)
+# cost of equal weights (section 3.4)
+o=J_("optimality_v50"); WT=J_("rate_argument_v86b"); chk("J, bound",find("lies within 0.2--1.0 points of the maximum"),[o[c]["bound_am"]-o[c]["J"] for c in CE]); chk("J, optimum",find("adds only 0.1--0.3 points"),[o[c]["best"]-o[c]["J"] for c in CE])
+h=max(x["weight_term"] for x in WT.values()); find("the second term is at most 0.3 points"); ok=h<=.3 and len(WT)==15 and (75-65)**2/(2*(75+65))<.4; bad+=not ok; print("ok" if ok else "DIFF","last term with human references, largest of",len(WT),"runs",h)
+t=[[float(x) for x in l.replace("\\\\","").split("&")[1:]] for l in open("app_v1_proof.tex") if l.startswith("Bound, human")]; ok=t==[[float("%.2f"%(WT[c]["weight_term"]+1e-9)) for c in CE[i:i+3]] for i in (0,3)]; bad+=not ok; print("ok" if ok else "DIFF","table row, human references",t)
 print("mismatches:",bad)

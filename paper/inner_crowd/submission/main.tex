@@ -23,6 +23,7 @@
 \newtheorem{lemma}{Lemma}
 \newcommand{\EWF}{\mathrm{EW\text{-}F}}
 \DeclareRobustCommand{\balance}{\textsc{Balance}}
+\hyphenation{Balance}
 \newcommand{\sd}[1]{{\scriptsize$\pm$#1}}
 \newcommand{\ci}[3]{#1{\scriptsize\,[#2, #3]}}
 \title{Mixed Feelings: Deciding How Many Emotions to Predict in\\Open-Vocabulary Multimodal Emotion Recognition}
@@ -62,7 +63,7 @@ Our contributions are as follows:
 \label{sec:related}
 
 \paragraph{Open-Vocabulary MER.}
-OV-MER was introduced together with an evaluation based on emotion wheels \citep{lian2024ovmer} and now has several human-verified test sets \citep{lian2025affectgpt,lian2025mer,lian2026mer}. One line of work adapts MLLMs to the task through supervised fine-tuning \citep{lian2025affectgpt}, reinforcement learning with wheel-based rewards \citep{lian2026affectgptrl,han2026merr1}, or evidence-based reasoning \citep{liu2026hydra}. Another works at inference time, letting an LLM infer the labels from multimodal clues \citep{han2025pioneering} or combining several models or runs \citep{xie2025zeroes,wei2026magicmer,lai2025agentmer,bao2026multimer}. The number of predicted emotions is rarely studied in its own right; this paper derives it from sampled answers and from the way EW-F aggregates clips.
+OV-MER was introduced together with an evaluation based on emotion wheels \citep{lian2024ovmer} and now has several human-verified test sets \citep{lian2025affectgpt,lian2025mer,lian2026mer}. One line of work adapts MLLMs to the task through supervised fine-tuning \citep{lian2025affectgpt}, reinforcement learning with wheel-based rewards \citep{lian2026affectgptrl,han2026merr1}, or evidence-based reasoning \citep{liu2026hydra}; concurrent work trains fusion and EW-F-oriented label selection on top of a frozen model \citep{wan2026dcpm}. Another works at inference time, letting an LLM infer the labels from multimodal clues \citep{han2025pioneering} or combining several models or runs \citep{xie2025zeroes,wei2026magicmer,lai2025agentmer,bao2026multimer}. The number of predicted emotions is rarely studied in its own right; this paper derives it from sampled answers and from the way EW-F aggregates clips.
 
 \paragraph{Metric-Aware Decoding.}
 Decoders that sample a language model several times differ in what they optimize. Most return one answer: the most frequent \citep{wang2023selfconsistency}, the one an LLM judges most consistent \citep{chen2023usc}, the most central \citep{choi2026modex}, or, in MBR decoding, the one with the highest expected utility \citep{freitag2022mbr,kamigaito2025diversity,ichihara2025mbrtheory,eikema2025structure}. Others combine parts of several samples \citep{thirukovalluru2024atomic,vernikos2024combine,chuang2025woc}, such as grammatical edits chosen by votes \citep{goto2026edit} or by their expected F-score \citep{raina2023mbrgec}; in concurrent work, \citet{kotte2026frequencies} derives a label-free threshold on sample frequencies for micro-averaged F1. Choosing the set with the highest expected F-score is a classical decision problem \citep{jansche2007meu,ye2012fmeasure,dembczynski2011exact,waegeman2014bayes,lipton2014thresholding}. EW-F poses a different one, because it averages precision and recall over clips before combining them \citep[cf.][]{opitz2019macro}. For several metrics built from such averages, the best decisions maximize a linear utility whose weights are shared by all instances \citep{koyejo2015consistent,schultheis2024consistent}. Such metrics can also be optimized on a fixed test set \citep{schultheis2023generalized}, and a similar linearization aligns MBR decoding with corpus-level BLEU \citep{tromble-etal-2008-lattice}. \balance{} brings this principle to sets of emotions, with expectations over sampled answers and equal weights, since the right ones are unknown without labels.
@@ -81,7 +82,7 @@ Decoders that sample a language model several times differ in what they optimize
 \label{fig:method}
 \end{figure*}
 
-Predicting a set of emotions is a decision under uncertainty: the predicted sets are the actions, the references are the unknown states, answers sampled from a frozen MLLM represent the belief about these states, and EW-F is the utility. \balance{} follows from this view and combines the words of several answers into one set of emotions per clip, without training or labels. Figure~\ref{fig:method} traces its steps on an example clip (Appendix~\ref{app:case}).
+Predicting a set of emotions is a decision under uncertainty: the predicted sets are the actions, the human references are the unknown states, answers sampled from a frozen MLLM are the evidence about them, and EW-F is the utility. \balance{} follows from this view and combines the words of several answers into one set of emotions per clip, without training or labels. Figure~\ref{fig:method} traces its steps on an example clip (Appendix~\ref{app:case}).
 
 \subsection{Problem Formulation}
 \label{sec:task}
@@ -122,45 +123,42 @@ The proof (Appendix~\ref{app:v1proof}) replaces $F$ by its tangent plane at $(\b
 \subsection{\balance{}}
 \label{sec:balance}
 
-A decoder that sees neither the references nor the other clips has to fix the rate in advance. Proposition~\ref{prop:main} holds for any distribution of the references, so it also describes the rate that human references call for: it is again the squared ratio of average precision to average recall. On a single clip, precision divided by recall equals the number of groups in the reference divided by the number of predicted groups. A rate of one is therefore appropriate when the references name about as many groups as the decoder predicts, so that missing an emotion is as costly as adding one. \balance{} adopts this neutral rate and sums over the five wheels $w$:
+Proposition~\ref{prop:main} holds for any distribution of the references. For human references, too, the best rate is therefore the squared ratio of average precision to average recall. On a single clip, precision divided by recall equals the number of groups in the reference divided by the number of predicted groups. The best rate thus depends on how many emotions annotators name, which is unknown without labels. \balance{} therefore favors neither precision nor recall. It uses $\lambda=1$, the best rate when their averages are equal, and sums over the five wheels $w$:
 \begin{equation}
 \hat Y_i=\arg\max_{Y\in\mathcal D_i}\;\sum_{w=1}^{5}\big[p_{i,w}(Y)+r_{i,w}(Y)\big].
 \label{eq:balance}
 \end{equation}
-On each wheel, this is twice the average of precision and recall, the measure by which the MER2024 challenge ranked open-vocabulary predictions \citep{lian2024mer}. A larger set is preferred when the expected recall it gains exceeds the expected precision it loses. If every answer names a single emotion, for example, a second one is added when it is named more than a third as often as the first, and a third one when it is named more than an eighth as often as the first two together. The number of emotions thus follows from how the answers spread over groups and is not an estimate of how many the reference contains. The sets in $\mathcal D_i$ contain up to $M=6$ of the $K=12$ words that appear in the most answers and belong to the official mapping, and no two words with the same groups on all wheels. This leaves at most 2{,}509 sets per clip, all of which are evaluated (Appendix~\ref{app:balancealg}).
+An emotion is kept when the recall it is expected to add exceeds the precision it is expected to cost. If every answer names one emotion, for example, adding a second emotion pays off when it is named more than a third as often as the first, and adding a third when it is named more than an eighth as often as the first two together. The number of emotions thus follows from how the answers spread over the groups. The candidate sets $\mathcal D_i$ contain up to $M=6$ of the $K=12$ words that appear in the most answers and belong to the official mapping. All of them, at most 2{,}509 per clip, are evaluated (Appendix~\ref{app:balancealg}).
 
-Under the label-free objective, equal weights cost little even when the best rate is a different one, and no other fixed rate offers a better guarantee.
+The mean of precision and recall has itself been used to rank OV-MER systems \citep{lian2024mer}. What is lost by maximizing this mean instead of EW-F can be bounded for any references.
 
 \begin{proposition}\label{prop:gap}
-Consider a single wheel, and let $p_i$ and $r_i$ be the expected precision and recall under any distribution of the references. Let every $\hat Y_i$ maximize $p_i+\lambda r_i$ over $\mathcal D_i$ for a fixed rate $\lambda$, and let $\bar p$ and $\bar r$ be the averages of these predictions.
-\begin{enumerate}[label=(\alph*),leftmargin=*,itemsep=1pt,topsep=2pt]
-\item If $\lambda=1$, any other choice of candidate sets, with averages $p'$ and $r'$, satisfies
-\[
-F(p',r')\le F(\bar p,\bar r)+\frac{(\bar p-\bar r)^2}{2(\bar p+\bar r)}.
-\]
-\item If $1/c\le\bar p/\bar r\le c$ for some $c>1$, the predictions attain at least a certain share of the best score. The largest share that a fixed rate can guarantee in this way is $4c/(1+c)^2$, and only $\lambda=1$ guarantees it.
-\end{enumerate}
+Let $\bar P,\bar R$ and $\bar P',\bar R'$ be the average precision and recall of two choices of predictions, measured against the same references, with $\bar P+\bar R>0$. Then
+\begin{multline*}
+F(\bar P',\bar R')-F(\bar P,\bar R)\\
+\le\frac{(\bar P'+\bar R')-(\bar P+\bar R)}{2}+\frac{(\bar P-\bar R)^2}{2(\bar P+\bar R)}.
+\end{multline*}
 \end{proposition}
 \begin{proof}
-A harmonic mean never exceeds the arithmetic mean, so $F(p',r')\le\frac12(p'+r')$. If $\hat Y_i$ maximizes $p_i+r_i$ on every clip, $\frac12(p'+r')\le\frac12(\bar p+\bar r)$. The difference between $\frac12(\bar p+\bar r)$ and $F(\bar p,\bar r)$ is the added term in (a). Appendix~\ref{app:v1proof} proves (b).
+A harmonic mean never exceeds the arithmetic mean, so $F(\bar P',\bar R')\le\frac12(\bar P'+\bar R')$. The last term equals $\frac12(\bar P+\bar R)-F(\bar P,\bar R)$.
 \end{proof}
 
-Under this objective, \balance{} can thus be improved only to the extent that its average precision and recall differ. With the sampled answers as references, the score is $J$, and the bound amounts to 0.2--1.0 points on the three benchmarks. The maximum $J^\star$, which is found without labels by iterating Eq.~\ref{eq:rule} over the whole test set, exceeds the $J$ of \balance{} by 0.1--0.3 points (Table~\ref{tab:optgap}). Appendix~\ref{app:v1proof} treats the case of five wheels. For F-measures of classifiers, \citet{parambath2014fmeasures} bound the loss that results from an approximate rate.
+The bound separates the evidence from the metric. Its first term compares the two choices under equal weights and depends on how well each anticipates the references. Its second term is the most that the equal weights themselves can cost. This term is quadratic in the gap between precision and recall; for values of 75 and 65, for example, it is below 0.4 points.
 
-Part (b) covers the case in which either precision or recall may turn out higher. If they differ by a factor of at most 1.5, for example, $\lambda=1$ guarantees 96\% of the best score, whereas $\lambda=2$ and $\lambda=0.5$ guarantee 87\%. Each guarantee refers to the ratio attained by the predictions made at that rate; Appendix~\ref{app:v1proof} compares the rates on one common class of problems, with the same conclusion. Both parts assume that the decisions are optimal for the distribution of the references. They therefore concern $J$ and not the EW-F measured against human references, which \S\ref{sec:density} examines.
+With the sampled answers as references, \balance{} is the best choice under equal weights, so its $J$ lies within 0.2--1.0 points of the maximum on the three benchmarks. Reaching the maximum would require all clips at once and adds only 0.1--0.3 points (Table~\ref{tab:optgap}). With the human references, the second term is at most 0.3 points. Another decoder can thus exceed the EW-F of \balance{} by more than this only if its mean of precision and recall is also higher. Such a gain has to make up for differences between the answers and the references, which \S\ref{sec:density} examines. If the answers represent the references accurately and only the averages over the benchmark are unknown, $\lambda=1$ is also the fixed rate with the best worst-case guarantee (Proposition~\ref{prop:fixed} in Appendix~\ref{app:v1proof}).
 
 \subsection{Relation to Existing Decoders}
 \label{sec:decoders}
 
-Existing decoders determine the size of a prediction by a cutoff on counts or votes (\emph{frequency-based}; \citealp{wang2023selfconsistency,lai2025agentmer,bao2026multimer}), by the judgment of an LLM (\emph{LLM-based}; \citealp{chen2023usc}), or by the expected F-score of a clip (\emph{utility-based}),
+Existing decoders set the size of a prediction by a cutoff on counts or votes (\emph{frequency-based}; \citealp{wang2023selfconsistency,lai2025agentmer,bao2026multimer}), by the judgment of an LLM (\emph{LLM-based}; \citealp{chen2023usc}), or by the expected F-score of a clip (\emph{utility-based}),
 \begin{equation}
 \bar F_i(Y)=\mathbb{E}\big[F\big(P(Y,L),R(Y,L)\big)\big].
 \label{eq:clipf}
 \end{equation}
-MBR selects the answer with the highest $\bar F_i$ \citep{freitag2022mbr}, and \textsc{Clip-F}, included here for comparison, combines sampled words into the set with the highest $\bar F_i$, as \citet{raina2023mbrgec} do for edits in grammatical error correction. In the same terms, \balance{} searches the sets of sampled words for the highest expected value of $\frac12(P+R)$ instead of the F-score.
+MBR returns the answer with the highest $\bar F_i$ \citep{freitag2022mbr}. \textsc{Clip-F}, included here for comparison, combines sampled words into the set with the highest $\bar F_i$, as \citet{raina2023mbrgec} do for edits in grammatical error correction. \balance{} replaces the F-score of the clip by the mean of precision and recall.
 
 \phantomsection\label{sec:mismatch}%
-Maximizing $\bar F_i$ trades precision for recall at a rate of approximately $(p_i/r_i)^2$, which differs between clips (Appendix~\ref{app:cliprate}). When the answers spread over several groups, $p_i$ falls below $r_i$ and recall counts less, whereas Proposition~\ref{prop:main} calls for the same rate on every clip. Suppose, for example, that 11 of 16 answers say only \textit{happy} and 5 say only \textit{nervous}. Adding \textit{nervous} to \textit{happy} changes $(p_i,r_i)$ from $(0.69,0.69)$ to $(0.50,1.00)$. Their sum rises from 1.38 to 1.50, so \balance{} predicts both emotions, whereas $\bar F_i$ falls from 0.69 to 0.67, and \textsc{Clip-F} predicts only \textit{happy}. Any shared rate above 0.6 leads to the same prediction.
+The two utilities imply different rates. Maximizing $\bar F_i$ trades precision for recall at a rate of approximately $(p_i/r_i)^2$, which differs between clips (Appendix~\ref{app:cliprate}): when the answers spread over several groups, $p_i$ falls below $r_i$, and recall counts less. Proposition~\ref{prop:main} calls for the same rate on every clip instead. Suppose, for example, that 11 of 16 answers say only \textit{happy} and 5 say only \textit{nervous}. Adding \textit{nervous} to \textit{happy} changes $(p_i,r_i)$ from $(0.69,0.69)$ to $(0.50,1.00)$. Their sum rises from 1.38 to 1.50, so \balance{} predicts both emotions, as would any shared rate above 0.6. In contrast, $\bar F_i$ falls from 0.69 to 0.67, and \textsc{Clip-F} predicts only \textit{happy}.
 \section{Experiments}
 \label{sec:experiments}
 
@@ -598,21 +596,29 @@ Adding the two optimality conditions, $p_i(\hat Y_i)+\lambda r_i(\hat Y_i)\ge p_
 \end{proof}
 The ratio $\bar p/\bar r$ thus never increases with $\lambda$, while $\sqrt\lambda$ does. The condition $\lambda=(\bar p/\bar r)^2$ of Proposition~\ref{prop:main} is therefore met at a single rate. If decisions change at this rate, ties can be resolved one clip at a time, which meets the condition up to a term of order $1/n$. The rate lies between one and the value of $(\bar p/\bar r)^2$ at $\lambda=1$. In all six cases, the rate at $J^\star$ lies in this range (Tables~\ref{tab:optgap} and~\ref{tab:ratecost}).
 
-\paragraph{Proof of Proposition~\ref{prop:gap}(b).}
+\paragraph{Fixed rates.}
+Proposition~\ref{prop:gap} bounds the cost of equal weights for given predictions. The following result compares fixed rates in advance. It concerns a decoder whose expectations are accurate but which decides on each clip alone, without knowing the averages over the benchmark.
+
+\begin{proposition}\label{prop:fixed}
+Consider a single wheel, and let $p_i$ and $r_i$ be the expected precision and recall under the distribution of the references. Let every $\hat Y_i$ maximize $p_i+\lambda r_i$ over $\mathcal D_i$ for a fixed rate $\lambda$, and let $\bar p$ and $\bar r$ be the averages of these predictions. If $1/c\le\bar p/\bar r\le c$ for some $c>1$, the predictions attain at least a certain share of the best score. The largest share that a fixed rate can guarantee in this way is $4c/(1+c)^2$, and only $\lambda=1$ guarantees it.
+\end{proposition}
+\begin{proof}
 Let the predictions maximize $p_i+\lambda r_i$, and let $x$ and $y$ be the averages of any other choice of candidate sets, so that $x+\lambda y\le\bar p+\lambda\bar r$. Lemma~\ref{lem:plane}, for averages whose ratio is $\sqrt\lambda$, gives $F(x,y)\le2(\bar p+\lambda\bar r)/(1+\sqrt\lambda)^2$. With $\kappa=\bar p/\bar r$, the predictions therefore attain at least the share
 \begin{equation}
 g_\lambda(\kappa)=\frac{\kappa\,(1+\sqrt\lambda)^2}{(1+\kappa)(\lambda+\kappa)}
 \label{eq:share}
 \end{equation}
-of the highest score. For $\lambda=1$, this is $4\kappa/(1+\kappa)^2$, the relative form of part (a). Since $1/g_\lambda(\kappa)$ is convex in $\kappa$, the smallest share on $[\frac1c,c]$ is attained at one of the ends. For $\lambda=1$, both ends give $4c/(1+c)^2$. For fixed $\kappa$, $g_\lambda(\kappa)$ is largest at $\lambda=\kappa^2$ and decreases on both sides, so $g_\lambda(\frac1c)<g_1(\frac1c)$ for $\lambda>1$ and $g_\lambda(c)<g_1(c)$ for $\lambda<1$.
+of the highest score. For $\lambda=1$, this is $4\kappa/(1+\kappa)^2$, the relative form of the bound in Proposition~\ref{prop:gap}. Since $1/g_\lambda(\kappa)$ is convex in $\kappa$, the smallest share on $[\frac1c,c]$ is attained at one of the ends. For $\lambda=1$, both ends give $4c/(1+c)^2$. For fixed $\kappa$, $g_\lambda(\kappa)$ is largest at $\lambda=\kappa^2$ and decreases on both sides, so $g_\lambda(\frac1c)<g_1(\frac1c)$ for $\lambda>1$ and $g_\lambda(c)<g_1(c)$ for $\lambda<1$.
 
 It remains to show that the share $g_\lambda(\kappa)$ can occur. Consider one clip and two candidate sets, one with ratio $\kappa$ and one with ratio $\sqrt\lambda$, that have the same value of $p+\lambda r$. If the first is returned, the share is exactly $g_\lambda(\kappa)$. Sampled answers can produce such a tie: if a fraction $q$ of the answers covers $h$ groups, $k$ of them in $G(Y)$, and no other answer covers a group of $Y$, then $p(Y)=qk/|G(Y)|$ and $r(Y)=qk/h$, and $q$, $h$, $k$, and $|G(Y)|$ can be chosen for each of the two sets. Irrational ratios are approximated. Every rate other than one therefore guarantees less than $4c/(1+c)^2$.
+\end{proof}
+If precision and recall differ by a factor of at most 1.5, for example, $\lambda=1$ guarantees 96\% of the best score, whereas $\lambda=2$ and $\lambda=0.5$ guarantee 87\%. For F-measures of classifiers, \citet{parambath2014fmeasures} bound the loss that results from an approximate rate. The proposition does not cover references that name more or fewer emotions than the answers, for which the expectations are not accurate; \S\ref{sec:density} examines this case.
 
 \paragraph{A common class of problems.}
-In part (b), $\bar p/\bar r$ is the ratio attained by the predictions of the rate under consideration, which treats all rates alike but lets the class of problems change with the rate. The conclusion also holds on one class for all rates, the problems on which the predictions with $\lambda=1$ satisfy $1/c\le\bar p/\bar r\le c$. There, $\lambda=1$ attains at least the share $4c/(1+c)^2$, whereas no other fixed rate guarantees any positive share. Consider one clip and a candidate set with $p=r=a$. For $\lambda>1$, add a second set with $p=\varepsilon$ and $\frac{1+\lambda}{\lambda}a<r<2a-\varepsilon$, which exists for small $\varepsilon$. The rate one returns the first set, since $p+r<2a$ for the second. The rate $\lambda$ returns the second, whose score tends to zero with $\varepsilon$. For $\lambda<1$, precision and recall exchange their roles, with $r=\varepsilon$ and $(1+\lambda)a<p<2a-\varepsilon$.
+In Proposition~\ref{prop:fixed}, $\bar p/\bar r$ is the ratio attained by the predictions of the rate under consideration, which treats all rates alike but lets the class of problems change with the rate. The conclusion also holds on one class for all rates, the problems on which the predictions with $\lambda=1$ satisfy $1/c\le\bar p/\bar r\le c$. There, $\lambda=1$ attains at least the share $4c/(1+c)^2$, whereas no other fixed rate guarantees any positive share. Consider one clip and a candidate set with $p=r=a$. For $\lambda>1$, add a second set with $p=\varepsilon$ and $\frac{1+\lambda}{\lambda}a<r<2a-\varepsilon$, which exists for small $\varepsilon$. The rate one returns the first set, since $p+r<2a$ for the second. The rate $\lambda$ returns the second, whose score tends to zero with $\varepsilon$. For $\lambda<1$, precision and recall exchange their roles, with $r=\varepsilon$ and $(1+\lambda)a<p<2a-\varepsilon$.
 
 \paragraph{Five wheels.}
-Summing the bound of Proposition~\ref{prop:gap} over the wheels covers the case in which the expected number of evaluable clips $S_w$ is the same for all wheels. \balance{} weights the wheels equally in Eq.~\ref{eq:balance}, whereas $J$ weights them by $1/S_w$. The difference is small, since $S_w/n$ lies between 0.83 and 0.96. By the same argument as above, $\frac1{10}\sum_i\max_{Y\in\mathcal D_i}\sum_w\frac1{S_w}\big(p_{i,w}(Y)+r_{i,w}(Y)\big)$ is an upper bound on $J^\star$. The value of $J^\star$ itself is found by repeating Proposition~\ref{prop:main}: starting from the predictions of \balance{}, the coefficients $a_w$ and $b_w$ are recomputed from the current averages and all clips are decoded again. By Lemma~\ref{lem:plane}, each step also yields an upper bound on $J^\star$. In all six cases, this bound and the best value of $J$ agree to within 0.002 points after a few steps, which determines $J^\star$. Table~\ref{tab:optgap} reports the results.
+Proposition~\ref{prop:gap} holds on every wheel and, with both terms averaged over the wheels, for EW-F. When the sampled answers serve as references, the first term is at most zero for \balance{} if the expected number of evaluable clips $S_w$ is the same for all wheels. In general, \balance{} weights the wheels equally in Eq.~\ref{eq:balance}, whereas $J$ weights them by $1/S_w$. The difference is small, since $S_w/n$ lies between 0.83 and 0.96, and it is covered by a slightly larger bound: since a harmonic mean never exceeds the arithmetic mean, $\frac1{10}\sum_i\max_{Y\in\mathcal D_i}\sum_w\frac1{S_w}\big(p_{i,w}(Y)+r_{i,w}(Y)\big)$ is an upper bound on $J^\star$. The value of $J^\star$ itself is found by repeating Proposition~\ref{prop:main}: starting from the predictions of \balance{}, the coefficients $a_w$ and $b_w$ are recomputed from the current averages and all clips are decoded again. By Lemma~\ref{lem:plane}, each step also yields an upper bound on $J^\star$. In all six cases, this bound and the best value of $J$ agree to within 0.002 points after a few steps, which determines $J^\star$. Table~\ref{tab:optgap} reports the results.
 
 \begin{table}[!htb]
 \centering\small
@@ -623,29 +629,31 @@ Summing the bound of Proposition~\ref{prop:gap} over the wheels covers the case 
 \midrule
 \multicolumn{4}{l}{\emph{Qwen2.5-Omni-7B}} \\
 $J$ of \balance{} & 79.01 & 83.59 & 82.30 \\
-Bound on $J^\star-J$ & 0.71 & 0.20 & 0.40 \\
+Bound, answers as references & 0.71 & 0.20 & 0.40 \\
 $J^\star-J$ & 0.23 & 0.06 & 0.11 \\
 Rate at $J^\star$ & 0.77 & 0.87 & 0.83 \\
 EW-F: $\lambda=1$ minus $J^\star$ & +1.09 & +0.22 & +0.19 \\
+Bound, human references & 0.28 & 0.11 & 0.05 \\
 Ratio $\kappa$, lowest wheel & 0.81 & 0.87 & 0.85 \\
 Ratio $\kappa$, highest wheel & 0.84 & 0.93 & 0.88 \\
 \midrule
 \multicolumn{4}{l}{\emph{MiniCPM-o-2.6}} \\
 $J$ of \balance{} & 77.08 & 80.59 & 79.88 \\
-Bound on $J^\star-J$ & 0.97 & 0.47 & 0.61 \\
+Bound, answers as references & 0.97 & 0.47 & 0.61 \\
 $J^\star-J$ & 0.33 & 0.15 & 0.20 \\
 Rate at $J^\star$ & 0.76 & 0.83 & 0.80 \\
 EW-F: $\lambda=1$ minus $J^\star$ & +1.36 & +0.39 & +0.72 \\
+Bound, human references & 0.19 & 0.10 & 0.18 \\
 Ratio $\kappa$, lowest wheel & 0.76 & 0.80 & 0.80 \\
 Ratio $\kappa$, highest wheel & 0.84 & 0.92 & 0.87 \\
 \bottomrule
 \end{tabular}
-\caption{Label-free objective $J$ (times 100) of the predictions of \balance{}, the upper bound on what any choice of candidate sets could add, and the amount that the optimal choice adds, followed by the rate at this optimum (mean over the wheels), the difference in EW-F between \balance{} and the optimal choice, and the range over the five wheels of the ratio $\kappa=\bar p/\bar r$ that \balance{} attains. Only the EW-F rows use reference labels. First sampling run; the EW-F row of the main backbone averages three runs.}
+\caption{Cost of equal weights. Label-free objective $J$ (times 100) of the predictions of \balance{}, the bound on what any choice of candidate sets could add to it, the amount that the optimal choice adds, and the rate at this optimum (mean over the wheels); the difference in EW-F between \balance{} and the optimal choice, and the last term of Proposition~\ref{prop:gap} when precision and recall are measured against the human references; and the range over the five wheels of the ratio $\kappa=\bar p/\bar r$ that \balance{} attains with the answers as references. Only the two rows on EW-F and human references use labels. First sampling run; the EW-F row of the main backbone averages three runs.}
 \label{tab:optgap}
 \end{table}
 
 \paragraph{Remarks.}
-(i) The condition of Proposition~\ref{prop:main} is sufficient. For finite $n$, the averages change in steps, and $J^\star$ is located by the iteration described above. (ii) $J$ evaluates $F$ at expected averages. When the reference of each clip is drawn at random from its sampled answers, the EW-F of the predictions approaches $J$ as $n$ grows. If every answer covers a group, so that no clip is excluded, $J$ is also an upper bound on the expected EW-F, because $F$ is concave (Lemma~\ref{lem:plane}). (iii) The propositions are stated for $J$; \S\ref{sec:density} compares rates by EW-F, and Table~\ref{tab:ratecost} reports $(\bar p/\bar r)^2$ measured against human references.
+(i) The condition of Proposition~\ref{prop:main} is sufficient. For finite $n$, the averages change in steps, and $J^\star$ is located by the iteration described above. (ii) $J$ evaluates $F$ at expected averages. When the reference of each clip is drawn at random from its sampled answers, the EW-F of the predictions approaches $J$ as $n$ grows. If every answer covers a group, so that no clip is excluded, $J$ is also an upper bound on the expected EW-F, because $F$ is concave (Lemma~\ref{lem:plane}). (iii) Proposition~\ref{prop:main} is stated for $J$ but holds for any distribution of the references; Table~\ref{tab:ratecost} reports $(\bar p/\bar r)^2$ measured against human references, and \S\ref{sec:density} compares rates by EW-F.
 
 \subsection{Decoding Algorithms}
 \label{app:balancealg}
