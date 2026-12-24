@@ -69,32 +69,46 @@ def ncurve():
     return D
 
 
-def efficiency():
-    N = ncurve(); fig, (a, b, c) = row(TEXT, 2.0, (0.36, 2.02, 4.62), (1.22, 1.62, 1.6))
+PARTS = [("Preprocessing", (5.62, 0, 0, 0), "#4a4a4a"), ("Media loading", (0.09, 0.56, 0.56, 0.56), "#9a9a9a"), ("Encoding, prefill", (0.44, 3.56, 3.56, 3.56), "#84b9f3"), ("Generation", (1.08, 1.76, 2.91, 3.68), "#257de0"), ("Extraction", (0.52, 0.46, 0.84, 1.13), "#0f4a96")]
+
+
+def curves_n():
+    """Appendix C.1: EW-F against the number of sampled answers, mean of the three benchmarks."""
+    N = ncurve(); fig, (a,) = row(COL, 1.9, (0.42,), (2.5,))
     for key, k, m in (("\\balance{}", "BALANCE", "o"), ("\\textsc{Clip-F}", "CLIPF", "s"), ("MBR", "MBR", "D"), ("Top-$k$", "TOPK", "^"), ("Majority", "VOTE", "v")):
         a.plot(range(5), np.mean([N[s][key] for s in SETS], 0), color=C[k], ls=LS[k], marker=m, ms=3.4, lw=2 if k == "BALANCE" else 1.3, label=LAB[k], **W)
-    a.set_xticks(range(5)); a.set_xticklabels([1, 2, 4, 8, 16]); a.set_ylim(53, 72.5); a.set_xlabel("Sampled answers $N$", labelpad=2); a.set_ylabel("EW-F", labelpad=1); title(a, "a", "Mean of three benchmarks")
-    h, l = a.get_legend_handles_labels(); fig.legend(h, l, loc="upper left", ncol=3, bbox_to_anchor=(0.03, 0.0), handlelength=2.2, columnspacing=1.0, handletextpad=0.4, fontsize=7)
+    a.set_xticks(range(5)); a.set_xticklabels([1, 2, 4, 8, 16]); a.set_ylim(53, 72.5); a.set_xlabel("Sampled answers $N$", labelpad=2); a.set_ylabel("EW-F", labelpad=1)
+    legend(fig, a, 3, 0.0); save(fig, "fig_ncurve")
+
+
+def efficiency():
+    """Section 4.4: accuracy against latency on OV-MERD+ (description prompt)."""
+    N = ncurve(); fig, (b,) = row(COL, 1.85, (0.42,), (2.5,))
     lat = [18.30, 19.67, 22.09]; bal = N["OV-MERD+"]["\\balance{}"][2:]; b.plot(lat, bal, color=C["BALANCE"], marker="o", ms=4.2, lw=2, zorder=4, **W)
-    for x, y, n, o, ha in zip(lat, bal, (4, 8, 16), ((-5, -1), (-5, 1), (4, 2)), ("right", "right", "left")):
-        b.annotate(f"$N={n}$", (x, y), xytext=o, textcoords="offset points", ha=ha, fontsize=6.5)
-    b.annotate("BALANCE", (lat[2], bal[2]), xytext=(-19, 8), textcoords="offset points", ha="center", fontsize=6.5, fontweight="bold")
-    for x, y, k, m, t, o, ha in ((13.96, 61.89, "GREEDY", "o", "Greedy", (0, -9), "center"), (23.23, 68.21, "MBR", "D", "MBR", (5, -1), "left"), (22.13, 64.62, "TOPK", "^", "Top-$k$", (-5, -2.5), "right"),
-                                 (22.13, 57.20, "VOTE", "v", "Majority", (-5, -2.5), "right")):
-        b.plot([x], [y], m, ms=4.4, color=C[k], **W); b.annotate(t, (x, y), xytext=o, textcoords="offset points", ha=ha, fontsize=6.5)
-    b.plot([22.09], [68.52], "s", ms=4.4, color=C["CLIPF"], **W); b.annotate("CLIP-F", (22.09, 68.52), xytext=(17.2, 66.1), textcoords="data", ha="center", va="center", fontsize=6.5, arrowprops=dict(arrowstyle="-", color=SUB, lw=0.5, shrinkA=1, shrinkB=2.5))
-    for x, y, t, o, ha in ((24.43, 59.59, "USC$^\\dagger$", (0, 5), "center"), (29.37, 59.74, "USC", (0, 5), "center"), (22.53, 67.71, "LLM fusion", (3, -9), "left")):
-        b.plot([x], [y], "P", ms=4.6, color="#ec4647", **W); b.annotate(t, (x, y), xytext=o, textcoords="offset points", ha=ha, fontsize=6.5)
-    b.set_xlim(12, 31); b.set_ylim(55, 72.5); b.set_xlabel("Latency (s per clip)", labelpad=2); b.set_ylabel("EW-F", labelpad=1); title(b, "b", "Accuracy and latency, OV-MERD+")
-    rows = ["AffectGPT-RL", "Greedy", "BALANCE, $N=8$", "BALANCE, $N=16$"]; parts = [("Preprocessing", (5.62, 0, 0, 0), "#4a4a4a"), ("Media loading", (0.09, 0.56, 0.56, 0.56), "#9a9a9a"), ("Encoding, prefill", (0.44, 3.56, 3.56, 3.56), "#84b9f3"), ("Generation", (1.08, 1.76, 2.91, 3.68), "#257de0"), ("Extraction", (0.52, 0.46, 0.84, 1.13), "#0f4a96")]
+    for x, y, n, o, ha in zip(lat, bal, (4, 8, 16), ((-5, -2), (-5, 1), (5, 1)), ("right", "right", "left")):
+        b.annotate(f"$N={n}$", (x, y), xytext=o, textcoords="offset points", ha=ha, fontsize=7)
+    b.annotate("BALANCE", (lat[1], bal[1]), xytext=(4, 9), textcoords="offset points", ha="center", fontsize=7, fontweight="bold")
+    for x, y, k, m, t, o, ha in ((13.96, 61.89, "GREEDY", "o", "Greedy", (6, -2.5), "left"), (23.23, 68.21, "MBR", "D", "MBR", (6, -2), "left"), (22.13, 64.62, "TOPK", "^", "Top-$k$", (6, -2.5), "left"),
+                                 (22.13, 57.20, "VOTE", "v", "Majority", (6, -2.5), "left"), (22.09, 68.52, "CLIPF", "s", "CLIP-F", (-6, -2.5), "right")):
+        b.plot([x], [y], m, ms=4.4, color=C[k], **W); b.annotate(t, (x, y), xytext=o, textcoords="offset points", ha=ha, fontsize=7)
+    for x, y, t, o, ha in ((24.43, 59.59, "USC$^\\dagger$", (0, 5), "center"), (29.37, 59.74, "USC", (0, 5), "center"), (22.53, 67.71, "LLM fusion", (4, -9), "left")):
+        b.plot([x], [y], "P", ms=4.6, color="#ec4647", **W); b.annotate(t, (x, y), xytext=o, textcoords="offset points", ha=ha, fontsize=7)
+    b.set_xlim(12.5, 30.8); b.set_xticks([15, 20, 25, 30]); b.set_ylim(55.5, 72.3); b.set_yticks([56, 60, 64, 68, 72]); b.set_xlabel("Latency (s per clip)", labelpad=2); b.set_ylabel("EW-F", labelpad=1)
+    save(fig, "fig_efficiency")
+
+
+def latency():
+    """Appendix B.5: latency from the raw video file with the short-answer prompt."""
+    fig, (c,) = row(COL, 1.45, (0.98,), (1.9,))
+    rows = ["AffectGPT-RL", "Greedy", "BALANCE, $N=8$", "BALANCE, $N=16$"]; parts = PARTS
     y = np.arange(4)[::-1]; left = np.zeros(4)
     for n, v, col in parts:
         c.barh(y, v, 0.56, left=left, color=col, edgecolor="white", linewidth=0.8, label=n); left += np.array(v)
     for yy, tt in zip(y, (7.75, 6.34, 7.87, 8.93)):
         c.text(tt + 0.15, yy, f"{tt:.1f}", va="center", fontsize=6.8)
-    c.set_yticks(y); c.set_yticklabels(rows); c.set_xlim(0, 10.6); c.set_xticks([0, 3, 6, 9]); c.grid(axis="y", visible=False); c.set_xlabel("Seconds per clip", labelpad=2); title(c, "c", "Latency from the raw video")
-    h, l = c.get_legend_handles_labels(); fig.legend(h, l, loc="upper right", ncol=3, bbox_to_anchor=(1.0, 0.0), handlelength=1.0, columnspacing=1.0, handletextpad=0.4, fontsize=7, labelspacing=0.3)
-    save(fig, "fig_efficiency")
+    c.set_yticks(y); c.set_yticklabels(rows); c.set_xlim(0, 10.6); c.set_xticks([0, 3, 6, 9]); c.grid(axis="y", visible=False); c.set_xlabel("Seconds per clip", labelpad=2)
+    h, l = c.get_legend_handles_labels(); fig.legend(h, l, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 0.0), handlelength=1.0, columnspacing=1.0, handletextpad=0.4, fontsize=7, labelspacing=0.3)
+    save(fig, "fig_latency")
 
 
 def agreement():
@@ -179,5 +193,5 @@ def density():
 
 
 if __name__ == "__main__":
-    for f in (motivation, efficiency, agreement, combination, size, density):
+    for f in (motivation, efficiency, curves_n, latency, agreement, combination, size, density):
         f()
