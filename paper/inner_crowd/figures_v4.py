@@ -134,10 +134,9 @@ def agreement():
 
 
 def combination():
-    fig, (a, b, c, d) = row(TEXT, 1.85, (0.28, 1.6, 3.12, 4.96), (1.02, 1.02, 1.3, 1.3)); q = [1, 2, 3, 4, 5]
-    set_lines(a, lambda s: (q, [100 * v for v in A8[f"7B/{s}/seed1"]["novel"]["by_q"]])); a.set_ylim(0, 100); a.set_yticks([0, 50, 100]); title(a, "a", "New sets (%)")
-    set_lines(b, lambda s: (q, g("7B", s)["R"]["16"]["sel_by_div"])); b.set_ylim(-0.4, 8); b.set_yticks([0, 2, 4, 6, 8]); title(b, "b", "Selection regret")
-    for ax in (a, b):
+    fig, (b, c, d) = row(TEXT, 1.85, (0.36, 2.52, 4.72), (1.5, 1.52, 1.52)); q = [1, 2, 3, 4, 5]
+    set_lines(b, lambda s: (q, g("7B", s)["R"]["16"]["sel_by_div"])); b.set_ylim(-0.4, 8); b.set_yticks([0, 2, 4, 6, 8]); title(b, "a", "Selection regret")
+    for ax in (b,):
         ax.set_xticks(q); ax.set_xlim(0.7, 5.3); ax.set_xlabel("Diversity quintile", labelpad=2)
     kinds = (("single", "single answer", "o", C["GREEDY"], True), ("mbr", "MBR", "D", C["MBR"], True), ("ours", "BALANCE", "o", C["BALANCE"], True), ("sel", "best answer (oracle)", "o", INK, False), ("con", "best combination (oracle)", "s", INK, False))
 
@@ -149,10 +148,10 @@ def combination():
                     ax.plot([r[k]], [y], m, ms=4.6 if k != "ours" else 5.4, color=col if fill else "white", mec="white" if fill else col, mew=0.5 if fill else 1.0, zorder=3 + (k == "ours"), label=lab if i == 0 else None, ls="none")
         ax.set_yticks(range(len(rows))[::-1]); ax.set_yticklabels(names); ax.set_ylim(-0.6, len(rows) - 0.4); ax.set_xlim(52, 97); ax.set_xticks([60, 70, 80, 90]); ax.grid(axis="y", visible=False); ax.set_xlabel("EW-F", labelpad=2)
     gr = {s: FR["Qwen2.5-Omni-7B"][s]["GREEDY"][0] for s in SETS}; O = {s: g("7B", s)["O"] for s in SETS}
-    dots(c, [dict(single=gr[s], mbr=O[s]["mbr"], ours=O[s]["balance"], sel=O[s]["sel"], con=O[s]["con"]) for s in SETS], [SH[s] for s in SETS]); title(c, "c", "Oracle headroom")
+    dots(c, [dict(single=gr[s], mbr=O[s]["mbr"], ours=O[s]["balance"], sel=O[s]["sel"], con=O[s]["con"]) for s in SETS], [SH[s] for s in SETS]); title(c, "b", "Oracle headroom")
     T = A9["trained"]; r = [dict(single=T[k]["single"], mbr=T[k]["mbr"], ours=T[k]["balance"], sel=T[k]["oracle_sel"], con=T[k]["oracle_con"]) for k in ("Qwen2.5-Omni-7B", "AffectGPT-RL")]
-    s = T["AffectGPT"]; r.insert(1, dict(single=s["single"], mbr=s["mbr"], sel=s["oracle_sel"], con=s["oracle_con"])); dots(d, r, ["Frozen", "SFT", "SFT + RL"]); d.plot([s["clipf"]], [1], "s", ms=4.6, color=C["CLIPF"], zorder=4, label="CLIP-F", ls="none", **W); title(d, "d", "Trained models, OV-MERD+")
-    h1, l1 = a.get_legend_handles_labels(); fig.legend(h1, l1, loc="upper left", ncol=2, bbox_to_anchor=(0.06, -0.02), handlelength=1.8, columnspacing=0.9, handletextpad=0.4, fontsize=7)
+    s = T["AffectGPT"]; r.insert(1, dict(single=s["single"], mbr=s["mbr"], sel=s["oracle_sel"], con=s["oracle_con"])); dots(d, r, ["Frozen", "SFT", "SFT + RL"]); d.plot([s["clipf"]], [1], "s", ms=4.6, color=C["CLIPF"], zorder=4, label="CLIP-F", ls="none", **W); title(d, "c", "Trained models, OV-MERD+")
+    h1, l1 = b.get_legend_handles_labels(); fig.legend(h1, l1, loc="upper left", ncol=2, bbox_to_anchor=(0.06, -0.02), handlelength=1.8, columnspacing=0.9, handletextpad=0.4, fontsize=7)
     h2, l2 = d.get_legend_handles_labels(); hc, lc = c.get_legend_handles_labels(); fig.legend(hc + [h2[-1]], lc + ["CLIP-F"], loc="upper right", ncol=3, bbox_to_anchor=(1.0, -0.02), handlelength=1.0, columnspacing=0.9, handletextpad=0.3, fontsize=7, labelspacing=0.3)
     save(fig, "fig_combination")
 
@@ -193,5 +192,5 @@ def density():
 
 
 if __name__ == "__main__":
-    for f in (motivation, efficiency, curves_n, latency, agreement, combination, size, density):
+    for f in (motivation, efficiency, curves_n, latency, combination, density):  # agreement() and size() are superseded by figures_v5.py
         f()

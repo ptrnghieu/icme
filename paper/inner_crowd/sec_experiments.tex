@@ -54,6 +54,13 @@ Qwen2.5-Omni-7B + \balance{} (ours) & \underline{64.64} & \textbf{68.77} & \unde
 \label{tab:published}
 \end{table}
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_evidence.pdf}
+\caption{Evidence in the sampled answers. (a) AUROC with which the share of answers naming a word or a group separates correct from incorrect candidates. (b) Share of groups that occur in the reference by the share of answers that name them (main backbone); the dotted line marks perfect calibration. (c) Clips for which \balance{} returns a set that matches no sampled answer, and its gain over MBR in per-clip F-score, by the diversity of the answers. (d) Change in EW-F when one component of \balance{} is replaced; marker shapes as in (b). Filled markers: Qwen2.5-Omni-7B; open markers: MiniCPM-o-2.6.}
+\label{fig:evidence}
+\end{figure*}
+
 \paragraph{Label-free setting.}
 \balance{} achieves the highest EW-F on all three benchmarks with both model families (Table~\ref{tab:main}). Averaged over the benchmarks, it improves on greedy decoding by 10.8 and 12.6 points and on MBR by 3.2 and 3.7 points with Qwen2.5-Omni-7B and MiniCPM-o-2.6, respectively. The improvement over \textsc{Clip-F}, which draws on the same candidate words but maximizes the F-score of each clip, is 1.7 points with both models. All of these improvements are statistically significant on every benchmark (Appendix~\ref{app:ci}), and \balance{} also ranks first with a smaller backbone and under the finer emotion groups of wheel level~2 (Appendices~\ref{app:3b} and~\ref{app:measures}). Frequency-based and LLM-based decoders do not outperform MBR on average; majority voting even falls below greedy decoding, since different answers often express the same emotion in different words (\S\ref{sec:agreement}). \balance{} also outperforms a label-free threshold from concurrent work \citep{kotte2026frequencies} by 1.9--11.2 points (Appendix~\ref{app:threshold}).
 

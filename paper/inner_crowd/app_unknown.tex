@@ -1,0 +1,19 @@
+\begin{table*}[!htb]
+\centering\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{l c ccc ccc}
+\toprule
+& & \multicolumn{3}{c}{All 16 answers} & \multicolumn{3}{c}{Disjoint halves} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Size of the references & Groups & Rate & Loss of $\lambda{=}1$ & Retained (\%) & Rate & Loss of $\lambda{=}1$ & Retained (\%) \\
+\midrule
+One to two answers & 1.4--1.9 & 1 & 0.55 & 99.4 & 1 & 0.39 & 99.5 \\
+One emotion to two answers & 0.7--1.9 & 0.9 & 1.26 & 98.1 & 0.9 & 0.97 & 98.5 \\
+One to three answers & 1.4--2.2 & 1.25 & 2.15 & 97.5 & 1.25 & 1.56 & 98.1 \\
+One emotion to three answers & 0.7--2.2 & 1.1 & 2.15 & 97.5 & 1 & 1.56 & 98.1 \\
+One emotion to four answers & 0.7--2.5 & 1.25 & 4.33 & 95.1 & 1.1 & 2.87 & 96.5 \\
+\bottomrule
+\end{tabular}
+\caption{Fixed rates when the density of the references is only known to lie in a range. References are built from sampled answers, from a single emotion of one answer to the union of four answers. Groups: average per wheel. Rate: fixed rate whose largest loss in EW-F, relative to the best rate for each density, is smallest over the range, the three benchmarks, and the two model families. Loss, retained: largest loss of $\lambda=1$ in points, and smallest share of the best EW-F that it retains. In the last columns, eight answers are decoded and the references are built from the other eight.}
+\label{tab:unknown}
+\end{table*}
