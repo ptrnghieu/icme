@@ -4,7 +4,7 @@ Usage: python fill_minicpm_runs.py"""
 import json, os, re
 import numpy as np
 S = ("MER2025-FG", "MER2026-FG", "OV-MERD+"); D = json.load(open("data/minicpm_runs_v92.json"))
-KEY = {"Greedy decoding": "GREEDY", "Top-$k$ voting": "TOPK", "Majority voting": "VOTE", "Group Top-$k$": "GROUP-TOPK", "Group majority": "GROUP-MAJ", "USC": "USC", "USC$^\\dagger$": "USCT", "LLM fusion$^\\ddagger$": "FUSE", "MBR": "MBR",
+KEY = {"Greedy decoding": "GREEDY", "Top-$k$ voting": "TOPK", "Majority voting": "VOTE", "Group Top-$k$": "GROUP-TOPK", "Group majority": "GROUP-MAJ", "USC": "USC", "USC$^\\dagger$": "USCT", "LLM fusion": "FUSE", "MBR": "MBR",
        "\\textsc{Clip-F}": "CLIP-F", "\\balance{} (ours)": "BALANCE", "Agent-MER ($k$)": "KOFN*", "MultiMER ($\\tau$)": "THR*", "\\textsc{Clip-F} ($\\beta$)": "CFB", "\\balance{} ($\\lambda$, ours)": "BALANCE-lambda*"}
 
 

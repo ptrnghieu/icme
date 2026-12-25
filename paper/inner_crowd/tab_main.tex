@@ -19,7 +19,7 @@ Frequency & Top-$k$ voting & 57.97\sd{0.25} & 67.54\sd{0.59} & 65.09\sd{0.65} & 
 \cmidrule(l){2-12}
 LLM & USC & 53.70\sd{0.81} & 61.86\sd{0.44} & 60.49\sd{0.84} & 58.68\sd{0.20} & 2.5 & 49.16\sd{1.13} & 53.90\sd{0.61} & 50.75\sd{0.84} & 51.27\sd{0.47} & 2.9 \\
 & USC$^\dagger$ & 54.06\sd{0.64} & 61.41\sd{0.31} & 61.13\sd{1.55} & 58.87\sd{0.38} & 2.5 & 51.01\sd{0.66} & 55.96\sd{0.48} & 51.80\sd{1.77} & 52.92\sd{0.36} & 2.9 \\
-& LLM fusion$^\ddagger$ & 64.20 & 69.34 & 67.71 & 67.08 & 3.4 & 59.54\sd{0.35} & 63.29\sd{0.57} & 60.18\sd{0.22} & 61.00\sd{0.15} & 3.6 \\
+& LLM fusion & 64.30\sd{0.09} & 69.08\sd{0.36} & 68.21\sd{0.45} & 67.20\sd{0.18} & 3.4 & 59.75\sd{0.43} & 63.33\sd{0.41} & 59.83\sd{0.63} & 60.97\sd{0.12} & 3.6 \\
 \cmidrule(l){2-12}
 Utility & MBR & 62.71\sd{0.31} & 70.90\sd{0.14} & 68.10\sd{0.13} & 67.24\sd{0.19} & 2.6 & 60.56\sd{0.41} & 67.46\sd{0.59} & 60.52\sd{0.16} & 62.85\sd{0.05} & 3.1 \\
 & \textsc{Clip-F} & \underline{64.78}\sd{0.50} & \underline{72.53}\sd{0.35} & \underline{68.94}\sd{0.47} & \underline{68.75}\sd{0.27} & 2.2 & \underline{62.99}\sd{0.39} & \underline{69.98}\sd{0.39} & \underline{62.47}\sd{0.60} & \underline{65.14}\sd{0.31} & 2.7 \\
@@ -33,6 +33,6 @@ Utility & \textsc{Clip-F} ($\beta$) & \underline{69.16}\sd{0.49} & 74.45\sd{0.23
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Comparison of decoders on the same 16 sampled answers (EW-F, mean \sd{SD} over three sampling runs). MER25, MER26, OV: MER2025-FG, MER2026-FG, OV-MERD+; Avg.: mean of the three benchmarks; Words: average number of words per prediction (5.0 in the references). $^\dagger$With a text-only LLM. $^\ddagger$One run for Qwen2.5-Omni-7B, two for MiniCPM-o-2.6. Best in \textbf{bold}, second best \underline{underlined} within each block.}
+\caption{Comparison of decoders on the same 16 sampled answers (EW-F, mean \sd{SD} over three sampling runs). MER25, MER26, OV: MER2025-FG, MER2026-FG, OV-MERD+; Avg.: mean of the three benchmarks; Words: average number of words per prediction (5.0 in the references). $^\dagger$With a text-only LLM. Best in \textbf{bold}, second best \underline{underlined} within each block.}
 \label{tab:main}
 \end{table*}
