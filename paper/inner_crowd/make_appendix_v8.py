@@ -113,10 +113,12 @@ def density():
     two = lambda k: cell(la, "Qwen", k) + cell(la, "MiniCPM", k)  # noqa: E731
     b += ["\\multicolumn{7}{l}{\\emph{Groups per wheel}} \\\\", row("Human reference", cell(la, "", "Groups per reference") * 2), row("One sampled answer", two("Groups per answer")), row("\\balance{}", cell(cr, "Qwen", "\\balance{}") + cell(cr, "MiniCPM", "\\balance{}")), row("$R^2$ of the size predicted from the answers", cell(cr, "Qwen", "$R^2$ over clips") + cell(cr, "MiniCPM", "$R^2$ over clips")), "\\midrule"]
     b += ["\\multicolumn{7}{l}{\\emph{Support as sampled}} \\\\", row("Best rate $\\lambda$", per(lambda m, s: "%.2f" % best_rate(*cv["joint", m, s]))), row("Best rate minus $\\lambda=1$", per(lambda m, s: sg(max(cv["joint", m, s][1]) - cv["joint", m, s][1][cv["joint", m, s][0].index(1.0)]))), row("$\\lambda=1.25$ minus $\\lambda=1$", dl("joint", 1.25)), "\\midrule"]
+    cs = J("count_or_spread_v95"); cp = lambda k: [row("Best rate $\\lambda$", per(lambda m, s: f"{cs[f'{m}/{s}'][k]['best']:.2f}")), row("\\balance{} minus \\textsc{Clip-F}", per(lambda m, s: sg(cs[f"{m}/{s}"][k]["diff"][0])))]  # noqa: E731
+    b += ["\\multicolumn{7}{l}{\\emph{Only the number of emotions corrected}} \\\\", *cp("count"), "\\midrule", "\\multicolumn{7}{l}{\\emph{Only the relative support corrected}} \\\\", *cp("spread"), "\\midrule"]
     b += ["\\multicolumn{7}{l}{\\emph{Calibrated support}} \\\\", row("Best rate $\\lambda$", per(lambda m, s: "%.2f" % best_rate(*cv["cal", m, s]))), row("$\\lambda=1.5$ minus $\\lambda=1$", dl("cal", 1.5)), row("Gain of \\balance{} from calibration", per(lambda m, s: sg(ce[m]["cal_bal"][s] - ce[m]["raw_bal"][s]))), row("Gain of \\textsc{Clip-F} from calibration", per(lambda m, s: sg(ce[m]["cal_clipf"][s] - ce[m]["raw_clipf"][s]))), "\\midrule"]
     v = lambda k: [re.search(r"shortstack\{([^\\]+)", x).group(1) if "shortstack{$" not in x else re.search(r"shortstack\{(\$-\$[0-9.]+)", x).group(1) for x in cell(sp, "One emotion", k)]  # noqa: E731
     b += ["\\multicolumn{7}{l}{\\emph{Human references reduced to one emotion}} \\\\", row("Best rate $\\lambda$", per(lambda m, s: f"{th[f'{m}/{s}']['rows']['1']['best']:.2f}")), row("\\balance{} minus MBR", v("\\balance{} $-$ MBR")), row("\\balance{} minus \\textsc{Clip-F}", v("\\balance{} $-$ \\textsc{Clip-F}"))]
-    table("apx_density.tex", "l ccc ccc", HEAD6 + "\n".join(b), "Density of the references and rate $\\lambda$. Differences are in points of EW-F (second and third blocks: mean of three sampling runs; others: first run).", "tab:density", wide=True)
+    table("apx_density.tex", "l ccc ccc", HEAD6 + "\n".join(b), "Density of the references and rate $\\lambda$. Differences are in points of EW-F (first and last blocks: first sampling run; others: mean of three).", "tab:density", wide=True)
 
 
 def unknown():
@@ -124,6 +126,16 @@ def unknown():
     for k, l in (("one to two answers", "One to two answers"), ("one emotion to two answers", "One emotion to two answers"), ("one to three answers", "One to three answers"), ("one emotion to three answers", "One emotion to three answers"), ("one emotion to four answers", "One emotion to four answers")):
         a = u[f"all/{k}"]; b.append(f"{l} & {a['groups'][0]:.1f}--{a['groups'][1]:.1f} & {a['best']:g} & {a['share_1']:.1f} \\\\")
     table("apx_unknown.tex", "l ccc", "Size of the references & Groups & Rate & Retained (\\%) \\\\\n\\midrule\n" + "\n".join(b), "Fixed rates when the size of the references lies in a range. Rate: smallest worst-case loss. Retained: lowest share of the best EW-F attained by $\\lambda=1$, over all benchmarks and models.", "tab:unknown", sep=3)
+
+
+def profile():
+    d, b = J("decoder_profile_v95"), []
+    for m, n in (("7B", "Qwen2.5-Omni-7B"), ("MC", "MiniCPM-o-2.6")):
+        b += [f"\\multicolumn{{13}}{{l}}{{\\emph{{{n}}}}} \\\\"]
+        for k, l in (("greedy", "Greedy decoding"), ("mbr", "MBR"), ("clipf", "\\textsc{Clip-F}"), ("jmax", "Shared rate, maximizing $J$"), ("balance", "\\balance{}")):
+            b += [row(l, [f"{d[f'{m}/{s}'][q][k]:.{2 if q == 'groups' else 1}f}" for s in S for q in ("precision", "recall", "groups", "ewf")])]
+        b += ["\\midrule"]
+    table("apx_profile.tex", "l cccc cccc cccc", "& \\multicolumn{4}{c}{MER25} & \\multicolumn{4}{c}{MER26} & \\multicolumn{4}{c}{OV} \\\\\n\\cmidrule(lr){2-5}\\cmidrule(lr){6-9}\\cmidrule(lr){10-13}\n& $\\bar P$ & $\\bar R$ & Groups & EW-F & $\\bar P$ & $\\bar R$ & Groups & EW-F & $\\bar P$ & $\\bar R$ & Groups & EW-F \\\\\n\\midrule\n" + "\n".join(b[:-1]), "Average precision and recall against the human references, groups per wheel, and EW-F (mean of three sampling runs). No decoder in this table uses labels.", "tab:profile", wide=True, sep=3)
 
 
 def trained():
@@ -134,4 +146,4 @@ def trained():
 
 
 if __name__ == "__main__":
-    for f in (optgap, data, cost, ci, main3b, measures, agreement, size, density, unknown, trained, threshold): f(); print("ok", f.__name__)
+    for f in (optgap, data, cost, ci, main3b, measures, agreement, size, density, unknown, trained, threshold, profile): f(); print("ok", f.__name__)
