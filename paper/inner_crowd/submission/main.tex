@@ -31,7 +31,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-Human emotions are expressed and perceived in ways a single label may not capture. Open-vocabulary multimodal emotion recognition (OV-MER) therefore lets models describe them in free-form words. This freedom poses a dilemma: naming too few emotions misses what is expressed, and naming too many adds what is not. We study how many emotions to predict as a decision under uncertainty, given only answers sampled from a frozen multimodal LLM. Existing decoders use preset thresholds or maximize each clip's F-score, although the standard metric, the emotion-wheel F-score (EW-F), is computed over the whole benchmark. We show that this calls for one trade-off between precision and recall across all clips. \balance{}, our training-free decoder, weighs the two equally, keeping an emotion when the expected gain in recall exceeds the loss in precision, and we bound what this weighting alone can cost. Across three benchmarks and two model families, \balance{} achieves the highest EW-F among label-free decoders. With 16 answers per clip, it raises a frozen 7B model on OV-MERD+ from 61.75 to 70.07, on par with the strongest fine-tuned systems. Further analysis shows that maximizing each clip's F-score yields too few emotions, mainly because sampled answers name fewer than human references do.
+Human emotions are expressed and perceived in ways a single label may not capture. Open-vocabulary multimodal emotion recognition (OV-MER) therefore lets models describe them in free-form words. This freedom poses a dilemma: naming too few emotions misses what is expressed, and naming too many adds what is not. We study how many emotions to predict as a decision under uncertainty, given only answers sampled from a frozen multimodal LLM. Existing decoders use preset thresholds or maximize each clip's F-score, although the standard metric, the emotion-wheel F-score (EW-F), is computed over the whole benchmark. We show that this calls for one trade-off between precision and recall across all clips. \balance{}, our training-free decoder, weighs the two equally, keeping an emotion when the expected gain in recall exceeds the loss in precision, and we bound what this weighting alone can cost. Across three benchmarks and two model families, \balance{} achieves the highest EW-F among label-free decoders. With 16 answers per clip, it raises a frozen 7B model on OV-MERD+ from 61.75 to 70.07, close to the strongest fine-tuned systems. Further analysis shows that maximizing each clip's F-score yields too few emotions, mainly because sampled answers name fewer than human references do.
 \end{abstract}
 
 \section{Introduction}
@@ -54,7 +54,7 @@ This paper asks how many emotions to predict when no labels are available. It ta
 
 Our contributions are as follows:
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
-\item We formulate the number of emotions to predict in OV-MER as a decision problem under EW-F and show, building on results for corpus-level metrics, that the best decisions exchange precision for recall at the same rate on every clip.
+\item We formulate the number of emotions to predict in OV-MER as a decision problem under EW-F and show, building on results for corpus-level metrics, that the best decisions exchange precision for recall at the same rate on every clip. This rate determines how many emotions to keep.
 \item We derive \balance{}, a decoder that requires neither training nor labels, bound the cost of its equal weighting of precision and recall, and evaluate it on three benchmarks with two model families.
 \item We analyze the evidence: what sampled answers agree on (Figure~\ref{fig:teaser}b), whether one of them is sufficient (Figure~\ref{fig:teaser}c), and how many emotions to keep when each names fewer than a reference.
 \end{itemize}
@@ -153,7 +153,7 @@ A harmonic mean never exceeds the arithmetic mean, so $F(\bar P',\bar R')\le\fra
 
 The bound separates the evidence from the metric. Its first term compares the two choices under equal weights and depends on how well each anticipates the references. Its second term is the most that the equal weights themselves can cost. This term is quadratic in the gap between precision and recall; for values of 75 and 65, for example, it is below 0.4 points.
 
-With the sampled answers as references, \balance{} is the best choice under equal weights, so its $J$ lies within 0.2--1.0 points of the maximum on the three benchmarks. Reaching the maximum would require all clips at once and adds only 0.1--0.3 points (Table~\ref{tab:optgap}). With the human references, the second term is at most 0.3 points. Another decoder can thus exceed the EW-F of \balance{} by more than this only if its mean of precision and recall is also higher. Such a gain has to make up for differences between the answers and the references, which \S\ref{sec:density} examines. If the answers represent the references accurately and only the averages over the benchmark are unknown, $\lambda=1$ is also the fixed rate with the best worst-case guarantee (Proposition~\ref{prop:fixed} in Appendix~\ref{app:v1proof}).
+With the sampled answers as references, \balance{} is the best choice under equal weights, so its $J$ lies within 0.2--1.0 points of the maximum on the three benchmarks. Reaching the maximum would require all clips at once and adds only 0.1--0.3 points (Table~\ref{tab:optgap}). With the human references, the second term is at most 0.3 points. Another decoder can thus exceed the EW-F of \balance{} by more than this only if its mean of precision and recall is also higher. Such a gain has to make up for differences between the answers and the references, which \S\ref{sec:density} examines. If the answers represent the references accurately, the averages over the benchmark are unknown, and precision may exceed recall as much as recall may exceed precision, $\lambda=1$ is also the fixed rate with the best guarantee (Proposition~\ref{prop:fixed} in Appendix~\ref{app:v1proof}).
 \section{Experiments}
 \label{sec:experiments}
 
@@ -252,10 +252,10 @@ Qwen2.5-Omni-7B + \balance{} (ours) & \underline{64.85}\sd{0.20} & \textbf{68.56
 \end{figure*}
 
 \paragraph{Label-free setting.}
-\balance{} achieves the highest EW-F on all three benchmarks with both model families (Table~\ref{tab:main}). Averaged over the benchmarks, it improves on greedy decoding by 10.8 and 13.1 points and on MBR by 3.2 and 4.0 points with Qwen2.5-Omni-7B and MiniCPM-o-2.6, respectively. The improvement over \textsc{Clip-F}, which draws on the same candidate words but maximizes the F-score of each clip, is 1.7 points with both models. All of these improvements are statistically significant on every benchmark (Appendix~\ref{app:ci}), and \balance{} also ranks first with a smaller backbone and under the finer emotion groups of wheel level~2 (Appendix~\ref{app:3b}). Frequency-based and LLM-based decoders do not outperform MBR on average; majority voting even falls below greedy decoding, since different answers often express the same emotion in different words (\S\ref{sec:agreement}). \balance{} also outperforms the concurrent label-free threshold of \citet{kotte2026frequencies} by 1.9--10.5 points (Appendix~\ref{app:threshold}).
+\balance{} achieves the highest EW-F on all three benchmarks with both model families (Table~\ref{tab:main}). Averaged over the benchmarks, it improves on greedy decoding by 10.8 and 13.1 points and on MBR by 3.2 and 4.0 points with Qwen2.5-Omni-7B and MiniCPM-o-2.6, respectively. The improvement over \textsc{Clip-F}, which draws on the same candidate words but maximizes the F-score of each clip, is 1.7 points with both models and stems from the number of emotions kept (\S\ref{sec:number}). All of these improvements are statistically significant on every benchmark (Appendix~\ref{app:ci}), and \balance{} also ranks first with a smaller backbone and under the finer emotion groups of wheel level~2 (Appendix~\ref{app:3b}). Frequency-based and LLM-based decoders do not outperform MBR on average; majority voting even falls below greedy decoding, since different answers often express the same emotion in different words (\S\ref{sec:agreement}). \balance{} also outperforms the concurrent label-free threshold of \citet{kotte2026frequencies} by 1.9--10.5 points (Appendix~\ref{app:threshold}).
 
 \paragraph{Label-informed setting.}
-With one hyperparameter tuned on the evaluated benchmark, \balance{} achieves the best result in five of six cases. Even without labels, it is on par with the tuned voting schemes of prior systems, averaging 70.43 against 70.21 for Agent-MER and 70.87 for MultiMER on Qwen2.5-Omni-7B, and 66.82 against 64.17 and 65.79 on MiniCPM-o-2.6.
+With one hyperparameter tuned on the evaluated benchmark, \balance{} achieves the best result in five of six cases. Even without labels, its average of 70.43 with Qwen2.5-Omni-7B lies between those of the tuned voting schemes of Agent-MER (70.21) and MultiMER (70.87), and its average of 66.82 with MiniCPM-o-2.6 exceeds both (64.17 and 65.79).
 
 \paragraph{Comparison with existing methods.}
 Table~\ref{tab:published} compares \balance{} with existing OV-MER methods on OV-MERD+. With all three modalities, it raises the frozen Qwen2.5-Omni-7B from 61.75 to 70.07, surpassing AffectGPT-RL (68.05) and OPPO (67.16), which combine supervised fine-tuning with reinforcement learning, and approaching MER-R1 (70.68), which trains Qwen2.5-Omni in the same two stages. \balance{} further achieves the best result with video and text (68.56) and the second best with audio and text (64.85). It requires no training but samples 16 answers per clip, whereas most methods generate a single one (see Appendix~\ref{app:cost} for the cost). \balance{} also applies to trained models: with 16 answers per clip, it raises AffectGPT from 60.6 to 67.0 and AffectGPT-RL from 67.9 to 68.7. On both models, as with a second, short-answer prompt, it significantly outperforms \textsc{Clip-F} (Appendix~\ref{app:trained}).
@@ -275,7 +275,7 @@ Table~\ref{tab:published} compares \balance{} with existing OV-MER methods on OV
 \label{sec:agreement}
 
 \paragraph{Words and groups.}
-The sampled answers agree on groups of emotions far more than on words. Two answers to the same clip share 13--21\% of their words but 41--53\% of their groups. The same contrast holds with respect to the references: the 16 answers of the main backbone contain only 20--44\% of the reference words but cover 86--91\% of the reference groups (Figure~\ref{fig:teaser}b). It also holds for individual candidates. The share of answers that name a group, called its \emph{support}, separates correct from incorrect candidates with an AUROC of 0.74--0.83, whereas the corresponding share for words reaches only 0.57--0.62 (Figure~\ref{fig:evidence}a). Decoders that count words thus discard much of the available evidence. The variation that makes this evidence informative originates in the sampled descriptions and not in the extraction step (Appendix~\ref{app:extraction}).
+The sampled answers agree on groups of emotions far more than on words. Two answers to the same clip share 13--21\% of their words but 41--53\% of their groups. The same contrast holds with respect to the references: the 16 answers of the main backbone contain only 20--44\% of the reference words but cover 86--91\% of the reference groups (Figure~\ref{fig:teaser}b). It also holds for individual candidates. The share of answers that name a group, called its \emph{support}, separates correct from incorrect candidates with an AUROC of 0.74--0.83, whereas the corresponding share for words reaches only 0.57--0.62 (Figure~\ref{fig:evidence}a). Decoders that count words thus discard much of the evidence. The variation among answers originates in the sampled descriptions and not in the extraction step (Appendix~\ref{app:extraction}).
 
 \paragraph{Support and reliability.}
 Choosing a set by its expected score presupposes that support reflects how likely an emotion is. This holds approximately, with an expected calibration error of 0.07--0.15 (Figure~\ref{fig:evidence}b). The main deviation concerns groups with little support, which occur in the references more often than their support suggests; \S\ref{sec:number} examines its consequences. Support also indicates how reliable a prediction is: the precision of \balance{} is 78--94\% on the fifth of the clips with the most consistent answers and 41--53\% on the fifth with the least consistent ones (Appendix~\ref{app:agreement}).
@@ -293,27 +293,30 @@ Combining answers is most useful when they differ. \balance{} returns a \emph{ne
 \label{sec:number}\label{sec:density}
 
 \paragraph{Allocation across clips.}
-The number of emotions should vary with the clip. Assigning the same number of words to every clip lowers EW-F by 1.1--2.4 points at an equal average size, and shuffling the sizes chosen by \balance{} across clips lowers it by 2.9--3.5 points (Figure~\ref{fig:number}b). \balance{} predicts more emotions as the answers disagree more (Figure~\ref{fig:number}a). It keeps 4.1--4.8 words on the least consistent fifth of the clips, compared with 2.9--3.6 for \textsc{Clip-F}, although both predict about equally few words when the answers are consistent. This is the behavior derived in \S\ref{sec:mismatch}: the rate implied by the per-clip objective falls to 0.4--0.6 on inconsistent clips, so recall receives less weight precisely where several emotions are plausible. The larger predictions account for the improvement over \textsc{Clip-F}; at an equal number of groups, the two decoders perform on par (Appendix~\ref{app:words}).
+The number of emotions should vary with the clip. A uniform size lowers EW-F by 1.1--2.4 points at an equal average number of words and by 0.2--1.9 points at an equal number of groups, and shuffling the sizes chosen by \balance{} across clips lowers it by 2.9--3.5 points (Figure~\ref{fig:number}b). \balance{} predicts more emotions as the answers disagree more (Figure~\ref{fig:number}a). It keeps 4.1--4.8 words on the least consistent fifth of the clips, compared with 2.9--3.6 for \textsc{Clip-F}. As derived in \S\ref{sec:mismatch}, the rate implied by the per-clip objective falls to 0.4--0.6 on inconsistent clips, so recall counts less precisely where several emotions are plausible.
+
+\paragraph{Effect of the shared rate.}
+The larger predictions account for the improvement over \textsc{Clip-F}. Once $\beta$ is set so that both decoders predict equally many groups, their EW-F differs by $-$0.7 to 0.6 points (Appendix~\ref{app:words}). A shared rate finds this size without labels. The predictions that maximize $J$, whose rate of 0.8--0.9 follows from the answers alone, already outperform \textsc{Clip-F} in all six cases, by 1.18 [0.93, 1.43] and 0.98 [0.73, 1.25] points on average; equal weights add another 0.50 and 0.69 (Table~\ref{tab:profile}).
 
 \paragraph{Mixtures and alternatives.}
-A prediction with several emotions can describe a mixture or express uncertainty between alternatives. Among the pairs of groups that \balance{} predicts on a wheel, 52--63\% are named together by at least two answers. The reference contains both groups in 21--39\% of these pairs but in only 9--17\% of the others. Most predicted pairs therefore represent alternatives, and co-occurrence in the answers is a useful, though imperfect, indicator of a genuine mixture.
+A prediction with several emotions can describe a mixture or express uncertainty between alternatives. Among the pairs of groups that \balance{} predicts on a wheel, 52--63\% are named together by at least two answers. The reference contains both groups in 21--39\% of these pairs but in only 9--17\% of the others, so co-occurrence in the answers is a useful, though imperfect, indicator of a genuine mixture. In about half of all pairs (51--55\%), the reference contains exactly one of the two groups, as expected of alternatives.
 
 \paragraph{Understated support.}
-Rates selected with labels favor recall: the best $\lambda$ lies between 1.2 and 2.2 and adds 0.1--2.0 points. Equal weights account for at most 0.3 points of this gain (Proposition~\ref{prop:gap}), so its main source must be the evidence. An answer indeed names fewer emotions than a reference, 1.3--1.4 compared with 1.7--2.2 groups per wheel (Figure~\ref{fig:teaser}d), and groups named by about one in twelve answers occur in 16--26\% of the references, two to three times as often as their support suggests. A rate above one compensates for this gap, because it admits groups with little support. The gap does not imply that the answers are wrong. An answer resembles the report of a single observer, whereas a reference pools the judgments of several.
+Rates selected with labels favor recall: the best $\lambda$ lies between 1.2 and 2.2 and adds 0.1--2.0 points. Equal weights account for at most 0.3 points of this gain (Proposition~\ref{prop:gap}), so larger gains must stem from the evidence. An answer indeed names fewer emotions than a reference, 1.3--1.4 compared with 1.7--2.2 groups per wheel (Figure~\ref{fig:teaser}d), and groups named by about one in twelve answers occur in 16--26\% of the references. A rate above one compensates by admitting such groups. The answers need not be wrong, since references are compiled more exhaustively, for example by verifying and extending the merged outputs of several systems (Appendix~\ref{app:datasets}).
 
 \paragraph{Calibrated support.}
-To test this explanation, the support of each group is replaced by the frequency with which groups of equal support occur in the references of other clips (Appendix~\ref{app:calibration}). The best rate then falls to 0.67--0.97, and a rate of 1.5 lowers EW-F by 0.9--1.4 points in all six cases (Figure~\ref{fig:number}d). Calibration also shows how strongly each decoder depends on accurate support. \textsc{Clip-F} gains 2.4 and 1.7 points with the two model families but \balance{} only 1.1 and 0.5 (Figure~\ref{fig:number}e), which reduces the difference between them to 0.25 [$-$0.01, 0.50] and 0.50 [0.22, 0.75] points. Maximizing the F-score of each clip thus yields too few emotions mainly because support is understated, and a rate shared by all clips loses less than half as much.
+To test this explanation, the support of each group is replaced by the frequency with which groups of equal support occur in the references of other clips (Appendix~\ref{app:calibration}). The best rate then falls to 0.67--0.97, and a rate of 1.5 lowers EW-F by 0.9--1.4 points in all six cases (Figure~\ref{fig:number}d). \textsc{Clip-F} gains 2.4 and 1.7 points from calibration but \balance{} only 1.1 and 0.5 (Figure~\ref{fig:number}e), which reduces the difference between them to 0.25 [$-$0.01, 0.50] and 0.50 [0.22, 0.75] points. Correcting only the number of emotions, by scaling all support by one factor, reduces it even further, to 0.14 and 0.35 points, but leaves the best rate at 1.2--2.0; the rate falls below one only when the relative support of the groups is corrected (Table~\ref{tab:density}). Sampled answers thus name too few emotions, which misleads the per-clip objective, and concentrate on the most salient ones, which is why rates selected with labels favor recall.
 
 \paragraph{Reference density.}
-How much a decoder should compensate depends on the density of the references, that is, on how many emotions they name. When references are built from the sampled answers themselves, the best rate rises from 0.6 to 2.6 as they grow from 0.7 to 2.5 groups per wheel, and it likewise falls when human references are thinned (Figure~\ref{fig:number}f). The answers do not reveal this density: a regression on their properties explains none of the variance in reference size on an unseen benchmark (Appendix~\ref{app:density}). No fixed rate is therefore best throughout. A rate of 1.25 is 0.1--0.9 points better than $\lambda=1$ on the three benchmarks but 1.0 points worse when references are built from a single emotion. Depending on the range of densities considered, the fixed rate with the smallest worst-case loss lies between 0.9 and 1.25, and $\lambda=1$ retains at least 95\% of the best score throughout (Table~\ref{tab:unknown}). \balance{} also remains ahead on sparse references: with one emotion per human reference, it is 0.7--1.6 points above MBR and on average 0.4 points above \textsc{Clip-F} (Figure~\ref{fig:number}c). Since the best trade-off depends on reference density, this property is worth reporting for a benchmark.
+How much a decoder should compensate depends on the density of the references, that is, on how many emotions they name. When references are built from the sampled answers themselves, the best rate rises from 0.6 to 2.6 as they grow from 0.7 to 2.5 groups per wheel, and it likewise falls when human references are thinned (Figure~\ref{fig:number}f). The answers do not reveal it for a new benchmark: a regression on their properties, fitted on the other two, explains none of the variance in reference size (Appendix~\ref{app:density}). No fixed rate is therefore best throughout: a rate of 1.25 is 0.1--0.9 points better than $\lambda=1$ on the three benchmarks but 1.0 points worse when references are built from a single emotion. Over a range of densities, the fixed rate with the smallest worst-case loss lies between 0.9 and 1.25, and $\lambda=1$ retains at least 95\% of the best score (Table~\ref{tab:unknown}). \balance{} also remains ahead on sparse references: with one emotion per human reference, it is 0.7--1.6 points above MBR and on average 0.4 points above \textsc{Clip-F} (Figure~\ref{fig:number}c). Reference density is thus worth reporting for a benchmark.
 \section{Conclusion}
-This paper examined how many emotions to predict in open-vocabulary multimodal emotion recognition when no labels are available. Because EW-F averages precision and recall over a benchmark before combining them, the best decisions trade one for the other at the same rate on every clip. \balance{} weighs the two equally, at a provably limited cost, and combines several answers of a frozen MLLM into one set of emotions. It achieves the highest EW-F among label-free decoders on three benchmarks with two model families and brings a frozen 7B model on par with the strongest fine-tuned systems on OV-MERD+. The analysis shows that the evidence for an emotion lies in groups rather than words, that combining answers outperforms selecting one, and that the number of emotions should follow the disagreement among the answers. Sampled answers also name fewer emotions than human references do, which explains why trade-offs tuned with labels favor recall. Estimating this gap without labels, for example from annotation guidelines, is a promising direction for future work.
+This paper examined how many emotions to predict in open-vocabulary multimodal emotion recognition when no labels are available. Because EW-F averages precision and recall over a benchmark before combining them, the best decisions trade one for the other at the same rate on every clip. \balance{} weighs the two equally, with a bound on what this weighting alone can cost, and combines several answers of a frozen MLLM into one set of emotions. It achieves the highest EW-F among label-free decoders on three benchmarks with two model families and brings a frozen 7B model close to the strongest fine-tuned systems on OV-MERD+. The analysis shows that the evidence for an emotion lies in groups rather than words, that combining answers outperforms selecting one, and that the number of emotions should follow the disagreement among the answers. Sampled answers also name fewer emotions than human references do, a gap to which a shared rate is less sensitive than maximizing the F-score of each clip. Estimating this gap without labels, for example from annotation guidelines, is a promising direction.
 
 \section*{Limitations}
-This study focuses on OV-MER and its standard metric. The analysis relies only on the form of EW-F, an F-score of averaged precision and recall, which makes other tasks with set-valued outputs a natural extension. The benchmarks consist mainly of clips from Chinese films and television series, and two families of open models were examined; other languages, recording conditions, and models remain to be explored. \balance{} deliberately uses no information about the references. Where their density is known in advance, the rate can be adapted to it, as the analysis in \S\ref{sec:number} suggests.
+This study focuses on OV-MER and its standard metric. The analysis relies only on the form of EW-F, an F-score of averaged precision and recall, which makes other tasks with set-valued outputs, such as keyphrase generation, a natural extension. The benchmarks consist mainly of clips from Chinese films and television series, and two families of open models were examined; other languages, recording conditions, and models remain to be explored. \balance{} deliberately uses no information about the references. Where their density is known in advance, the rate can be adapted to it, as the analysis in \S\ref{sec:number} suggests.
 
 \section*{Ethical Considerations}
-The experiments use existing research corpora under the terms of their distributors, and no new data were collected (Appendix~\ref{app:datasets}). Emotion labels describe how observers perceive a scene and may differ from what a person feels. The decoders are intended for research on recorded media, for example to assist human annotators, and not for decisions about individuals. \balance{} can report the share of answers that support each emotion (Appendix~\ref{app:balancealg}), so that uncertain predictions can be passed to human review.
+The experiments use existing research corpora under the terms of their distributors, and no new data were collected (Appendix~\ref{app:datasets}). Emotion labels describe how observers perceive a scene and may differ from what a person feels. The decoders are intended for research on recorded media, for example to assist human annotators, who keep the final say, and not for decisions about individuals. Since \balance{} predicts more emotions when the answers disagree, a long list signals uncertainty; reporting the share of answers that support each emotion (Appendix~\ref{app:balancealg}) allows such cases to be passed to human review.
 \bibliography{refs}
 \appendix
 \raggedbottom
@@ -510,7 +513,7 @@ The system prompt of Qwen2.5-Omni and the extraction prompt are the official one
 
 \subsection{Inference Cost}
 \label{app:cost}
-Table~\ref{tab:cost} reports latency and GPU time, measured on 48 clips of OV-MERD+ with two T4 GPUs, one clip per request, and all caches cleared between requests. Additional answers are inexpensive: all answers of a clip share one multimodal prefill \citep{kwon2023vllm} and are decoded in parallel, and the search over candidate sets takes about 20\,ms on one CPU core. For the comparison with AffectGPT-RL, both systems start from the raw video file and use the short-answer prompt derived from AffectGPT-RL, which runs with its released checkpoint and official inference code, in fp16 and split over the two GPUs. Latencies are similar, because OpenFace takes 5.5\,s on the CPU to extract the face crops of AffectGPT-RL. The GPU time of \balance{} is 4.1 times as high with this prompt and 10.6 times with the description prompt. With short answers, \balance{} scores 67.7 on OV-MERD+, on par with the 67.9 of one answer of AffectGPT-RL ($-$0.20 [$-$2.70, 2.21]).
+Table~\ref{tab:cost} reports latency and GPU time, measured on 48 clips of OV-MERD+ with two T4 GPUs, one clip per request, and all caches cleared between requests. Additional answers are inexpensive: all answers of a clip share one multimodal prefill \citep{kwon2023vllm} and are decoded in parallel, and the search over candidate sets takes about 20\,ms on one CPU core. For the comparison with AffectGPT-RL, both systems start from the raw video file and use the short-answer prompt derived from AffectGPT-RL, which runs with its released checkpoint and official inference code, in fp16 and split over the two GPUs. Latencies are similar, because OpenFace takes 5.5\,s on the CPU to extract the face crops of AffectGPT-RL. The GPU time of \balance{} is 4.1 times as high with this prompt and 10.6 times with the description prompt. With short answers, \balance{} scores 67.7 on OV-MERD+, compared with 67.9 for one answer of AffectGPT-RL ($-$0.20 [$-$2.70, 2.21]).
 
 \begin{table}[!htb]
 \centering\small
@@ -574,7 +577,37 @@ MultiMER & \shortstack{$-$0.81\\[-1pt]{\scriptsize[$-$1.54, $-$0.06]}} & \shorts
 
 \subsection{Smaller Backbone and Other Measures}
 \label{app:3b}\label{app:measures}
-With Qwen2.5-Omni-3B (Table~\ref{tab:main3b}), \balance{} is again the best label-free decoder on all three benchmarks, 2.5--5.0 points above MBR and 1.1--3.1 points above \textsc{Clip-F}, with all intervals excluding zero. Table~\ref{tab:measures} scores the predictions of Table~\ref{tab:main} with the finer groups of level~2 of the official wheels. \balance{} again has the highest EW-F in all six cases, 1.6--2.9 points above MBR and 0.7--1.7 points above \textsc{Clip-F}, and therefore also ranks first by the average of the two levels, which the MER2025 challenge uses \citep{lian2025mer}. The F-score of single clips, which MBR and \textsc{Clip-F} maximize in expectation, is 0.5--3.1 points higher with \balance{} than with MBR and at most 0.2 points lower than with \textsc{Clip-F}.
+With Qwen2.5-Omni-3B (Table~\ref{tab:main3b}), \balance{} is again the best label-free decoder on all three benchmarks, 2.5--5.0 points above MBR and 1.1--3.1 points above \textsc{Clip-F}, with all intervals excluding zero. Table~\ref{tab:measures} scores the predictions of Table~\ref{tab:main} with the finer groups of level~2 of the official wheels. \balance{} again has the highest EW-F in all six cases, 1.6--2.9 points above MBR and 0.7--1.7 points above \textsc{Clip-F}, and therefore also ranks first by the average of the two levels, which the MER2025 challenge uses \citep{lian2025mer}. The F-score of single clips, which MBR and \textsc{Clip-F} maximize in expectation, is 0.5--3.1 points higher with \balance{} than with MBR and at most 0.2 points lower than with \textsc{Clip-F}. Table~\ref{tab:profile} gives the average precision and recall behind the EW-F of the main decoders.
+
+\begin{table*}[!htb]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l cccc cccc cccc}
+\toprule
+& \multicolumn{4}{c}{MER25} & \multicolumn{4}{c}{MER26} & \multicolumn{4}{c}{OV} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-13}
+& $\bar P$ & $\bar R$ & Groups & EW-F & $\bar P$ & $\bar R$ & Groups & EW-F & $\bar P$ & $\bar R$ & Groups & EW-F \\
+\midrule
+\multicolumn{13}{l}{\emph{Qwen2.5-Omni-7B}} \\
+Greedy decoding & 68.4 & 45.5 & 1.31 & 54.6 & 71.7 & 55.3 & 1.24 & 62.5 & 66.9 & 57.3 & 1.32 & 61.8 \\
+MBR & 74.3 & 54.3 & 1.56 & 62.7 & 78.8 & 64.4 & 1.40 & 70.9 & 70.8 & 65.6 & 1.55 & 68.1 \\
+\textsc{Clip-F} & 73.9 & 57.7 & 1.71 & 64.8 & 78.5 & 67.4 & 1.50 & 72.5 & 70.2 & 67.8 & 1.66 & 68.9 \\
+Shared rate, maximizing $J$ & 73.3 & 60.4 & 1.90 & 66.2 & 77.6 & 70.1 & 1.65 & 73.7 & 70.0 & 69.8 & 1.81 & 69.9 \\
+\balance{} & 71.5 & 63.6 & 2.08 & 67.3 & 76.7 & 71.3 & 1.72 & 73.9 & 68.8 & 71.4 & 1.91 & 70.1 \\
+\midrule
+\multicolumn{13}{l}{\emph{MiniCPM-o-2.6}} \\
+Greedy decoding & 61.1 & 42.9 & 1.35 & 50.4 & 62.9 & 53.0 & 1.32 & 57.5 & 55.6 & 51.2 & 1.39 & 53.3 \\
+MBR & 70.9 & 52.9 & 1.58 & 60.6 & 72.4 & 63.3 & 1.51 & 67.5 & 61.6 & 59.5 & 1.60 & 60.5 \\
+\textsc{Clip-F} & 70.6 & 57.0 & 1.77 & 63.0 & 72.6 & 67.7 & 1.65 & 70.0 & 61.9 & 63.1 & 1.74 & 62.5 \\
+Shared rate, maximizing $J$ & 70.6 & 59.3 & 1.94 & 64.4 & 72.0 & 69.8 & 1.80 & 70.8 & 61.6 & 64.9 & 1.89 & 63.2 \\
+\balance{} & 68.6 & 62.9 & 2.15 & 65.6 & 70.5 & 71.9 & 1.92 & 71.1 & 60.4 & 67.5 & 2.04 & 63.8 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{Average precision and recall against the human references, groups per wheel, and EW-F (mean of three sampling runs). No decoder in this table uses labels.}
+\label{tab:profile}
+\end{table*}
 
 \begin{table}[!htb]
 \centering\small
@@ -741,6 +774,28 @@ Precision, least consistent fifth & 51.6 & 51.8 & 41.2 \\
 \label{tab:agreement}
 \end{table}
 
+\begin{table*}[!htb]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l ccc ccc}
+\toprule
+& \multicolumn{3}{c}{Qwen2.5-Omni-7B} & \multicolumn{3}{c}{MiniCPM-o-2.6} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+& MER25 & MER26 & OV & MER25 & MER26 & OV \\
+\midrule
+One size for all clips, equal words & \shortstack{+1.28\\[-1pt]{\scriptsize[0.70, 1.89]}} & \shortstack{+1.60\\[-1pt]{\scriptsize[0.98, 2.23]}} & \shortstack{+2.37\\[-1pt]{\scriptsize[1.56, 3.30]}} & \shortstack{+1.53\\[-1pt]{\scriptsize[0.99, 2.07]}} & \shortstack{+1.91\\[-1pt]{\scriptsize[1.29, 2.51]}} & \shortstack{+1.13\\[-1pt]{\scriptsize[0.51, 1.79]}} \\[4pt]
+One size for all clips, equal groups & \shortstack{+0.22\\[-1pt]{\scriptsize[$-$0.34, 0.78]}} & \shortstack{+0.82\\[-1pt]{\scriptsize[0.22, 1.38]}} & \shortstack{+1.91\\[-1pt]{\scriptsize[1.06, 2.82]}} & \shortstack{+0.71\\[-1pt]{\scriptsize[0.21, 1.22]}} & \shortstack{+1.68\\[-1pt]{\scriptsize[1.15, 2.21]}} & \shortstack{+0.92\\[-1pt]{\scriptsize[0.33, 1.53]}} \\[4pt]
+Sizes of \balance{}, shuffled & \shortstack{+3.33\\[-1pt]{\scriptsize[2.75, 3.89]}} & \shortstack{+3.37\\[-1pt]{\scriptsize[2.73, 4.04]}} & \shortstack{+3.50\\[-1pt]{\scriptsize[2.63, 4.41]}} & \shortstack{+2.89\\[-1pt]{\scriptsize[2.37, 3.39]}} & \shortstack{+2.90\\[-1pt]{\scriptsize[2.30, 3.46]}} & \shortstack{+2.87\\[-1pt]{\scriptsize[2.15, 3.56]}} \\[4pt]
+\textsc{Clip-F} ($\beta$), equal words & \shortstack{$-$0.31\\[-1pt]{\scriptsize[$-$0.83, 0.20]}} & \shortstack{+0.17\\[-1pt]{\scriptsize[$-$0.35, 0.72]}} & \shortstack{+0.55\\[-1pt]{\scriptsize[$-$0.21, 1.33]}} & \shortstack{+0.82\\[-1pt]{\scriptsize[0.24, 1.41]}} & \shortstack{+0.66\\[-1pt]{\scriptsize[0.14, 1.19]}} & \shortstack{+0.10\\[-1pt]{\scriptsize[$-$0.54, 0.74]}} \\[4pt]
+\textsc{Clip-F} ($\beta$), equal groups & \shortstack{$-$0.66\\[-1pt]{\scriptsize[$-$1.18, $-$0.13]}} & \shortstack{$-$0.14\\[-1pt]{\scriptsize[$-$0.68, 0.43]}} & \shortstack{$-$0.06\\[-1pt]{\scriptsize[$-$0.80, 0.72]}} & \shortstack{+0.29\\[-1pt]{\scriptsize[$-$0.29, 0.87]}} & \shortstack{+0.63\\[-1pt]{\scriptsize[0.10, 1.15]}} & \shortstack{$-$0.01\\[-1pt]{\scriptsize[$-$0.66, 0.66]}} \\[4pt]
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{EW-F of \balance{} minus that of predictions with the same average number of words or groups, with paired 95\% confidence intervals (first sampling run).}
+\label{tab:equalsize}
+\end{table*}
+
 \subsection{Components and Combination}
 \label{app:components}
 Table~\ref{tab:grid} gives the values behind Figure~\ref{fig:evidence}d for each benchmark. ``Words instead of groups'' computes precision and recall between sets of words; ``groups treated as independent'' computes expected recall from the support of each group as if groups occurred independently. A prediction is called new when its groups on the five wheels, taken together, differ from those of every sampled answer, and the diversity of a clip is the average Jaccard distance between the groups of two answers. Figure~\ref{fig:teaser}a varies the number of answers that must name a word for it to be predicted. The oracles of Figure~\ref{fig:teaser}c compare candidates with the human reference of a clip by their F-score: the best single answer is chosen among the sampled and the greedy answers, and the best combination among all sets of up to six of their words.
@@ -781,34 +836,6 @@ Table~\ref{tab:grid} gives the values behind Figure~\ref{fig:evidence}d for each
 \label{tab:grid}
 \end{table}
 
-\subsection{Size of the Predictions}
-\label{app:words}
-Table~\ref{tab:equalsize} compares predictions of equal average size. Uniform sizes keep the objective and the candidates of \balance{}; an average between two integers mixes both at random. For \textsc{Clip-F}, the weight $\beta$ is set so that both decoders predict the same average number of words or groups.
-
-\begin{table*}[!htb]
-\centering\small
-\setlength{\tabcolsep}{3pt}
-\begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{l ccc ccc}
-\toprule
-& \multicolumn{3}{c}{Qwen2.5-Omni-7B} & \multicolumn{3}{c}{MiniCPM-o-2.6} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}
-& MER25 & MER26 & OV & MER25 & MER26 & OV \\
-\midrule
-One size for all clips, equal words & \shortstack{+1.28\\[-1pt]{\scriptsize[0.70, 1.89]}} & \shortstack{+1.60\\[-1pt]{\scriptsize[0.98, 2.23]}} & \shortstack{+2.37\\[-1pt]{\scriptsize[1.56, 3.30]}} & \shortstack{+1.53\\[-1pt]{\scriptsize[0.99, 2.07]}} & \shortstack{+1.91\\[-1pt]{\scriptsize[1.29, 2.51]}} & \shortstack{+1.13\\[-1pt]{\scriptsize[0.51, 1.79]}} \\[4pt]
-One size for all clips, equal groups & \shortstack{+0.22\\[-1pt]{\scriptsize[$-$0.34, 0.78]}} & \shortstack{+0.82\\[-1pt]{\scriptsize[0.22, 1.38]}} & \shortstack{+1.91\\[-1pt]{\scriptsize[1.06, 2.82]}} & \shortstack{+0.71\\[-1pt]{\scriptsize[0.21, 1.22]}} & \shortstack{+1.68\\[-1pt]{\scriptsize[1.15, 2.21]}} & \shortstack{+0.92\\[-1pt]{\scriptsize[0.33, 1.53]}} \\[4pt]
-Sizes of \balance{}, shuffled & \shortstack{+3.33\\[-1pt]{\scriptsize[2.75, 3.89]}} & \shortstack{+3.37\\[-1pt]{\scriptsize[2.73, 4.04]}} & \shortstack{+3.50\\[-1pt]{\scriptsize[2.63, 4.41]}} & \shortstack{+2.89\\[-1pt]{\scriptsize[2.37, 3.39]}} & \shortstack{+2.90\\[-1pt]{\scriptsize[2.30, 3.46]}} & \shortstack{+2.87\\[-1pt]{\scriptsize[2.15, 3.56]}} \\[4pt]
-\textsc{Clip-F} ($\beta$), equal words & \shortstack{$-$0.31\\[-1pt]{\scriptsize[$-$0.83, 0.20]}} & \shortstack{+0.17\\[-1pt]{\scriptsize[$-$0.35, 0.72]}} & \shortstack{+0.55\\[-1pt]{\scriptsize[$-$0.21, 1.33]}} & \shortstack{+0.82\\[-1pt]{\scriptsize[0.24, 1.41]}} & \shortstack{+0.66\\[-1pt]{\scriptsize[0.14, 1.19]}} & \shortstack{+0.10\\[-1pt]{\scriptsize[$-$0.54, 0.74]}} \\[4pt]
-\textsc{Clip-F} ($\beta$), equal groups & \shortstack{$-$0.66\\[-1pt]{\scriptsize[$-$1.18, $-$0.13]}} & \shortstack{$-$0.14\\[-1pt]{\scriptsize[$-$0.68, 0.43]}} & \shortstack{$-$0.06\\[-1pt]{\scriptsize[$-$0.80, 0.72]}} & \shortstack{+0.29\\[-1pt]{\scriptsize[$-$0.29, 0.87]}} & \shortstack{+0.63\\[-1pt]{\scriptsize[0.10, 1.15]}} & \shortstack{$-$0.01\\[-1pt]{\scriptsize[$-$0.66, 0.66]}} \\[4pt]
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\caption{EW-F of \balance{} minus that of predictions with the same average number of words or groups, with paired 95\% confidence intervals (first sampling run).}
-\label{tab:equalsize}
-\end{table*}
-
-\subsection{Calibrated Support}
-\label{app:calibration}
 \begin{table*}[!htb]
 \centering\small
 \setlength{\tabcolsep}{4pt}
@@ -830,6 +857,14 @@ Best rate $\lambda$ & 2.24 & 1.49 & 1.63 & 1.97 & 1.19 & 1.52 \\
 Best rate minus $\lambda=1$ & +2.01 & +0.62 & +0.71 & +1.26 & +0.06 & +0.51 \\
 $\lambda=1.25$ minus $\lambda=1$ & +0.92 & +0.50 & +0.48 & +0.66 & +0.06 & +0.24 \\
 \midrule
+\multicolumn{7}{l}{\emph{Only the number of emotions corrected}} \\
+Best rate $\lambda$ & 2.01 & 1.69 & 1.95 & 1.57 & 1.16 & 1.43 \\
+\balance{} minus \textsc{Clip-F} & $-$0.01 & $-$0.03 & +0.45 & +0.29 & +0.36 & +0.40 \\
+\midrule
+\multicolumn{7}{l}{\emph{Only the relative support corrected}} \\
+Best rate $\lambda$ & 0.62 & 0.65 & 0.78 & 0.60 & 0.76 & 0.57 \\
+\balance{} minus \textsc{Clip-F} & $-$0.97 & $-$0.48 & +0.05 & $-$0.59 & +0.22 & $-$0.27 \\
+\midrule
 \multicolumn{7}{l}{\emph{Calibrated support}} \\
 Best rate $\lambda$ & 0.92 & 0.84 & 0.93 & 0.97 & 0.93 & 0.67 \\
 $\lambda=1.5$ minus $\lambda=1$ & $-$1.10 & $-$0.86 & $-$1.24 & $-$1.28 & $-$1.31 & $-$1.41 \\
@@ -843,11 +878,18 @@ Best rate $\lambda$ & 1.23 & 0.88 & 0.92 & 0.99 & 0.81 & 1.14 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Density of the references and rate $\lambda$. Differences are in points of EW-F (second and third blocks: mean of three sampling runs; others: first run).}
+\caption{Density of the references and rate $\lambda$. Differences are in points of EW-F (first and last blocks: first sampling run; others: mean of three).}
 \label{tab:density}
 \end{table*}
 
-For every wheel, isotonic regression maps the share of answers that name a group to the frequency with which such a group occurs in the references. The mapping for a clip is fitted on the other four of five random folds of the benchmark, so the reference of the clip itself is never used. Since only the probability of each group is known afterwards, the groups of a reference are treated as independent, which alone changes the EW-F of \balance{} by at most 0.3 points. The groups with little support mentioned in \S\ref{sec:number} are those named by at most one eighth of the answers, one in twelve on average. The best rate in Table~\ref{tab:density} remains between 0.69 and 1.06 with other folds or with logistic regression, and between 0.65 and 1.32 when the mapping is learned on the other two benchmarks. Calibration requires labels and serves only the analysis.
+\subsection{Size of the Predictions}
+\label{app:words}
+Table~\ref{tab:equalsize} compares predictions of equal average size. Uniform sizes keep the objective and the candidates of \balance{}; an average between two integers mixes both at random. For \textsc{Clip-F}, the weight $\beta$ is set so that both decoders predict the same average number of words or groups. The maximizer of $J$ in Table~\ref{tab:profile} is computed as in Appendix~\ref{app:v1proof}; it exceeds \textsc{Clip-F} by 0.7--1.4 points in the six cases, and every 95\% confidence interval excludes zero.
+
+\subsection{Calibrated Support}
+\label{app:calibration}
+
+For every wheel, isotonic regression maps the share of answers that name a group to the frequency with which such a group occurs in the references. The mapping for a clip is fitted on the other four of five random folds of the benchmark, so the reference of the clip itself is never used. Since only the probability of each group is known afterwards, the groups of a reference are treated as independent, which alone changes the EW-F of \balance{} by at most 0.3 points; before any correction, \balance{} then leads \textsc{Clip-F} by 1.62 and 1.64 points. Table~\ref{tab:density} also separates the two parts of the correction. The first multiplies the support of all groups by one factor per wheel, so that the expected number of groups equals the average size of the references; the second applies the calibrated support rescaled to the original number of groups. The groups with little support mentioned in \S\ref{sec:number} are those named by at most one eighth of the answers, one in twelve on average. The best rate in Table~\ref{tab:density} remains between 0.69 and 1.06 with other folds or with logistic regression, and between 0.65 and 1.32 when the mapping is learned on the other two benchmarks. Calibration requires labels and serves only the analysis.
 
 \subsection{Reference Density}
 \label{app:density}

@@ -18,7 +18,7 @@ This paper asks how many emotions to predict when no labels are available. It ta
 
 Our contributions are as follows:
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
-\item We formulate the number of emotions to predict in OV-MER as a decision problem under EW-F and show, building on results for corpus-level metrics, that the best decisions exchange precision for recall at the same rate on every clip.
+\item We formulate the number of emotions to predict in OV-MER as a decision problem under EW-F and show, building on results for corpus-level metrics, that the best decisions exchange precision for recall at the same rate on every clip. This rate determines how many emotions to keep.
 \item We derive \balance{}, a decoder that requires neither training nor labels, bound the cost of its equal weighting of precision and recall, and evaluate it on three benchmarks with two model families.
 \item We analyze the evidence: what sampled answers agree on (Figure~\ref{fig:teaser}b), whether one of them is sufficient (Figure~\ref{fig:teaser}c), and how many emotions to keep when each names fewer than a reference.
 \end{itemize}
