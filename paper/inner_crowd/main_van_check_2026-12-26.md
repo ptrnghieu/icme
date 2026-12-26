@@ -25,3 +25,15 @@ Biên dịch không lỗi, 23 trang. Abstract 189 từ. Chưa sửa gì trong b�
 - Mọi hình vẽ lại; chi phí suy luận và so với MER-R1 được đưa vào §4.2.
 - Bỏ 15 tài liệu, trong đó có Wan et al. (2026) và Thirukovalluru et al. (2024, Atomic Self-Consistency).
 - Chữ trong Bảng 2–5 còn khoảng 6,5–7 pt.
+
+## Nhận xét câu chuyện (đánh giá chuyên môn, 26/12/2026)
+
+Câu chuyện của `main_van.tex` chặt hơn `main.tex`; nên lấy làm bản chính. Mạnh lên ở ba chỗ: §3.4 nêu điều kiện thêm một cảm xúc; tách nguyên lý "một tỉ lệ chung cho mọi clip" khỏi lựa chọn λ = 1 (§4.3); mật độ nhãn được kiểm cả phía dày lẫn phía thưa (§5.3).
+
+Ba chỉnh đề xuất:
+
+1. **Giải thích kết quả ở benchmark thứ tư thay vì chỉ nêu.** Phần chính chưa nói vì sao mức hơn Clip-F ở EmoS-MELD không có ý nghĩa; lời giải chỉ nằm ở Hình 9d và Bảng 24. Số: bớt nhãn của ba bộ OV-MER còn một cảm xúc thì mức hơn giảm từ 1,69 / 1,70 xuống 0,46 / 0,33; trên chính các clip EmoS-MELD, giữ mọi cảm xúc có ít nhất một người chọn thì mức hơn là 1,04 [0,60; 1,50] / 1,21 [0,75; 1,68].
+   - Hai câu cuối abstract (abstract thành 190 từ): "Further analysis shows that a shared trade-off helps even without equal weighting. The advantage of \balance{} over per-clip optimization grows with the number of emotions named in the references, and is not significant on a fourth benchmark whose references name fewer emotions than the sampled answers."
+   - Thêm ở §5.3: "The advantage over \textsc{Clip-F} follows the same factor: reducing the references of the OV-MER benchmarks to one emotion lowers it from 1.7 to 0.5 and 0.3 points with the two models, whereas on EmoS-MELD it is significant when every emotion chosen by at least one annotator is kept (1.04 [0.60, 1.50] and 1.21 [0.75, 1.68])."
+2. **Nối lại với tiêu đề "Mixed Feelings".** Intro nên có lại câu: "A prediction with several emotions can therefore stand for mixed feelings, when they occur together, or for mixed evidence, when it remains open which of them is present." Khi đó đoạn "Mixtures and alternatives" ở §5.2 mới có chỗ dựa.
+3. **Bỏ bớt phần lệch mạch:** đoạn "Other models, prompts, and cost" (§4.2, 18 dòng) và đoạn "A complementary motivation" (§3.5, 13 dòng) chuyển xuống phụ lục, được khoảng một phần ba trang. Thống nhất "prediction cardinality" (11 lần) và "prediction size" (10 lần).
