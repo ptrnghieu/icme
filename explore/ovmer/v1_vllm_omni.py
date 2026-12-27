@@ -19,6 +19,10 @@ Family (--family, added 2026-12-12): qwen_omni (default, unchanged) or minicpmo 
 the same qwen-omni-utils frames, at most 16 uniformly kept because vLLM's MiniCPM-V/O processor caps a video at 16 frames, the same 16 kHz
 audio track and the same prompts; the user turn is '(<video>./</video>)\n(<audio>./</audio>)\n' + prompt as in vLLM's MiniCPM examples,
 rendered with the model's own tokenizer chat template; trust_remote_code=True, which vLLM requires for this model).
+gemma4 (google/gemma-4-E4B-it, pinned revision GEMMA4_REV, added 2026-12-27; plan ideas/F1_gemma4_plan_2026-12-27.md): the same frames (at
+most 32, the number vLLM plans for), their real time stamps, the same 16 kHz audio (at most 30 s, the limit of the model) and the same prompt;
+frames before and audio after the text, as the model card asks; no system prompt, thinking off (the default). On a T4, vLLM 0.34 first needs
+patch_vllm_t4.py.
 Usage: python v1_vllm_omni.py --items items.jsonl --out vllm_official.jsonl --prompt official|direct [--limit N (0 = all)] [--shard i/n]
         [--n 16] [--greedy 1] [--max_new 512] [--batch 4] [--model Qwen/Qwen2.5-Omni-3B] [--max_model_len 16384] [--gpu_util 0.90]
 """
@@ -97,6 +101,73 @@ def build_minicpmo(it, prompt, tok, tmp, max_pixels=None, modalities="avt", text
     return {"prompt": text, "multi_modal_data": mm}, time.time() - t, shape
 
 
+GEMMA4_REV = "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c"  # google/gemma-4-E4B-it main on 2026-12-27 (HF API)
+GEMMA4_MAX_FRAMES = 32  # vllm/model_executor/models/gemma4_mm.py _VIDEO_MAX_FRAMES (v0.34.0); 70 visual tokens per frame
+GEMMA4_MAX_AUDIO_S = 30  # model card, "Audio and Video Length"
+GEMMA4_STOP = [1, 106, 50]  # eos_token_id of generation_config.json: <eos>, <turn|>, <|tool_response>
+GEMMA4_BOS, GEMMA4_VIDEO, GEMMA4_AUDIO = 2, 258884, 258881  # <bos>, <|video|>, <|audio|> (config.json)
+GEMMA4_BATCHED_TOKENS = 4096  # above the largest video item (32 frames x 78 tokens = 2496)
+
+
+def gemma4_engine_kwargs(modalities="avt", max_num_batched_tokens=None):
+    """Engine settings for Gemma 4 E4B on two T4 GPUs: pinned revision, one video of at most 32 frames and one audio track per request, and the
+    only attention backend that takes its 512-wide heads there (Triton, with patch_vllm_t4.py)."""
+    return {"revision": GEMMA4_REV, "tokenizer_revision": GEMMA4_REV, "attention_backend": "TRITON_ATTN",
+            "max_num_batched_tokens": max_num_batched_tokens or GEMMA4_BATCHED_TOKENS,
+            "limit_mm_per_prompt": {"image": 0, "audio": int(modalities != "vt"),
+                                    "video": {"count": 1, "num_frames": GEMMA4_MAX_FRAMES} if modalities != "at" else 0}}
+
+
+def gemma4_media(it, tmp, max_pixels=None, modalities="avt"):
+    """(frames uint8 (T, H, W, 3), video metadata, audio at 16 kHz, seconds of audio before the 30 s cut); None for a modality left out.
+    Frames are those of the other families; the time stamp of frame i is i / sampled frames per second."""
+    from qwen_omni_utils import process_mm_info
+    frames = meta = audio = None; sec = 0.0
+    if modalities != "at":
+        video = {"type": "video", "video": it["video"]}
+        if max_pixels:
+            video["max_pixels"] = max_pixels
+        _, _, vids, kw = process_mm_info([{"role": "user", "content": [video]}], use_audio_in_video=False, return_video_kwargs=True)
+        frames = vids[0].permute(0, 2, 3, 1).clamp(0, 255).round().to("cpu").numpy().astype("uint8")
+        n, fps = len(frames), float(kw["fps"][0]); keep = keep_frames(n, GEMMA4_MAX_FRAMES)
+        frames = frames[keep]
+        meta = {"fps": fps, "duration": n / fps, "total_num_frames": n, "frames_indices": keep, "video_backend": "opencv", "do_sample_frames": False}
+    if modalities != "vt":
+        audio = load_audio(it["video"], tmp); sec = len(audio) / 16000
+        audio = audio[: GEMMA4_MAX_AUDIO_S * 16000]
+    return frames, meta, audio, sec
+
+
+def gemma4_request(turn, tok, frames=None, meta=None, audio=None):
+    """vLLM input: frames, then the text, then the audio, in one user turn of the model's chat template (thinking off)."""
+    content = ([{"type": "video"}] if frames is not None else []) + [{"type": "text", "text": turn}] + ([{"type": "audio"}] if audio is not None else [])
+    text = tok.apply_chat_template([{"role": "user", "content": content}], tokenize=False, add_generation_prompt=True)
+    mm = {}
+    if frames is not None:
+        mm["video"] = [(frames, meta)]
+    if audio is not None:
+        mm["audio"] = [(audio, 16000)]
+    ids = tok.encode(text, add_special_tokens=False)  # token ids, so that the prompt has exactly one <bos> whatever the engine adds to a string
+    assert ids.count(GEMMA4_BOS) == 1 and ids[0] == GEMMA4_BOS, "one <bos> at the start expected"
+    return {"prompt_token_ids": ids, **({"multi_modal_data": mm} if mm else {})}
+
+
+def build_gemma4(it, prompt, tok, tmp, max_pixels=None, modalities="avt", text_turn=None):
+    """Gemma 4 input with the same frames, audio and prompt text as build()."""
+    assert modalities in MODALITIES, modalities
+    t = time.time()
+    if text_turn is not None:
+        turn = text_turn
+    elif prompt == "direct":
+        turn = PROMPT_DIRECT.format(sub=it.get("sub", ""))
+    elif prompt == "agrl":
+        turn = PROMPT_AGRL.format(sub=it.get("sub", ""))
+    else:
+        turn = (PROMPT_AUDIO if modalities == "at" else PROMPT_OFFICIAL).format(sub=it.get("sub", ""))
+    frames, meta, audio, _ = gemma4_media(it, tmp, max_pixels, modalities)
+    return gemma4_request(turn, tok, frames, meta, audio), time.time() - t, tuple(frames.shape) if frames is not None else (0, 0, 0, 0)
+
+
 PIXEL_LEVELS = [None, 256 * 28 * 28, 128 * 28 * 28]  # = t1_describe.PIXEL_LEVELS
 
 
@@ -158,17 +229,22 @@ def main(a):
         from transformers import AutoTokenizer
         proc = tk = AutoTokenizer.from_pretrained(a.model, trust_remote_code=True, revision=MINICPMO_REV)
         bld = lambda it, mp=None: build_minicpmo(it, a.prompt, tk, tmp, mp, modalities=a.modalities)  # noqa: E731
+    elif a.family == "gemma4":
+        from transformers import AutoTokenizer
+        proc = tk = AutoTokenizer.from_pretrained(a.model, revision=GEMMA4_REV)
+        bld = lambda it, mp=None: build_gemma4(it, a.prompt, tk, tmp, mp, modalities=a.modalities)  # noqa: E731
     else:
         proc = AutoProcessor.from_pretrained(a.model)
         tk = proc.tokenizer
         bld = lambda it, mp=None: build(it, a.prompt, proc, tmp, mp, modalities=a.modalities)  # noqa: E731
-    stop_ids = [tk.convert_tokens_to_ids(t) for t in END_TOKENS]
+    stop_ids = GEMMA4_STOP if a.family == "gemma4" else [tk.convert_tokens_to_ids(t) for t in END_TOKENS]
     assert all(isinstance(x, int) and x >= 0 for x in stop_ids), stop_ids
     llm = LLM(model=a.model, dtype="half", max_model_len=a.max_model_len, max_num_seqs=a.max_num_seqs,
               gpu_memory_utilization=a.gpu_util, enforce_eager=bool(a.eager),
-              **({} if a.family == "minicpmo" else {"limit_mm_per_prompt": {"audio": int(a.modalities != "vt"), "video": int(a.modalities != "at")}}),
+              **({} if a.family in ("minicpmo", "gemma4") else {"limit_mm_per_prompt": {"audio": int(a.modalities != "vt"), "video": int(a.modalities != "at")}}),
               seed=0, trust_remote_code=a.family == "minicpmo", tensor_parallel_size=a.tp, disable_custom_all_reduce=True,
-              **(minicpmo_engine_kwargs(a.modalities, a.max_num_batched_tokens) if a.family == "minicpmo" else {}))
+              **(minicpmo_engine_kwargs(a.modalities, a.max_num_batched_tokens) if a.family == "minicpmo" else
+                 gemma4_engine_kwargs(a.modalities, a.max_num_batched_tokens) if a.family == "gemma4" else {}))
     sp_samp = SamplingParams(n=a.n, temperature=1.0, top_p=1.0, min_p=0.05, max_tokens=a.max_new, stop_token_ids=stop_ids, seed=a.seed)
     sp_greedy = SamplingParams(n=1, temperature=0.0, max_tokens=a.max_new, stop_token_ids=stop_ids)
     t0 = time.time()
@@ -244,7 +320,7 @@ if __name__ == "__main__":
     ap.add_argument("--eager", type=int, default=1); ap.add_argument("--hours", type=float, default=3)
     ap.add_argument("--cfg", default="S2", help="tag written to every line (t1_extract.py keeps it)")
     ap.add_argument("--tp", type=int, default=1, help="tensor parallel GPUs (Omni-7B on two T4)")
-    ap.add_argument("--family", choices=["qwen_omni", "minicpmo"], default="qwen_omni")
-    ap.add_argument("--max_num_batched_tokens", type=int, default=0, help="MiniCPM-o only; 0 = MINICPMO_BATCHED_TOKENS")
+    ap.add_argument("--family", choices=["qwen_omni", "minicpmo", "gemma4"], default="qwen_omni")
+    ap.add_argument("--max_num_batched_tokens", type=int, default=0, help="MiniCPM-o and Gemma 4 only; 0 = the default of the family")
     ap.add_argument("--modalities", choices=MODALITIES, default="avt", help="avt (default), at (audio + subtitle), vt (frames + subtitle)")
     main(ap.parse_args())
