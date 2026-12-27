@@ -116,7 +116,7 @@ Kết quả thô lưu trong scratchpad của phiên:
 | Light-MER (0.6B) | 2607.12787 Bảng 1 | ACM MM 2026 | 63,28 | M-GRPO; AffectGPT tái chạy 57,03 |
 | AffectGPT + LAMR | 2611.11907 Bảng 1 | ACM MM 2026 | 61,04 | **không huấn luyện**, can thiệp attention; AffectGPT tái chạy 59,44 |
 | EmoAgent-R1 | 2607.21013 | ACM MM 2026 | 64,29 | chỉ video + text |
-| VEENA | 2605.21980 | ICML 2026 | 49,86 (Qwen3-VL-8B) | không huấn luyện, chỉ video + text |
+| VEENA | 2605.21980 | ICML 2026 | 49,86 (Qwen3-VL-8B; không can thiệp: 47,04; Bảng 5) | không huấn luyện. **Đính chính 27/12/2026:** input chỉ là khung hình giữa clip, prompt in trong bài không có phụ đề (Phụ lục A.1), nên không phải V+T |
 | Preprint: MER-R1 70,68; AffectVerse 66,50; Emotion-LLaMAv2 64,00; OmniOPSD 59,52 | | arXiv | | Qwen2.5-Omni-7B zero-shot được báo 63,36 (AffectVerse) và 53,13 (Emotion-LLaMAv2) |
 **BỊ CHẶN (không có full text):** MAGIC-MER (ACM MM 2026; ACM DL), CIAR "Cognitively-Inspired Adaptive Reasoning" (ACM MM 2026; ACM DL), Clue2Emo (ICASSP 2026; IEEE). README repo MAGIC-MER không có bảng số. Cần user tải PDF.
 

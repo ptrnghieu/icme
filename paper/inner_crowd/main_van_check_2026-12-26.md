@@ -18,6 +18,8 @@ Biên dịch không lỗi, 23 trang. Abstract 189 từ. Chưa sửa gì trong b�
 7. §4.2, mức 0.85 [0.35, 1.32] dẫn về Bảng 16, nhưng bảng đó chỉ có EW-F. Số này nằm ở chữ của Phụ lục A.3.6 (`app:emos`).
 8. §5 không còn nói các số lấy từ lượt lấy mẫu thứ nhất (câu này đang bị comment ở đầu §5). Bảng 5b ghi "three runs", nhưng hàng "Best rate" là của lượt 1; theo trung bình ba lượt thì OV-MERD+ là 1,75 và EmoS-MELD là 0,7.
 
+9. **Bảng so với các hệ khác (Bảng 15 của `main_van.tex`, Bảng 2 của `main.tex`), thêm ngày 27/12:** VEENA 49,86 đang ở cột V+T, nhưng bài đó chỉ đưa vào khung hình giữa clip và prompt không có phụ đề (arXiv 2605.21980, Phụ lục A.1). Lỗi do ghi chú cũ của mình. Sửa: giữ dòng này, thêm chú thích "Uses only the middle frame of each clip, without subtitles." EmoAgent-R1 (cùng cột) đã kiểm lại: dùng hình và phụ đề, đúng cột.
+
 ## Khác biệt lớn so với `main.tex`
 
 - Thêm EmoS-MELD làm benchmark thứ tư (nhãn thưa), có trong abstract, Bảng 1, §5.3, Conclusion.
