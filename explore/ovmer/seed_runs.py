@@ -11,7 +11,7 @@ Parts
   F1  LLM fusion of the stored Omni-7B runs 2 and 3 (text only; needs desc_O7r2_*.jsonl and desc_O7r3_*.jsonl as notebook input);
   F2  LLM fusion of the stored MiniCPM-o run 1 (text only; needs desc_MCavt_*.jsonl as notebook input);
   G4_A, G4_B, G4_D  Gemma 4 E4B, run 1 (seed 1000), on MER2025-FG, OV-MERD+, MER2026-FG: 16 sampled answers + greedy, extraction (notebooks 44;
-      plan: ideas/F1_gemma4_plan_2026-12-27.md). Items, subtitles, labels and example answers stay out of the output folder and the log.
+      plan: ideas/F1_gemma4_plan_2026-12-27.md); G4r2_A, G4r2_D, G4r3_A, G4r3_D and G4r23_B (both runs): seeds 2000 and 3000. Items, subtitles, labels and example answers stay out of the output folder and the log.
 All settings other than the seed are those of run 1 (notebooks 33, 38, 40), and the Python packages are resolved as of run 1.
 
 Gate before the full run: clips and subtitles identical to run 1 (fingerprint), frames and audio of the first clips (n3_qa_inputs.py), a smoke
@@ -55,15 +55,22 @@ def _mc(run, seed):
 
 # ref = prompt tokens of the smoke clips in run 1
 _AT, _VT = [210, 235, 203, 230, 159, 234], [1225, 1471, 1218, 1079, 803, 1589]
+# opts: engine settings in the order tried by the gate; the first that passes is used for the whole part
+_G4OPT = ["--max_model_len 8192 --joint 1 --batch 8 --max_num_seqs 136", "--max_model_len 8192 --joint 1 --batch 4 --max_num_seqs 68",
+          "--max_model_len 8192 --batch 4 --max_num_seqs 64"]
+
+
+def _g4(s, *runs):
+    return dict(sets=s, shard=None, usc=False, fuse=False, quiet=True, smoke=16,
+                conds=[dict(tag=f"G4{r}", model=G4, rev=G4_REV, family="gemma4", mod="avt", seed=seed, ref=None, max_new=768, opts=_G4OPT) for r, seed in runs])
+
+
 PARTS = {**_mc("r2", 2000), **_mc("r3", 3000),
          "T2": dict(sets="B", shard=None, usc=False, fuse=False,
                     conds=[dict(tag=f"O7{m}{r}", model=M7, family="qwen_omni", mod=m, seed=s, ref=ref)
                            for r, s in (("r2", 2000), ("r3", 3000)) for m, ref in (("at", _AT), ("vt", _VT))]),
-         # opts: engine settings in the order tried by the gate; the first that passes is used for the whole part
-         **{f"G4_{s}": dict(sets=s, shard=None, usc=False, fuse=False, quiet=True, smoke=16,
-                            conds=[dict(tag="G4r1", model=G4, rev=G4_REV, family="gemma4", mod="avt", seed=1000, ref=None, max_new=768,
-                                        opts=["--max_model_len 8192 --joint 1 --batch 8 --max_num_seqs 136", "--max_model_len 8192 --joint 1 --batch 4 --max_num_seqs 68",
-                                              "--max_model_len 8192 --batch 4 --max_num_seqs 64"])]) for s in "ABD"},
+         **{f"G4_{s}": _g4(s, ("r1", 1000)) for s in "ABD"}, **{f"G4{r}_{s}": _g4(s, (r, seed)) for r, seed in (("r2", 2000), ("r3", 3000)) for s in "AD"},
+         "G4r23_B": _g4("B", ("r2", 2000), ("r3", 3000)),
          "F1": dict(fusion={"O7r2": "desc_O7r2_{}.jsonl", "O7r3": "desc_O7r3_{}.jsonl"}),
          "F2": dict(fusion={"MCr1": "desc_MCavt_{}.jsonl"})}
 FUSE_SETS = "ABD"  # the three benchmarks of the paper
@@ -428,8 +435,8 @@ def gate(J):
         q = subprocess.run([J.vpy, f"{HERE}/n3_qa_inputs.py", "--items", J.smoke_path, "--n", str(J.n_smoke)], capture_output=True, text=True, env=J.env)
         lines += q.stdout.strip().splitlines(); oks.append("INPUT QA PASS" in q.stdout); done = set()
         for c in J.p["conds"]:
-            if (c["model"], c["mod"]) in done:  # the second seed uses the same model and inputs
-                continue
+            if (c["model"], c["mod"]) in done:  # the second seed uses the same model, inputs and engine settings
+                c["args"] = next(x.get("args", "") for x in J.p["conds"] if (x["model"], x["mod"]) == (c["model"], c["mod"])); continue
             done.add((c["model"], c["mod"])); d, l = f"{S}/desc_{c['tag']}.jsonl", f"{S}/labels_{c['tag']}.jsonl"
             for o in c.get("opts", [""]):
                 c["args"] = o; t = time.time(); call(gen_cmd(J, c, J.smoke_path, d), d, J.n_smoke); n = len(keys(d))

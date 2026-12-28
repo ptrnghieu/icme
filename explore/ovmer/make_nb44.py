@@ -1,15 +1,18 @@
-"""Builds nb44/44_01 ... 44_03: Gemma 4 E4B, run 1, on the three OV-MER benchmarks (driver: seed_runs.py, parts G4_*; plan:
+"""Builds nb44/44_01 ... 44_08: Gemma 4 E4B on the three OV-MER benchmarks, runs 1 to 3 (driver: seed_runs.py, parts G4*; plan:
 ideas/F1_gemma4_plan_2026-12-27.md). Usage: python make_nb44.py [OUTDIR]"""
 import json, os, sys
 import make_nb42 as M
 
-NB = [("44_01_gemma4_mer25", "G4_A", "MER2025-FG", 1000, "5–9"), ("44_02_gemma4_mer26", "G4_D", "MER2026-FG", 998, "5–9"), ("44_03_gemma4_ovmerd", "G4_B", "OV-MERD+", 532, "3–5")]
+NB = [("44_01_gemma4_mer25", "G4_A", "MER2025-FG", 1000, "5–9"), ("44_02_gemma4_mer26", "G4_D", "MER2026-FG", 998, "5–9"), ("44_03_gemma4_ovmerd", "G4_B", "OV-MERD+", 532, "3–5"),
+      ("44_04_gemma4_r2_mer25", "G4r2_A", "MER2025-FG, lượt 2 (seed 2000)", 1000, "5–9"), ("44_05_gemma4_r2_mer26", "G4r2_D", "MER2026-FG, lượt 2 (seed 2000)", 998, "5–9"),
+      ("44_06_gemma4_r3_mer25", "G4r3_A", "MER2025-FG, lượt 3 (seed 3000)", 1000, "5–9"), ("44_07_gemma4_r3_mer26", "G4r3_D", "MER2026-FG, lượt 3 (seed 3000)", 998, "5–9"),
+      ("44_08_gemma4_r2r3_ovmerd", "G4r23_B", "OV-MERD+, lượt 2 và 3 (seed 2000, 3000)", 1064, "5–9")]
 
 
 def head(name, part, bench, clips, hours):
     return f"""# Notebook {name[:5]}: Gemma 4 E4B trên {bench}
 
-**Việc làm:** sinh 16 câu trả lời + greedy cho {clips} clip → trích nhãn. Ước lượng {hours} giờ, vừa một session. Notebook không chấm điểm.
+**Việc làm:** sinh 16 câu trả lời + greedy cho {clips} {'lượt ' if part == 'G4r23_B' else ''}clip → trích nhãn. Ước lượng {hours} giờ, vừa một session. Notebook không chấm điểm.
 
 **Làm trước tiên: để notebook ở chế độ private** (nút Share → Private). Output chứa văn bản dẫn xuất từ data MER, điều khoản không cho chia sẻ.
 
