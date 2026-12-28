@@ -111,8 +111,11 @@ GEMMA4_BATCHED_TOKENS = 4096  # above the largest video item (32 frames x 78 tok
 
 def gemma4_engine_kwargs(modalities="avt", max_num_batched_tokens=None):
     """Engine settings for Gemma 4 E4B on two T4 GPUs: pinned revision, one video of at most 32 frames and one audio track per request, and the
-    only attention backend that takes its 512-wide heads there (Triton, with patch_vllm_t4.py)."""
+    only attention backend that takes its 512-wide heads there (Triton, with patch_vllm_t4.py). The checkpoint's config asks for bfloat16 in the
+    audio and vision encoders; vLLM builds their linear layers in fp16 and the rest as configured, and the audio encoder then stops with a type
+    error, so both encoders are set to fp16 as a whole (embeddings within 0.4% and 1.7% of fp32 on three CREMA-D clips; bfloat16: 2.7%, 6.5%)."""
     return {"revision": GEMMA4_REV, "tokenizer_revision": GEMMA4_REV, "attention_backend": "TRITON_ATTN",
+            "hf_overrides": {"audio_config": {"dtype": "float16"}, "vision_config": {"dtype": "float16"}},
             "max_num_batched_tokens": max_num_batched_tokens or GEMMA4_BATCHED_TOKENS,
             "limit_mm_per_prompt": {"image": 0, "audio": int(modalities != "vt"),
                                     "video": {"count": 1, "num_frames": GEMMA4_MAX_FRAMES} if modalities != "at" else 0}}

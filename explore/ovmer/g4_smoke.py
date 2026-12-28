@@ -1,6 +1,6 @@
 """Driver of nb43/43_gemma4_smoke.ipynb: does Gemma 4 E4B run on Kaggle's two T4 GPUs with video, audio and subtitle, and at what speed?
 Plan and gates (written before any output): ideas/F1_gemma4_plan_2026-12-27.md. 40 clips of OV-MERD+; no reference label is read, nothing is
-scored. Data, environment and process handling are those of seed_runs.py (notebooks 42). Outputs hold MER-derived text: keep them private.
+scored, and the printed log holds no clip text. Data, environment and process handling are those of seed_runs.py (notebooks 42). Outputs hold MER-derived text: keep them private.
 Notebook cells: J = start(); prepare(J); engine(J); answers(J); finish(J). A failure in one step is reported and packed, never hidden."""
 import glob, json, os, statistics, subprocess, sys, tarfile, time, traceback
 
@@ -41,9 +41,9 @@ def pick(items, n):
 
 
 def prepare(J):
-    items = S.build_items("B")["B"]; J.items = pick(items, N); J.path = S.out(J, "items", "smoke")
+    items = S.build_items("B")["B"]; J.items = pick(items, N); J.path = f"{S.WORK}/items_{PART}_smoke.jsonl"  # not in the output folder
     with open(J.path, "w", encoding="utf-8") as f:
-        f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in J.items)
+        f.writelines(json.dumps({k: v for k, v in r.items() if k != "gt"}, ensure_ascii=False) + "\n" for r in J.items)
     for m, rev in ((G4, REV), (S.MX, None)):
         c = f"from huggingface_hub import snapshot_download; snapshot_download('{m}'" + (f", revision='{rev}')" if rev else ")")
         if not any(subprocess.run([sys.executable, "-c", c]).returncode == 0 for _ in range(3)):
@@ -105,9 +105,6 @@ def engine(J):
     if J.cfg is None:
         J.gates["engine"] = False; return
     R = S.read(probe); L, g = P.summary(J.items, R); J.lines += L; J.gates.update(g); print("\n".join(L), flush=True)
-    sub = {it["key"]: it.get("sub", "") for it in J.items}
-    for r in [r for r in R if r["kind"] == "text"] + [r for r in R if r["kind"] == "audio"][:8] + [r for r in R if r["kind"] == "video"][:8]:
-        print(f"[{r['kind']}]", repr(r["text"][:420]), f"| subtitle: {sub[r['key']]!r}" if r["kind"] == "audio" else "", flush=True)
     pack(J)
 
 
@@ -142,8 +139,6 @@ def answers(J):
     J.lines.append(f"for information: words per answer {sum(w) / max(1, len(w)):.2f} | distinct words of a clip's 16 answers {statistics.mean([len(set().union(*v)) for v in W.values()] or [0]):.1f} | "
                    f"median share of distinct words in a description {statistics.median(rep or [0]):.2f}, lowest {min(rep or [0]):.2f}")
     print("\n".join(J.lines[-4:]), flush=True)
-    for k in list(R)[:4]:
-        print(f"[{k}] greedy:", repr((R[k].get("greedy") or "")[:700])); print("   labels:", L[k]["samples"][:6] if k in L else None, flush=True)
 
 
 def pack(J):
