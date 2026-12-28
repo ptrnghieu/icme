@@ -224,7 +224,8 @@ def main(a):
     done = set()
     if os.path.exists(a.out):
         done = {json.loads(l)["key"] for l in open(a.out) if json.loads(l).get("ok")}
-    todo = [it for it in items if it["key"] not in done]
+    tried = {json.loads(l)["key"] for l in open(a.out)} - done if os.path.exists(a.out) else set()
+    todo = sorted([it for it in items if it["key"] not in done], key=lambda it: it["key"] in tried)  # clips that failed before come last
     print(f"vLLM smoke | prompt {a.prompt} | modalities {a.modalities} | clips {len(items)} | to do {len(todo)}", flush=True)
     if not todo:
         return
@@ -273,6 +274,10 @@ def main(a):
                 continue
             def run(inps_):
                 tg = time.time()
+                if a.joint and a.greedy:  # one call: a decoding step costs the same for 4 and for 64 sequences; the time is booked under samples
+                    o_ = llm.generate([dict(x) for x in inps_] + [dict(x) for x in inps_], sampling_params=[sp_greedy] * len(inps_) + [sp_samp] * len(inps_), use_tqdm=False)
+                    assert len(o_) == 2 * len(inps_) and all(len(o.outputs) == 1 for o in o_[:len(inps_)]) and all(len(o.outputs) == a.n for o in o_[len(inps_):])
+                    return o_[:len(inps_)], o_[len(inps_):], 0.0, time.time() - tg
                 g_ = llm.generate(inps_, sampling_params=sp_greedy, use_tqdm=False) if a.greedy else None
                 tgr = time.time() - tg; ts = time.time()
                 s_ = llm.generate(inps_, sampling_params=sp_samp, use_tqdm=False)
@@ -292,6 +297,10 @@ def main(a):
                 for j, r in enumerate(recs):
                     write(r, g, s, j, t_greedy, t_samp, len(recs))
             except Exception as e:  # noqa: BLE001  -> retry clip by clip, stepping down the resolution
+                if type(e).__name__ == "EngineDeadError":  # nothing can run in this process any more: the caller starts a new one
+                    for r in recs:
+                        fo.write(json.dumps(dict(key=r["key"], ds=r["ds"], ok=False, engine="vllm", err="EngineDeadError")) + "\n")
+                    fo.close(); print("engine dead: leaving", flush=True); os._exit(5)
                 print("batch failed:", type(e).__name__, str(e)[:300], "-> one clip at a time", flush=True)
                 for r in recs:
                     it = next(x for x in batch if x["key"] == r["key"]); err = ""
@@ -317,7 +326,7 @@ if __name__ == "__main__":
     ap.add_argument("--seed", type=int, default=1000)  # per-request sampling seed (1000 = all earlier runs; addendum 7 item 06 uses 2000, 3000)
     ap.add_argument("--items"); ap.add_argument("--out"); ap.add_argument("--prompt", choices=PROMPTS, default="official")
     ap.add_argument("--limit", type=int, default=0); ap.add_argument("--shard", default=""); ap.add_argument("--n", type=int, default=16)
-    ap.add_argument("--greedy", type=int, default=1); ap.add_argument("--max_new", type=int, default=512); ap.add_argument("--batch", type=int, default=4)
+    ap.add_argument("--joint", type=int, default=0, help="1: greedy and sampled requests in one engine call"); ap.add_argument("--greedy", type=int, default=1); ap.add_argument("--max_new", type=int, default=512); ap.add_argument("--batch", type=int, default=4)
     ap.add_argument("--model", default="Qwen/Qwen2.5-Omni-3B"); ap.add_argument("--max_model_len", type=int, default=16384)
     ap.add_argument("--max_num_seqs", type=int, default=64); ap.add_argument("--gpu_util", type=float, default=0.90)
     ap.add_argument("--eager", type=int, default=1); ap.add_argument("--hours", type=float, default=3)

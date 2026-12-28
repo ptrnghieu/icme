@@ -9,7 +9,9 @@ Parts
       and the two halves of EmoS-MELD (C1, C2): 16 sampled answers + greedy, extraction, USC-text, USC-self, LLM fusion;
   T2  Omni-7B with A+T and V+T on OV-MERD+, seeds 2000 and 3000: 16 sampled answers + greedy, extraction;
   F1  LLM fusion of the stored Omni-7B runs 2 and 3 (text only; needs desc_O7r2_*.jsonl and desc_O7r3_*.jsonl as notebook input);
-  F2  LLM fusion of the stored MiniCPM-o run 1 (text only; needs desc_MCavt_*.jsonl as notebook input).
+  F2  LLM fusion of the stored MiniCPM-o run 1 (text only; needs desc_MCavt_*.jsonl as notebook input);
+  G4_A, G4_B, G4_D  Gemma 4 E4B, run 1 (seed 1000), on MER2025-FG, OV-MERD+, MER2026-FG: 16 sampled answers + greedy, extraction (notebooks 44;
+      plan: ideas/F1_gemma4_plan_2026-12-27.md). Items, subtitles, labels and example answers stay out of the output folder and the log.
 All settings other than the seed are those of run 1 (notebooks 33, 38, 40), and the Python packages are resolved as of run 1.
 
 Gate before the full run: clips and subtitles identical to run 1 (fingerprint), frames and audio of the first clips (n3_qa_inputs.py), a smoke
@@ -27,6 +29,7 @@ BUDGET_H = float(os.environ.get("NB42_BUDGET_H", "10.3"))  # Kaggle ends a sessi
 POLL = float(os.environ.get("NB42_POLL", "30")); REPORT = float(os.environ.get("NB42_REPORT", "600"))
 
 MC, MC_REV = "openbmb/MiniCPM-o-2_6", "cf0b69a6118cd3b2c90bb37f3f4366e2fba802ab"
+G4, G4_REV = "google/gemma-4-E4B-it", "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c"
 M7, MX = "Qwen/Qwen2.5-Omni-7B", "Qwen/Qwen2.5-7B-Instruct"
 AGPT = ("https://github.com/zeroQiaoba/AffectGPT", "95b9257758df29fa6481c138252cdd317cce1735")
 EMOS = ("https://github.com/NLP2CT/EmoS", "4fd2d8cf287ac28282d7c5525738647b404d4a75")
@@ -56,6 +59,11 @@ PARTS = {**_mc("r2", 2000), **_mc("r3", 3000),
          "T2": dict(sets="B", shard=None, usc=False, fuse=False,
                     conds=[dict(tag=f"O7{m}{r}", model=M7, family="qwen_omni", mod=m, seed=s, ref=ref)
                            for r, s in (("r2", 2000), ("r3", 3000)) for m, ref in (("at", _AT), ("vt", _VT))]),
+         # opts: engine settings in the order tried by the gate; the first that passes is used for the whole part
+         **{f"G4_{s}": dict(sets=s, shard=None, usc=False, fuse=False, quiet=True, smoke=16,
+                            conds=[dict(tag="G4r1", model=G4, rev=G4_REV, family="gemma4", mod="avt", seed=1000, ref=None, max_new=768,
+                                        opts=["--max_model_len 8192 --joint 1 --batch 8 --max_num_seqs 136", "--max_model_len 8192 --joint 1 --batch 4 --max_num_seqs 68",
+                                              "--max_model_len 8192 --batch 4 --max_num_seqs 64"])]) for s in "ABD"},
          "F1": dict(fusion={"O7r2": "desc_O7r2_{}.jsonl", "O7r3": "desc_O7r3_{}.jsonl"}),
          "F2": dict(fusion={"MCr1": "desc_MCavt_{}.jsonl"})}
 FUSE_SETS = "ABD"  # the three benchmarks of the paper
@@ -270,19 +278,21 @@ def prepare(J):
             J.descs[tag] = ",".join(f"{KOUT}/{f}" for f in files)
         models = [(MX, None)]
     else:
-        restore(J, [f"*_{J.part}_*.jsonl", f"qa_{J.part}.md", f"retry_{J.part}_*.done"])
+        restore(J, [f"*_{J.part}_*.jsonl", f"qa_{J.part}.md", f"opts_{J.part}.md", f"retry_{J.part}_*.done"])
         got = build_items(p["sets"])
         J.items = [it for s in p["sets"] for it in got[s]]
         if p["shard"]:
             i, n = p["shard"]; J.items = J.items[i::n]
-        per = SMOKE // len(p["sets"])
+        J.n_smoke = p.get("smoke", SMOKE); per = J.n_smoke // len(p["sets"])
+        if p.get("quiet"):  # no model or script of this part reads the reference
+            J.items = [{k: v for k, v in it.items() if k != "gt"} for it in J.items]
         J.smoke = [it for s in p["sets"] for it in [x for x in J.items if x["ds"] == SETS[s][0]][:per]]
-        J.items_path, J.smoke_path = out(J, "items", "all"), f"{WORK}/items_smoke.jsonl"
+        J.items_path, J.smoke_path = f"{WORK}/items_{J.part}.jsonl" if p.get("quiet") else out(J, "items", "all"), f"{WORK}/items_smoke.jsonl"
         for path, R in ((J.items_path, J.items), (J.smoke_path, J.smoke)):
             with open(path, "w", encoding="utf-8") as f:
                 f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in R)
         print(f"items {len(J.items)} | with subtitle {sum(1 for r in J.items if r.get('sub'))}", flush=True)
-        models = [(MX, None)] + sorted({(c["model"], MC_REV if c["model"] == MC else None) for c in p["conds"]}, key=str)
+        models = [(MX, None)] + sorted({(c["model"], MC_REV if c["model"] == MC else c.get("rev")) for c in p["conds"]}, key=str)
     for m, rev in models:
         c = f"from huggingface_hub import snapshot_download; snapshot_download('{m}'" + (f", revision='{rev}')" if rev else ")")
         for i in range(3):
@@ -295,6 +305,8 @@ def prepare(J):
     J.env = dict(os.environ, PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True", VLLM_WORKER_MULTIPROC_METHOD="spawn", CUDA_VISIBLE_DEVICES="0,1",
                  MPLBACKEND="Agg")
     J.versions = versions(J.vpy); print(J.versions, flush=True)
+    if any(c["family"] == "gemma4" for c in p.get("conds", [])):
+        sh(f"{J.vpy} {HERE}/patch_vllm_t4.py --level 1")
     if "fusion" not in p:
         for reader in ("torchcodec", "decord"):
             J.env["FORCE_QWENVL_VIDEO_READER"] = reader
@@ -352,7 +364,7 @@ def stage(J, name, cmd, path, target, min_h=0.4, reserve_h=0.25, ok_only=True, a
 
 def gen_cmd(J, c, items_path, dst, extra=""):
     return (f"{J.vpy} {HERE}/v1_vllm_omni.py --model {c['model']} --family {c['family']} --modalities {c['mod']} --tp 2 --items {items_path} "
-            f"--out {dst} --prompt official --max_new 512 --cfg S2 --seed {c['seed']} {extra}")
+            f"--out {dst} --prompt official --max_new {c.get('max_new', 512)} --cfg S2 --seed {c['seed']} {c.get('args', '')} {extra}")
 
 
 def ext_cmd(J, d, l):
@@ -382,6 +394,9 @@ def gate(J):
     """Automatic QA gate; J.ok = True lets run() start the full job. The printed answers are MER-derived: keep the notebook private."""
     qa = f"{KOUT}/qa_{J.part}.md"
     if os.path.exists(qa) and open(qa).read().strip().endswith("PASS"):
+        if os.path.exists(f"{KOUT}/opts_{J.part}.md"):
+            for c in J.p["conds"]:
+                c["args"] = open(f"{KOUT}/opts_{J.part}.md").read().strip()
         print("gate already passed in an earlier session"); J.ok = True; return
     lines, oks = [f"part {J.part} | code {J.commit} | {J.versions}"], []
     S = f"{WORK}/smoke"; shutil.rmtree(S, ignore_errors=True); os.makedirs(S)
@@ -410,19 +425,34 @@ def gate(J):
             good = len(R) == 3 and not any(r["too_long"] for r in R) and sum(1 for r in R if r["labels"]) >= 2 and all(500 < r["prompt_tokens"] < 12000 for r in R)
             lines.append(f"smoke fusion {tag}: rc {rc}, clips {len(R)}/3, prompt tokens {[r['prompt_tokens'] for r in R]} -> {'PASS' if good else 'FAIL'}"); oks.append(good)
     else:
-        q = subprocess.run([J.vpy, f"{HERE}/n3_qa_inputs.py", "--items", J.smoke_path, "--n", str(SMOKE)], capture_output=True, text=True, env=J.env)
+        q = subprocess.run([J.vpy, f"{HERE}/n3_qa_inputs.py", "--items", J.smoke_path, "--n", str(J.n_smoke)], capture_output=True, text=True, env=J.env)
         lines += q.stdout.strip().splitlines(); oks.append("INPUT QA PASS" in q.stdout); done = set()
         for c in J.p["conds"]:
             if (c["model"], c["mod"]) in done:  # the second seed uses the same model and inputs
                 continue
             done.add((c["model"], c["mod"])); d, l = f"{S}/desc_{c['tag']}.jsonl", f"{S}/labels_{c['tag']}.jsonl"
-            call(gen_cmd(J, c, J.smoke_path, d), d, SMOKE)
+            for o in c.get("opts", [""]):
+                c["args"] = o; t = time.time(); call(gen_cmd(J, c, J.smoke_path, d), d, J.n_smoke); n = len(keys(d))
+                if "opts" in c:
+                    r = read(d); lines.append(f"settings [{o}]: clips {n}/{J.n_smoke}, {sum(x.get('sec_media', 0) + x.get('sec_greedy', 0) + x.get('sec_samples', 0) for x in r if x.get('ok')) / max(1, n):.1f} s per clip, "
+                                              f"{(time.time() - t) / 60:.0f} min with start-up"); print(lines[-1], flush=True)
+                if n >= J.n_smoke:
+                    break
+                if "opts" in c and o != c["opts"][-1] and os.path.exists(d):
+                    os.remove(d)
+            if "opts" in c:
+                open(f"{KOUT}/opts_{J.part}.md", "w").write(c["args"] + "\n")
             if os.path.exists(d):
-                call(ext_cmd(J, d, l), l, SMOKE)
-            s = subprocess.run([sys.executable, f"{HERE}/v15_smoke_qa.py", "--descs", d, "--labels", l, "--n_clips", str(SMOKE), "--examples", "3", "--name", c["tag"]],
+                call(ext_cmd(J, d, l), l, J.n_smoke)
+            s = subprocess.run([sys.executable, f"{HERE}/v15_smoke_qa.py", "--descs", d, "--labels", l, "--n_clips", str(J.n_smoke), "--examples", "0" if J.p.get("quiet") else "3", "--name", c["tag"]],
                                capture_output=True, text=True) if os.path.exists(d) else None
             print(s.stdout if s else f"smoke {c['tag']}: no output")
             lines.append(s.stdout.splitlines()[0] if s and s.stdout else f"smoke {c['tag']}: no output"); oks.append(lines[-1].endswith("PASS"))
+            if c["ref"] is None:  # no earlier run: text and instructions 100-700, at most 70 tokens per frame, at most 750 for audio
+                R = [r for r in read(d) if r.get("ok")]; same = len(R) == J.n_smoke and all(100 + 40 * r["frames"][0] < r["prompt_tokens"] < 700 + 70 * r["frames"][0] + 750 for r in R)
+                lines.append(f"prompt tokens {c['tag']}: {min((r['prompt_tokens'] for r in R), default=0)}-{max((r['prompt_tokens'] for r in R), default=0)}, "
+                             f"frames {min((r['frames'][0] for r in R), default=0)}-{max((r['frames'][0] for r in R), default=0)} -> {'PASS' if same else 'FAIL'}"); oks.append(same)
+                continue
             tok = {r["key"]: r.get("prompt_tokens") for r in read(d) if r.get("ok")}; mine = [tok.get(it["key"]) for it in J.smoke]
             dev = max((abs((a or 0) - b) / b for a, b in zip(mine, c["ref"])), default=1.0); same = len(mine) == len(c["ref"]) and dev <= 0.02
             lines.append(f"prompt tokens {c['tag']}: {mine} | run 1: {c['ref']} | largest deviation {100 * dev:.1f}% -> {'PASS' if same else 'FAIL'}"); oks.append(same)
@@ -439,8 +469,11 @@ def gate(J):
 def generate(J, c):
     """16 sampled answers + greedy for every clip, then one retry at 24,576 tokens for clips that failed (rule of prereg 3, kept)."""
     d, N = out(J, "desc", c["tag"]), len(J.items)
-    if len(keys(d, ok_only=False)) < N:
-        stage(J, f"gen_{c['tag']}", gen_cmd(J, c, J.items_path, d), d, N, min_h=0.7, reserve_h=0.6, ok_only=False)
+    o = c.get("opts", [c.get("args", "")]); o = o[o.index(c.get("args", "")):] if c.get("args", "") in o else o
+    for x in o:  # a part with several engine settings goes on with the next, smaller one when the engine keeps dying
+        c["args"] = x
+        if len(keys(d, ok_only=False)) >= N or stage(J, f"gen_{c['tag']}", gen_cmd(J, c, J.items_path, d), d, N, min_h=0.7, reserve_h=0.6, ok_only=False):
+            break
     mark = f"{KOUT}/retry_{J.part}_{c['tag']}.done"
     if len(keys(d, ok_only=False)) == N and not os.path.exists(mark) and left(J) > 0.4:
         bad = keys(d, ok_only=False) - keys(d)
