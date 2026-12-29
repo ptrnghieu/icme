@@ -29,6 +29,7 @@ def cell(SPEC, idx, OD):
         for m in ("TOPK", "VOTE", "MBR"): P.setdefault(m, []).append(d[m])
     miss = {}
     for m, q in (("USC", "usc_self"), ("USCT", "usc_text")):
+        if q not in s: continue
         U = load_usc(s[q], ds); miss[m] = sum(k not in U for k in keys); assert miss[m] == 0, (m, miss)
         P[m] = [Xs[k][U[k]["choice"]] for k in keys]
     if s.get("fuse"):
