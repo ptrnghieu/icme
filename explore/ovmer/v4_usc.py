@@ -9,6 +9,11 @@ Modes:
 Greedy decoding, at most 32 new tokens. Choice = the first 'Response <i>' with 0 <= i < 16 in the output; if none, or if the prompt
 does not fit the max_model_len in use, the choice is 0 and the record says why (parsed False / too_long True).
 Family (2026-12-12): --family minicpmo runs USC-self with MiniCPM-o-2.6 (v1_vllm_omni.build_minicpmo, same frames/audio as sampling).
+Family (2026-12-29): --family gemma4 runs USC-self with Gemma 4 E4B (v1_vllm_omni.build_gemma4: frames, the USC text, then the audio). For this
+family only a prompt that is too long falls back to Response 0; any other failure is written with ok False, so that the clip is run again, and a
+dead engine ends the process (exit code 5) instead of filling the remaining clips with Response 0.
+--needle 1 asks the model to copy the first ten words of one numbered response instead (a check that a long prompt reaches the model intact);
+output lines: {key, ds, ok, needle, asked, overlap, others, prompt_tokens}, no text.
 Amendment A3: in self mode, if the engine cannot start at --max_model_len, it retries at 16,320 tokens (fits one T4 for Omni-3B).
 Output lines: {key, ds, ok, mode, model, choice, parsed, too_long, raw, prompt_tokens, sec}.
 Usage: python v4_usc.py --mode self|text --descs desc_a.jsonl,desc_b.jsonl --items items.jsonl --out usc.jsonl
@@ -41,6 +46,16 @@ def parse_choice(raw, n=N_RESP):
     return 0, False
 
 
+NEEDLE = "Copy the first ten words of Response {j} exactly. Output only these ten words."
+
+
+def needle_overlap(raw, response):
+    """Share of the first ten words of a response that the output repeats at the same place."""
+    w = lambda t: re.findall(r"\w+", t.lower())[:10]  # noqa: E731
+    a, b = w(raw), w(response)
+    return sum(x == y for x, y in zip(a, b)) / max(1, len(b))
+
+
 def load_descs(paths):
     best = {}
     for p in [x for x in paths.split(",") if x]:
@@ -68,13 +83,18 @@ def main(a):
     kw = dict(model=model, dtype="half", max_model_len=a.max_model_len, gpu_memory_utilization=a.gpu_util, enforce_eager=True, seed=0,
               tensor_parallel_size=a.tp, disable_custom_all_reduce=True)
     if a.mode == "self":
-        from v1_vllm_omni import build, build_minicpmo, MINICPMO_REV, minicpmo_engine_kwargs
+        from v1_vllm_omni import (build, build_gemma4, build_minicpmo, GEMMA4_REV, GEMMA4_STOP, gemma4_engine_kwargs, MINICPMO_REV,
+                                  minicpmo_engine_kwargs)
         mm_lim = {"audio": 1, "video": 1}
         if a.family == "minicpmo":
             from transformers import AutoTokenizer
             proc = tok = AutoTokenizer.from_pretrained(model, trust_remote_code=True, revision=MINICPMO_REV)
             ek = minicpmo_engine_kwargs("avt"); mm_lim = ek.pop("limit_mm_per_prompt")
             kw.update(trust_remote_code=True, **ek)
+        elif a.family == "gemma4":
+            from transformers import AutoTokenizer
+            proc = tok = AutoTokenizer.from_pretrained(model, revision=GEMMA4_REV)
+            ek = gemma4_engine_kwargs("avt"); mm_lim = ek.pop("limit_mm_per_prompt"); kw.update(ek)
         else:
             from transformers import AutoProcessor
             proc = AutoProcessor.from_pretrained(model); tok = proc.tokenizer
@@ -97,15 +117,23 @@ def main(a):
         tok = AutoTokenizer.from_pretrained(model)
         llm = LLM(**kw)
     stop = [t for t in (tok.convert_tokens_to_ids("<|im_end|>"), tok.convert_tokens_to_ids("<|endoftext|>")) if isinstance(t, int) and t >= 0]
+    strict = a.mode == "self" and a.family == "gemma4"
+    if strict:
+        stop = GEMMA4_STOP
     sp = SamplingParams(n=1, temperature=0.0, max_tokens=32, stop_token_ids=stop)
     tmp = tempfile.mkdtemp(); t0 = time.time(); n_done = 0
+    asked = {k: (3, 11, 7, 14)[i % 4] for i, k in enumerate(keys)}
 
     def make(k):
         it = items[k]; q = PROMPT_OFFICIAL.format(sub=it.get("sub", ""))
         text = usc_text(q, [cut(s, "turn") for s in D[k]["samples"][:N_RESP]])
+        if a.needle:
+            text = text.replace(TAIL, NEEDLE.format(j=asked[k]))
         if a.mode == "self":
             if a.family == "minicpmo":
                 inp, _, _ = build_minicpmo(it, "official", tok, tmp, None, text_turn=text)
+            elif a.family == "gemma4":
+                inp, _, _ = build_gemma4(it, "official", tok, tmp, None, text_turn=text)
             else:
                 inp, _, _ = build(it, "official", proc, tmp, None, text_turn=text)
             inp.pop("conv", None)
@@ -113,6 +141,12 @@ def main(a):
         return {"prompt": tok.apply_chat_template([{"role": "user", "content": text}], tokenize=False, add_generation_prompt=True)}
 
     def rec(k, out=None, err=""):
+        if a.needle:
+            R = [cut(s, "turn") for s in D[k]["samples"][:N_RESP]]; o = [needle_overlap(out.outputs[0].text, x) for x in R] if out else [0.0] * N_RESP; j = asked[k]
+            return dict(key=k, ds=items[k]["ds"], ok=True, needle=True, asked=j, overlap=round(o[j], 2), others=round(max(o[:j] + o[j + 1:]), 2),
+                        prompt_tokens=len(out.prompt_token_ids) if out else None, err=err[:200])
+        if out is None and strict and "maximum" not in err.lower():
+            return dict(key=k, ds=items[k]["ds"], ok=False, mode=a.mode, model=model, err=err[:200])
         r = dict(key=k, ds=items[k]["ds"], ok=True, mode=a.mode, model=model, max_model_len=kw["max_model_len"])
         if out is None:
             r.update(choice=0, parsed=False, too_long=True, raw="", prompt_tokens=None, err=err[:200])
@@ -130,11 +164,15 @@ def main(a):
                 outs = llm.generate([make(k) for k in ks], sampling_params=sp, use_tqdm=False)
                 recs = [rec(k, o) for k, o in zip(ks, outs)]
             except Exception as e:  # noqa: BLE001 -> one clip at a time; a clip that still fails falls back to Response 0
+                if strict and type(e).__name__ == "EngineDeadError":
+                    fo.close(); print("engine dead: leaving", flush=True); os._exit(5)
                 print("batch failed:", type(e).__name__, str(e)[:200], "-> one clip at a time", flush=True)
                 for k in ks:
                     try:
                         recs.append(rec(k, llm.generate([make(k)], sampling_params=sp, use_tqdm=False)[0]))
                     except Exception as e2:  # noqa: BLE001
+                        if strict and type(e2).__name__ == "EngineDeadError":
+                            fo.close(); print("engine dead: leaving", flush=True); os._exit(5)
                         recs.append(rec(k, None, f"{type(e2).__name__}: {e2}"))
             for r in recs:
                 r["sec"] = round((time.time() - tb) / len(ks), 2); fo.write(json.dumps(r, ensure_ascii=False) + "\n")
@@ -149,8 +187,8 @@ if __name__ == "__main__":
     for k in ("descs", "items", "out"):
         ap.add_argument("--" + k)
     ap.add_argument("--model", default="Qwen/Qwen2.5-Omni-3B"); ap.add_argument("--tp", type=int, default=1)
-    ap.add_argument("--family", choices=["qwen_omni", "minicpmo"], default="qwen_omni")
+    ap.add_argument("--family", choices=["qwen_omni", "minicpmo", "gemma4"], default="qwen_omni")
     ap.add_argument("--shard", default=""); ap.add_argument("--limit", type=int, default=0); ap.add_argument("--hours", type=float, default=99)
     ap.add_argument("--batch", type=int, default=4); ap.add_argument("--max_model_len", type=int, default=24576)
-    ap.add_argument("--max_num_seqs", type=int, default=16); ap.add_argument("--gpu_util", type=float, default=0.95)
+    ap.add_argument("--needle", type=int, default=0); ap.add_argument("--max_num_seqs", type=int, default=16); ap.add_argument("--gpu_util", type=float, default=0.95)
     main(ap.parse_args())

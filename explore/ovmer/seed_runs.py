@@ -13,6 +13,9 @@ Parts
   G4_A, G4_B, G4_D  Gemma 4 E4B, run 1 (seed 1000), on MER2025-FG, OV-MERD+, MER2026-FG: 16 sampled answers + greedy, extraction (notebooks 44;
       plan: ideas/F1_gemma4_plan_2026-12-27.md); G4r2_A, G4r2_D, G4r3_A, G4r3_D and G4r23_B (both runs): seeds 2000 and 3000;
       G4_C1, G4_C2: run 1 on the two halves of EmoS-MELD (open data, no gated access). Items, subtitles, labels and example answers stay out of the output folder and the log.
+  G4T1, G4T2, G4T3, G4T_C  LLM fusion and USC-text (Qwen2.5-7B-Instruct, text only) on the stored Gemma answers of runs 1 to 3 (three benchmarks) and
+      of run 1 on EmoS-MELD; G4S1, G4S2, G4S3, G4S_C  USC-self: Gemma 4 E4B selects one of its 16 answers with the same video and audio (notebooks 45).
+      Input of both: the private dataset fusion_input_gemma (desc_G4r*_*.jsonl, items_G4text.jsonl).
 All settings other than the seed are those of run 1 (notebooks 33, 38, 40), and the Python packages are resolved as of run 1.
 
 Gate before the full run: clips and subtitles identical to run 1 (fingerprint), frames and audio of the first clips (n3_qa_inputs.py), a smoke
@@ -66,12 +69,20 @@ def _g4(s, *runs, shard=None):
                 conds=[dict(tag=f"G4{r}", model=G4, rev=G4_REV, family="gemma4", mod="avt", seed=seed, ref=None, max_new=768, opts=_G4OPT) for r, seed in runs])
 
 
+def _g4s(s, r):  # USC-self on stored answers: nothing is generated or extracted
+    return dict(sets=s, shard=None, usc=True, fuse=False, quiet=True, smoke=9, self_only=f"desc_G4r{r}_{{}}.jsonl",
+                conds=[dict(tag=f"G4r{r}", model=G4, rev=G4_REV, family="gemma4", mod="avt", usc_args="--max_model_len 16384 --gpu_util 0.90")])
+
+
 PARTS = {**_mc("r2", 2000), **_mc("r3", 3000),
          "T2": dict(sets="B", shard=None, usc=False, fuse=False,
                     conds=[dict(tag=f"O7{m}{r}", model=M7, family="qwen_omni", mod=m, seed=s, ref=ref)
                            for r, s in (("r2", 2000), ("r3", 3000)) for m, ref in (("at", _AT), ("vt", _VT))]),
          **{f"G4_{s}": _g4(s, ("r1", 1000)) for s in "ABD"}, **{f"G4{r}_{s}": _g4(s, (r, seed)) for r, seed in (("r2", 2000), ("r3", 3000)) for s in "AD"},
          "G4r23_B": _g4("B", ("r2", 2000), ("r3", 3000)), "G4_C1": _g4("C", ("r1", 1000), shard=(0, 2)), "G4_C2": _g4("C", ("r1", 1000), shard=(1, 2)),
+         **{f"G4T{r}": dict(fusion={f"G4r{r}": f"desc_G4r{r}_{{}}.jsonl"}, kinds=("fuse", "usc_text"), text_items="items_G4text.jsonl", quiet=True) for r in (1, 2, 3)},
+         "G4T_C": dict(fusion={"G4r1": "desc_G4r1_{}.jsonl"}, fsets="C", kinds=("fuse", "usc_text"), text_items="items_G4text.jsonl", quiet=True),
+         **{f"G4S{x}": _g4s(s, r) for x, s, r in (("1", "ABD", 1), ("2", "ABD", 2), ("3", "ABD", 3), ("_C", "C", 1))},
          "F1": dict(fusion={"O7r2": "desc_O7r2_{}.jsonl", "O7r3": "desc_O7r3_{}.jsonl"}),
          "F2": dict(fusion={"MCr1": "desc_MCavt_{}.jsonl"})}
 FUSE_SETS = "ABD"  # the three benchmarks of the paper
@@ -81,7 +92,11 @@ FUSE_INPUT = {  # file: clips, fingerprint of the clip keys and the 16 answers (
     "desc_O7r3_A.jsonl": (1000, "2b6d29e59f401117"), "desc_O7r3_B.jsonl": (532, "bed9cb401080a2a7"),
     "desc_O7r3_C.jsonl": (1932, "8d924803ccb4921c"), "desc_O7r3_D.jsonl": (998, "f118bba4e403e1c6"),
     "desc_MCavt_A.jsonl": (1000, "698ab5ad8721978d"), "desc_MCavt_B.jsonl": (532, "67ff07beebb68252"),
-    "desc_MCavt_C.jsonl": (1932, "45d3f5cc50221b8b"), "desc_MCavt_D.jsonl": (998, "cd03035b20cc3d9f")}
+    "desc_MCavt_C.jsonl": (1932, "45d3f5cc50221b8b"), "desc_MCavt_D.jsonl": (998, "cd03035b20cc3d9f"),
+    "desc_G4r1_A.jsonl": (1000, "06e97f4ffe0d821c"), "desc_G4r1_B.jsonl": (532, "eb8dc7faea4cd8a5"),
+    "desc_G4r1_C.jsonl": (1932, "c464ef844254a72a"), "desc_G4r1_D.jsonl": (998, "9879cc3abd53e78e"),
+    "desc_G4r2_A.jsonl": (1000, "3460fdb280b59a2e"), "desc_G4r2_B.jsonl": (532, "e1d626506e5b3fa5"), "desc_G4r2_D.jsonl": (998, "1dc4f00a981208d9"),
+    "desc_G4r3_A.jsonl": (1000, "698d2a2a0d6fb53b"), "desc_G4r3_B.jsonl": (532, "0a49f2cfb27f70d2"), "desc_G4r3_D.jsonl": (998, "dd812b6252d8fe00")}
 
 
 class Job:
@@ -240,7 +255,7 @@ def versions(vpy):
     return subprocess.run([vpy, "-c", c], capture_output=True, text=True).stdout.strip()
 
 
-def restore(J, patterns):
+def restore(J, patterns, to=None):
     """Bring files of earlier sessions or attached datasets (plain or inside .tar/.tar.gz/.zip) into KOUT. The file with more valid lines
     wins; a half-written last line is dropped."""
     roots = [KIN]
@@ -259,7 +274,7 @@ def restore(J, patterns):
             roots.append(d)
     for pat in patterns:
         for p in sorted({p for r in roots for p in glob.glob(f"{r}/**/{pat}", recursive=True)}):
-            b = os.path.basename(p); dst = f"{KOUT}/{b}"
+            b = os.path.basename(p); dst = f"{to or KOUT}/{b}"
             if b.startswith("._") or not os.path.isfile(p):
                 continue
             if b.endswith(".jsonl"):
@@ -272,21 +287,33 @@ def restore(J, patterns):
                 shutil.copy(p, dst); print(f"restored {b}", flush=True)
 
 
+def stored_answers(J, template, sets):
+    """Answers of an earlier run from the attached dataset, checked by fingerprint. Parts with quiet=True keep them out of the output folder."""
+    d = f"{WORK}/in" if J.p.get("quiet") else KOUT; os.makedirs(d, exist_ok=True); files = [template.format(s) for s in sets]
+    restore(J, files, d)
+    for f in files:
+        n, fp = fp_descs(f"{d}/{f}"); print(f"{f}: {n} clips, fingerprint {fp}", flush=True)
+        if (n, fp) != FUSE_INPUT[f]:
+            raise SystemExit(f"Thiếu hoặc sai input {f} (cần {FUSE_INPUT[f][0]} clip): gắn dataset {'fusion_input_gemma' if 'G4' in f else 'fusion_input'} vào notebook, rồi chạy lại.")
+    return ",".join(f"{d}/{f}" for f in files)
+
+
 def prepare(J):
     p = J.p
     if "fusion" in p:
-        restore(J, [t.format(s) for t in p["fusion"].values() for s in FUSE_SETS] + [f"*_{J.part}_*.jsonl", f"qa_{J.part}.md"])
-        J.descs = {}
-        for tag, t in p["fusion"].items():
-            files = [t.format(s) for s in FUSE_SETS]
-            for f in files:
-                n, fp = fp_descs(f"{KOUT}/{f}"); print(f"{f}: {n} clips, fingerprint {fp}", flush=True)
-                if (n, fp) != FUSE_INPUT[f]:
-                    raise SystemExit(f"Thiếu hoặc sai input {f} (cần {FUSE_INPUT[f][0]} clip): gắn dataset fusion_input vào notebook, rồi chạy lại.")
-            J.descs[tag] = ",".join(f"{KOUT}/{f}" for f in files)
+        sets = p.get("fsets", FUSE_SETS); restore(J, [f"*_{J.part}_*.jsonl", f"qa_{J.part}.md"])
+        J.descs = {tag: stored_answers(J, t, sets) for tag, t in p["fusion"].items()}
+        if "text_items" in p:  # subtitles for the USC question
+            restore(J, [p["text_items"]], f"{WORK}/in"); J.items_path = f"{WORK}/in/{p['text_items']}"; R = read(J.items_path)
+            for s in sets:
+                if fp_items([r for r in R if r["ds"] == SETS[s][0]]) != SETS[s][2]:
+                    raise SystemExit(f"Thiếu hoặc sai {p['text_items']} ({SETS[s][0]}): gắn dataset fusion_input_gemma vào notebook, rồi chạy lại.")
+            print("subtitles identical to run 1", flush=True)
         models = [(MX, None)]
     else:
         restore(J, [f"*_{J.part}_*.jsonl", f"qa_{J.part}.md", f"opts_{J.part}.md", f"retry_{J.part}_*.done"])
+        if "self_only" in p:
+            J.stored = stored_answers(J, p["self_only"], p["sets"])
         got = build_items(p["sets"])
         J.items = [it for s in p["sets"] for it in got[s]]
         if p["shard"]:
@@ -295,12 +322,15 @@ def prepare(J):
         if p.get("quiet"):  # no model or script of this part reads the reference
             J.items = [{k: v for k, v in it.items() if k != "gt"} for it in J.items]
         J.smoke = [it for s in p["sets"] for it in [x for x in J.items if x["ds"] == SETS[s][0]][:per]]
+        if "self_only" in p:  # the two longest prompts are part of the smoke test
+            z = {r["key"]: r["prompt_tokens"] + sum(r["n_tok"]) for f in J.stored.split(",") for r in read(f)}; have = {it["key"] for it in J.smoke}
+            J.smoke += sorted([it for it in J.items if it["key"] not in have], key=lambda it: -z[it["key"]])[:2]; J.n_smoke = len(J.smoke)
         J.items_path, J.smoke_path = f"{WORK}/items_{J.part}.jsonl" if p.get("quiet") else out(J, "items", "all"), f"{WORK}/items_smoke.jsonl"
         for path, R in ((J.items_path, J.items), (J.smoke_path, J.smoke)):
             with open(path, "w", encoding="utf-8") as f:
                 f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in R)
         print(f"items {len(J.items)} | with subtitle {sum(1 for r in J.items if r.get('sub'))}", flush=True)
-        models = [(MX, None)] + sorted({(c["model"], MC_REV if c["model"] == MC else c.get("rev")) for c in p["conds"]}, key=str)
+        models = ([] if "self_only" in p else [(MX, None)]) + sorted({(c["model"], MC_REV if c["model"] == MC else c.get("rev")) for c in p["conds"]}, key=str)
     for m, rev in models:
         c = f"from huggingface_hub import snapshot_download; snapshot_download('{m}'" + (f", revision='{rev}')" if rev else ")")
         for i in range(3):
@@ -379,9 +409,9 @@ def ext_cmd(J, d, l):
     return f"{J.vpy} {HERE}/t1_extract.py --descs {d} --out {l} --engine vllm --tp 2 --mode official"
 
 
-def usc_cmd(J, mode, c, d, u):
+def usc_cmd(J, mode, c, d, u, items=None):
     m = "--mode text" if mode == "text" else f"--mode self --model {c['model']} --family {c['family']}"
-    return f"{J.vpy} {HERE}/v4_usc.py {m} --tp 2 --descs {d} --items {J.items_path} --out {u}"
+    return f"{J.vpy} {HERE}/v4_usc.py {m} --tp 2 --descs {d} --items {items or J.items_path} --out {u} {(c or {}).get('usc_args', '') if mode == 'self' else ''}".rstrip()
 
 
 def fuse_cmd(J, d, f):
@@ -426,16 +456,33 @@ def gate(J):
         for tag, d in J.descs.items():
             small, f = f"{S}/desc_{tag}.jsonl", f"{S}/fuse_{tag}.jsonl"
             with open(small, "w", encoding="utf-8") as g:
-                g.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in [r for r in read(d.split(",")[1]) if r.get("ok")][:3])
+                g.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in [r for r in read((d.split(",") * 2)[1]) if r.get("ok")][:3])
+            if "usc_text" in J.p.get("kinds", ()):
+                u = f"{S}/usc_text_{tag}.jsonl"; rc = call(usc_cmd(J, "text", None, small, u), u, 3); R = read(u)
+                good = len(R) == 3 and not any(r["too_long"] for r in R) and sum(r["parsed"] for r in R) >= 2 and all(500 < r["prompt_tokens"] < 24000 for r in R)
+                lines.append(f"smoke usc_text {tag}: rc {rc}, clips {len(R)}/3, parsed {sum(r['parsed'] for r in R)}, prompt tokens {[r['prompt_tokens'] for r in R]} -> {'PASS' if good else 'FAIL'}"); oks.append(good)
             rc = call(fuse_cmd(J, small, f), f, 3); R = read(f)
-            for r in R:
+            for r in [] if J.p.get("quiet") else R:
                 print(f"[{tag}]", r["prompt_tokens"], "tokens ->", r["labels"])
             good = len(R) == 3 and not any(r["too_long"] for r in R) and sum(1 for r in R if r["labels"]) >= 2 and all(500 < r["prompt_tokens"] < 12000 for r in R)
             lines.append(f"smoke fusion {tag}: rc {rc}, clips {len(R)}/3, prompt tokens {[r['prompt_tokens'] for r in R]} -> {'PASS' if good else 'FAIL'}"); oks.append(good)
     else:
         q = subprocess.run([J.vpy, f"{HERE}/n3_qa_inputs.py", "--items", J.smoke_path, "--n", str(J.n_smoke)], capture_output=True, text=True, env=J.env)
         lines += q.stdout.strip().splitlines(); oks.append("INPUT QA PASS" in q.stdout); done = set()
-        for c in J.p["conds"]:
+        for c in J.p["conds"] if "self_only" in J.p else []:
+            n = J.n_smoke; u, v = f"{S}/usc_self_{c['tag']}.jsonl", f"{S}/needle_{c['tag']}.jsonl"; G = {r["key"]: r for f in J.stored.split(",") for r in read(f)}
+            cmd = lambda o, x="": usc_cmd(J, "self", c, J.stored, o, J.smoke_path) + x  # noqa: E731,B023
+            call(cmd(v, " --needle 1"), v, n); R = [r for r in read(v) if r.get("ok")]
+            hit = sum(r["overlap"] >= 0.8 for r in R); own = sum(r["overlap"] > r["others"] for r in R); good = len(R) == n and hit >= n / 2 and own >= n / 2
+            lines.append(f"long prompts: asked response copied at {hit}/{n} clips, matches that response best at {own}/{n} -> {'PASS' if good else 'FAIL'}"); oks.append(good); print(lines[-1], flush=True)
+            call(cmd(u), u, n); R = [r for r in read(u) if r.get("ok")]; P = [r["prompt_tokens"] for r in R]
+            # prompt = sampling prompt (media, instructions) + the 16 answers + the USC text; the last term is 91-127 tokens on 384 stored clips (103-124 on the clips used here), so that a
+            # missing video (at least 4 x 66 tokens), audio track (25 tokens per second) or answer shows
+            ex = [(r["prompt_tokens"] or 0) - G[r["key"]]["prompt_tokens"] - sum(G[r["key"]]["n_tok"]) for r in R]; full = all(90 < x < 140 for x in ex)
+            good = len(R) == n and full and not any(r["too_long"] for r in R) and sum(r["parsed"] for r in R) >= 0.75 * n
+            lines.append(f"smoke usc_self {c['tag']}: clips {len(R)}/{n}, parsed {sum(r['parsed'] for r in R)}, prompt tokens {min(P, default=0)}-{max(P, default=0)}, media and answers in full: {full} ({min(ex, default=0)} to {max(ex, default=0)} extra tokens), "
+                         f"{sum(r['sec'] for r in R) / max(1, len(R)):.1f} s per clip -> {'PASS' if good else 'FAIL'}"); oks.append(good); print(lines[-1], flush=True)
+        for c in J.p["conds"] if "self_only" not in J.p else []:
             if (c["model"], c["mod"]) in done:  # the second seed uses the same model, inputs and engine settings
                 c["args"] = next(x.get("args", "") for x in J.p["conds"] if (x["model"], x["mod"]) == (c["model"], c["mod"])); continue
             done.add((c["model"], c["mod"])); d, l = f"{S}/desc_{c['tag']}.jsonl", f"{S}/labels_{c['tag']}.jsonl"
@@ -501,9 +548,14 @@ def run(J):
         print("gate not passed: nothing to run"); return
     try:
         if "fusion" in J.p:
-            for tag, d in J.descs.items():
-                N = len(set().union(*(keys(f) for f in d.split(",")))); f = out(J, "fuse", tag)
-                J.status[f"fuse {tag}"] = stage(J, f"fuse_{tag}", fuse_cmd(J, d, f), f, N)
+            for kind in J.p.get("kinds", ("fuse",)):
+                for tag, d in J.descs.items():
+                    N = len(set().union(*(keys(f) for f in d.split(",")))); f = out(J, kind, tag)
+                    J.status[f"{kind} {tag}"] = stage(J, f"{kind}_{tag}", fuse_cmd(J, d, f) if kind == "fuse" else usc_cmd(J, "text", None, d, f), f, N)
+            return
+        if "self_only" in J.p:
+            for c in J.p["conds"]:
+                f = out(J, "usc_self", c["tag"]); J.status[f"usc_self {c['tag']}"] = stage(J, f"usc_self_{c['tag']}", usc_cmd(J, "self", c, J.stored, f), f, len(J.items), attempts=3)
             return
         for c in J.p["conds"]:
             d, l = out(J, "desc", c["tag"]), out(J, "labels", c["tag"])
@@ -531,7 +583,7 @@ def finish(J):
         if "/desc_" in p:
             en = [e for r in R if r.get("ok") for e in r["ended"]]; extra = f" | ended by themselves {100 * sum(en) / max(1, len(en)):.1f}%"
         if "/usc_" in p:
-            extra = f" | parsed {100 * sum(bool(r.get('parsed')) for r in R) / max(1, len(R)):.1f}%"
+            V = [r for r in R if r.get("ok")]; extra = f" | parsed {100 * sum(bool(r.get('parsed')) for r in V) / max(1, len(V)):.1f}% | fallback to Response 0: {sum(bool(r.get('too_long')) for r in V)}"
         if "/fuse_" in p or "/labels_" in p:
             e = [r["labels"] for r in R] if "/fuse_" in p else [s for r in R for s in r["samples"]]
             extra = f" | empty {100 * sum(not x for x in e) / max(1, len(e)):.1f}%"
