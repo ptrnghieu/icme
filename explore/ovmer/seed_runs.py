@@ -149,7 +149,7 @@ def start(part):
     assert part in PARTS, f"unknown part {part}"
     J = Job(); J.part, J.p, J.t0, J.ok = part, PARTS[part], time.time(), False
     os.makedirs(WORK, exist_ok=True); os.makedirs(KOUT, exist_ok=True)
-    J.commit = subprocess.run(f"git -C {HERE} log -1 --format=%h", shell=True, capture_output=True, text=True).stdout.strip()
+    J.commit = subprocess.run(f"git -C {HERE} log -1 --format=%h", shell=True, capture_output=True, text=True).stdout.strip() or (open(f"{HERE}/VERSION").read().strip() if os.path.exists(f"{HERE}/VERSION") else "")
     g = subprocess.run("nvidia-smi -L", shell=True, capture_output=True, text=True).stdout.strip().splitlines()
     print(f"part {part} | code {J.commit} | GPUs {len(g)}", flush=True)
     if len(g) != 2:
