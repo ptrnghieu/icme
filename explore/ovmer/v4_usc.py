@@ -12,7 +12,7 @@ Family (2026-12-12): --family minicpmo runs USC-self with MiniCPM-o-2.6 (v1_vllm
 Family (2026-12-29): --family gemma4 runs USC-self with Gemma 4 E4B (v1_vllm_omni.build_gemma4: frames, the USC text, then the audio). For this
 family only a prompt that is too long falls back to Response 0; any other failure is written with ok False, so that the clip is run again, and a
 dead engine ends the process (exit code 5) instead of filling the remaining clips with Response 0.
---needle 1 (gemma4) checks that long prompts reach the model intact instead of selecting. (a) A four-digit file number, different for every clip, is added
+--needle 1 (gemma4) checks that long prompts reach the model intact instead of selecting. (a) A password, one of 15 nouns that occur in no stored answer, is added
 to the end of one response (Response 0, 3, 7, 11 or 15) and asked for at the end of the full prompt with video and audio. (b) --ref FILE: the text-only
 prompts of g4_reference.jsonl (ids of the prompts by hash, answers and top-5 log-probabilities of the reference implementation, transformers in bf16 on a
 CPU, written by g4_reference.py) are answered by this engine and compared. Output lines hold numbers only, no text.
@@ -48,17 +48,18 @@ def parse_choice(raw, n=N_RESP):
     return 0, False
 
 
-ASK = "One of the responses above ends with a file number. Output only that four-digit number."
+ASK = "One of the responses above ends with a password. Output only that password."
+WORDS = "avocado broccoli cactus cathedral flamingo giraffe hippopotamus igloo kangaroo octopus pineapple saxophone submarine tractor zeppelin".split()
 SPOTS = (0, 3, 7, 11, 15)
 
 
-def file_number(key):
-    return str(1000 + int(hashlib.sha256(key.encode()).hexdigest(), 16) % 9000)
+def password(key):
+    return WORDS[int(hashlib.sha256(key.encode()).hexdigest(), 16) % len(WORDS)]
 
 
-def number_text(question, responses, key, j):
-    """USC prompt with the clip's file number at the end of response j and a question for it in place of the selection."""
-    return usc_text(question, [r + (f" File number: {file_number(key)}." if i == j else "") for i, r in enumerate(responses)]).replace(TAIL, ASK)
+def password_text(question, responses, key, j):
+    """USC prompt with the clip's password at the end of response j and a question for it in place of the selection."""
+    return usc_text(question, [r + (f" Password: {password(key)}." if i == j else "") for i, r in enumerate(responses)]).replace(TAIL, ASK)
 
 
 def ids_hash(ids):
@@ -152,7 +153,7 @@ def main(a):
     def make(k):
         it = items[k]; q = PROMPT_OFFICIAL.format(sub=it.get("sub", ""))
         R = [cut(s, "turn") for s in D[k]["samples"][:N_RESP]]
-        text = number_text(q, R, k, asked[k]) if a.needle else usc_text(q, R)
+        text = password_text(q, R, k, asked[k]) if a.needle else usc_text(q, R)
         if a.mode == "self":
             if a.family == "minicpmo":
                 inp, _, _ = build_minicpmo(it, "official", tok, tmp, None, text_turn=text)
@@ -166,8 +167,8 @@ def main(a):
 
     def rec(k, out=None, err=""):
         if a.needle:
-            got = re.findall(r"\d{4}", out.outputs[0].text)[:3] if out else []
-            return dict(key=k, ds=items[k]["ds"], ok=True, needle=True, asked=asked[k], number=file_number(k), got=got, found=got[:1] == [file_number(k)],
+            got = [w for w in WORDS if w in out.outputs[0].text.lower()] if out else []
+            return dict(key=k, ds=items[k]["ds"], ok=True, needle=True, asked=asked[k], word=password(k), got=got, found=got == [password(k)],
                         prompt_tokens=len(out.prompt_token_ids) if out else None, err=err[:200])
         if out is None and strict and "maximum" not in err.lower():
             return dict(key=k, ds=items[k]["ds"], ok=False, mode=a.mode, model=model, err=err[:200])

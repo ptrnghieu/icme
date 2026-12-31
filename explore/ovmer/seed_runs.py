@@ -439,11 +439,11 @@ def pack(J):
 
 
 def long_prompts(R, n, m):
-    """Two checks of long prompts with Gemma 4 (rows of v4_usc.py --needle 1 --ref): the number hidden in one answer is found, with video and audio in the
+    """Two checks of long prompts with Gemma 4 (rows of v4_usc.py --needle 1 --ref): the password hidden in one answer is found, with video and audio in the
     prompt; and text-only prompts get the answers of the reference implementation (g4_reference.py). [(passed, line)]"""
     A, B = [r for r in R if r.get("needle")], [r for r in R if r.get("ref")]
     k = sum(r["found"] for r in A); good = len(A) == n and k >= n - 1
-    out = [(good, f"long prompts: hidden number found at {k}/{n} clips, by place in the prompt {[(r['asked'], int(r['found'])) for r in A]} -> {'PASS' if good else 'FAIL'}")]
+    out = [(good, f"long prompts: hidden password found at {k}/{n} clips, by place in the prompt {[(r['asked'], int(r['found'])) for r in A]} -> {'PASS' if good else 'FAIL'}")]
     d = sorted(9.9 if r["delta"] is None else r["delta"] for r in B); clear = [r for r in B if r["gap"] >= REF_GAP]; same = sum(r["choice"] == r["ref_choice"] for r in clear)
     med = d[len(d) // 2] if d else 9.9; good = len(B) == m > 0 and all(r["same_prompt"] for r in B) and same == len(clear) and med <= REF_DELTA
     out.append((good, f"against the reference: prompts {len(B)}/{m}, identical {sum(r['same_prompt'] for r in B)}, same choice {sum(r['choice'] == r['ref_choice'] for r in B)}/{len(B)} (clear cases {same}/{len(clear)}), "

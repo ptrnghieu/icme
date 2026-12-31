@@ -53,7 +53,7 @@ NB = [("45_01_gemma4_text_r1", "G4T1", f"LLM fusion và USC (LLM chỉ đọc ch
       ("45_08_gemma4_usc_emos", "G4S_C", "USC (chính Gemma chọn), EmoS-MELD", 1932, "4–6")]
 
 
-GATE = ("**Kiểm tra trước khi chạy đủ (khoảng 30 phút):** giấu một số bốn chữ số vào một câu trả lời rồi hỏi lại, và so đáp án của T4 với đáp án tính sẵn bằng một "
+GATE = ("**Kiểm tra trước khi chạy đủ (khoảng 30 phút):** giấu một từ vào một câu trả lời rồi hỏi lại, và so đáp án của T4 với đáp án tính sẵn bằng một "
         "bản cài đặt khác trên cùng prompt. Đạt cả hai thì notebook tự chạy tiếp.\n\n")
 
 
