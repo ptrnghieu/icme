@@ -6,7 +6,7 @@ import make_nb42 as M
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ENTRY = ["seed_runs.py", "kaggle_t1.py", "p17_prepare.py", "p18_prepare_new.py", "v2_emos_split.py", "n3_qa_inputs.py", "v4_usc.py", "v24_fusion.py", "v1_vllm_omni.py",
-         "t1_extract.py", "v15_smoke_qa.py", "patch_vllm_t4.py"]  # the driver and every script it starts; their local imports are added
+         "t1_extract.py", "v15_smoke_qa.py", "patch_vllm_t4.py", "g4_reference.jsonl"]  # the driver and every script it starts; their local imports are added
 
 
 def bundle():
@@ -53,6 +53,10 @@ NB = [("45_01_gemma4_text_r1", "G4T1", f"LLM fusion và USC (LLM chỉ đọc ch
       ("45_08_gemma4_usc_emos", "G4S_C", "USC (chính Gemma chọn), EmoS-MELD", 1932, "4–6")]
 
 
+GATE = ("**Kiểm tra trước khi chạy đủ (khoảng 30 phút):** giấu một số bốn chữ số vào một câu trả lời rồi hỏi lại, và so đáp án của T4 với đáp án tính sẵn bằng một "
+        "bản cài đặt khác trên cùng prompt. Đạt cả hai thì notebook tự chạy tiếp.\n\n")
+
+
 def head(name, part, bench, clips, hours):
     tok = part in ("G4S1", "G4S2", "G4S3")
     return f"""# Notebook {name[:5]}: Gemma 4 E4B, {bench}
@@ -67,7 +71,7 @@ def head(name, part, bench, clips, hours):
 3. {"Secret **HF_TOKEN** của tài khoản Hugging Face đã được duyệt `MERChallenge/MER2026` (Add-ons → Secrets)." if tok else "Không cần HF_TOKEN."}
 4. Chạy bằng **Save Version → Save & Run All**.
 
-**Kết thúc:** dòng cuối là `ALL DONE` thì tải `nb42_{part}.tar.gz` ở tab Output và gửi cho Claude. Nếu là `NOT DONE`: gắn thêm output của lần chạy đó làm Input rồi chạy lại đúng notebook này, phần đã xong được giữ nguyên. Nếu là `GATE FAILED`: gửi file đó, không cần chạy lại."""
+{GATE if part.startswith("G4S") else ""}**Kết thúc:** dòng cuối là `ALL DONE` thì tải `nb42_{part}.tar.gz` ở tab Output và gửi cho Claude. Nếu là `NOT DONE`: gắn thêm output của lần chạy đó làm Input rồi chạy lại đúng notebook này, phần đã xong được giữ nguyên. Nếu là `GATE FAILED`: gửi file đó, không cần chạy lại."""
 
 
 if __name__ == "__main__":

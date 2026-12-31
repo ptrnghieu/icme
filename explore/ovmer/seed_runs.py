@@ -69,9 +69,15 @@ def _g4(s, *runs, shard=None):
                 conds=[dict(tag=f"G4{r}", model=G4, rev=G4_REV, family="gemma4", mod="avt", seed=seed, ref=None, max_new=768, opts=_G4OPT) for r, seed in runs])
 
 
+# USC with Gemma itself. The gate tries the settings in this order and keeps the first that passes its long-prompt checks: prompts read in pieces of 4,096 tokens; prompts read in one
+# piece; one prompt at a time, in one piece, with a plain cache. All three compute the same model
+_G4USC = ["--max_model_len 16384 --gpu_util 0.90", "--max_model_len 16384 --gpu_util 0.90 --batched 16384 --batch 2",
+          "--max_model_len 16384 --gpu_util 0.90 --batched 16384 --batch 1 --max_num_seqs 1 --plain 1"]
+
+
 def _g4s(s, r):  # USC-self on stored answers: nothing is generated or extracted
     return dict(sets=s, shard=None, usc=True, fuse=False, quiet=True, smoke=9, self_only=f"desc_G4r{r}_{{}}.jsonl",
-                conds=[dict(tag=f"G4r{r}", model=G4, rev=G4_REV, family="gemma4", mod="avt", usc_args="--max_model_len 16384 --gpu_util 0.90")])
+                conds=[dict(tag=f"G4r{r}", model=G4, rev=G4_REV, family="gemma4", mod="avt", usc_args=_G4USC[0], usc_opts=_G4USC)])
 
 
 PARTS = {**_mc("r2", 2000), **_mc("r3", 3000),
@@ -85,6 +91,7 @@ PARTS = {**_mc("r2", 2000), **_mc("r3", 3000),
          **{f"G4S{x}": _g4s(s, r) for x, s, r in (("1", "ABD", 1), ("2", "ABD", 2), ("3", "ABD", 3), ("_C", "C", 1))},
          "F1": dict(fusion={"O7r2": "desc_O7r2_{}.jsonl", "O7r3": "desc_O7r3_{}.jsonl"}),
          "F2": dict(fusion={"MCr1": "desc_MCavt_{}.jsonl"})}
+REF_GAP, REF_DELTA = 1.0, 0.5  # gate of USC with Gemma itself: clear cases of the reference, and the largest median difference in log-probability
 FUSE_SETS = "ABD"  # the three benchmarks of the paper
 FUSE_INPUT = {  # file: clips, fingerprint of the clip keys and the 16 answers (the runs scored for the paper)
     "desc_O7r2_A.jsonl": (1000, "b582a413216c516f"), "desc_O7r2_B.jsonl": (532, "49b2eda20e5988f0"),
@@ -314,6 +321,9 @@ def prepare(J):
         restore(J, [f"*_{J.part}_*.jsonl", f"qa_{J.part}.md", f"opts_{J.part}.md", f"retry_{J.part}_*.done"])
         if "self_only" in p:
             J.stored = stored_answers(J, p["self_only"], p["sets"])
+            J.ref_descs = stored_answers(J, "desc_G4r1_{}.jsonl", "C"); J.ref_items = f"{WORK}/in/items_G4text.jsonl"; restore(J, ["items_G4text.jsonl"], f"{WORK}/in")
+            if fp_items([r for r in read(J.ref_items) if r["ds"] == SETS["C"][0]]) != SETS["C"][2]:
+                raise SystemExit("Thiếu hoặc sai items_G4text.jsonl: gắn dataset fusion_input_gemma vào notebook, rồi chạy lại.")
         got = build_items(p["sets"])
         J.items = [it for s in p["sets"] for it in got[s]]
         if p["shard"]:
@@ -428,13 +438,26 @@ def pack(J):
     os.replace(dst + ".tmp", dst)
 
 
+def long_prompts(R, n, m):
+    """Two checks of long prompts with Gemma 4 (rows of v4_usc.py --needle 1 --ref): the number hidden in one answer is found, with video and audio in the
+    prompt; and text-only prompts get the answers of the reference implementation (g4_reference.py). [(passed, line)]"""
+    A, B = [r for r in R if r.get("needle")], [r for r in R if r.get("ref")]
+    k = sum(r["found"] for r in A); good = len(A) == n and k >= n - 1
+    out = [(good, f"long prompts: hidden number found at {k}/{n} clips, by place in the prompt {[(r['asked'], int(r['found'])) for r in A]} -> {'PASS' if good else 'FAIL'}")]
+    d = sorted(9.9 if r["delta"] is None else r["delta"] for r in B); clear = [r for r in B if r["gap"] >= REF_GAP]; same = sum(r["choice"] == r["ref_choice"] for r in clear)
+    med = d[len(d) // 2] if d else 9.9; good = len(B) == m > 0 and all(r["same_prompt"] for r in B) and same == len(clear) and med <= REF_DELTA
+    out.append((good, f"against the reference: prompts {len(B)}/{m}, identical {sum(r['same_prompt'] for r in B)}, same choice {sum(r['choice'] == r['ref_choice'] for r in B)}/{len(B)} (clear cases {same}/{len(clear)}), "
+                      f"log-probability differences median {med}, largest {d[-1] if d else None}, choices {[(r['choice'], r['ref_choice']) for r in B]} -> {'PASS' if good else 'FAIL'}"))
+    return out
+
+
 def gate(J):
     """Automatic QA gate; J.ok = True lets run() start the full job. The printed answers are MER-derived: keep the notebook private."""
     qa = f"{KOUT}/qa_{J.part}.md"
     if os.path.exists(qa) and open(qa).read().strip().endswith("PASS"):
         if os.path.exists(f"{KOUT}/opts_{J.part}.md"):
             for c in J.p["conds"]:
-                c["args"] = open(f"{KOUT}/opts_{J.part}.md").read().strip()
+                c["usc_args" if "usc_opts" in c else "args"] = open(f"{KOUT}/opts_{J.part}.md").read().strip()
         print("gate already passed in an earlier session"); J.ok = True; return
     lines, oks = [f"part {J.part} | code {J.commit} | {J.versions}"], []
     S = f"{WORK}/smoke"; shutil.rmtree(S, ignore_errors=True); os.makedirs(S)
@@ -472,9 +495,20 @@ def gate(J):
         for c in J.p["conds"] if "self_only" in J.p else []:
             n = J.n_smoke; u, v = f"{S}/usc_self_{c['tag']}.jsonl", f"{S}/needle_{c['tag']}.jsonl"; G = {r["key"]: r for f in J.stored.split(",") for r in read(f)}
             cmd = lambda o, x="": usc_cmd(J, "self", c, J.stored, o, J.smoke_path) + x  # noqa: E731,B023
-            call(cmd(v, " --needle 1"), v, n); R = [r for r in read(v) if r.get("ok")]
-            hit = sum(r["overlap"] >= 0.8 for r in R); own = sum(r["overlap"] > r["others"] for r in R); good = len(R) == n and hit >= n / 2 and own >= n / 2
-            lines.append(f"long prompts: asked response copied at {hit}/{n} clips, matches that response best at {own}/{n} -> {'PASS' if good else 'FAIL'}"); oks.append(good); print(lines[-1], flush=True)
+            m = len(read(f"{HERE}/g4_reference.jsonl"))
+            for o in c["usc_opts"]:
+                c["usc_args"] = o
+                if os.path.exists(v):
+                    os.remove(v)
+                rc = call(cmd(v, f" --needle 1 --ref {HERE}/g4_reference.jsonl --ref_descs {J.ref_descs} --ref_items {J.ref_items}"), v, n + m); L = long_prompts(read(v), n, m)
+                lines += [f"settings [{o}], rc {rc}"] + [x for _, x in L]; print("\n".join(lines[-3:]), flush=True)
+                if os.path.exists(v):  # numbers only, for a look at the cause if the gate stops here
+                    shutil.copy(v, f"{KOUT}/gate_{J.part}_{c['tag']}_{c['usc_opts'].index(o)}.jsonl")
+                if all(g for g, _ in L):
+                    break
+            oks.append(all(g for g, _ in L)); open(f"{KOUT}/opts_{J.part}.md", "w").write(c["usc_args"] + "\n")
+            if not oks[-1]:
+                continue
             call(cmd(u), u, n); R = [r for r in read(u) if r.get("ok")]; P = [r["prompt_tokens"] for r in R]
             # prompt = sampling prompt (media, instructions) + the 16 answers + the USC text; the last term is 91-127 tokens on 384 stored clips (103-124 on the clips used here), so that a
             # missing video (at least 4 x 66 tokens), audio track (25 tokens per second) or answer shows

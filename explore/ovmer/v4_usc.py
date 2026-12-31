@@ -12,14 +12,16 @@ Family (2026-12-12): --family minicpmo runs USC-self with MiniCPM-o-2.6 (v1_vllm
 Family (2026-12-29): --family gemma4 runs USC-self with Gemma 4 E4B (v1_vllm_omni.build_gemma4: frames, the USC text, then the audio). For this
 family only a prompt that is too long falls back to Response 0; any other failure is written with ok False, so that the clip is run again, and a
 dead engine ends the process (exit code 5) instead of filling the remaining clips with Response 0.
---needle 1 asks the model to copy the first ten words of one numbered response instead (a check that a long prompt reaches the model intact);
-output lines: {key, ds, ok, needle, asked, overlap, others, prompt_tokens}, no text.
+--needle 1 (gemma4) checks that long prompts reach the model intact instead of selecting. (a) A four-digit file number, different for every clip, is added
+to the end of one response (Response 0, 3, 7, 11 or 15) and asked for at the end of the full prompt with video and audio. (b) --ref FILE: the text-only
+prompts of g4_reference.jsonl (ids of the prompts by hash, answers and top-5 log-probabilities of the reference implementation, transformers in bf16 on a
+CPU, written by g4_reference.py) are answered by this engine and compared. Output lines hold numbers only, no text.
 Amendment A3: in self mode, if the engine cannot start at --max_model_len, it retries at 16,320 tokens (fits one T4 for Omni-3B).
 Output lines: {key, ds, ok, mode, model, choice, parsed, too_long, raw, prompt_tokens, sec}.
 Usage: python v4_usc.py --mode self|text --descs desc_a.jsonl,desc_b.jsonl --items items.jsonl --out usc.jsonl
         [--model Qwen/Qwen2.5-Omni-3B] [--tp 1] [--shard i/n] [--limit N] [--hours H] [--batch 4] [--max_model_len 24576]
 """
-import argparse, json, os, re, sys, tempfile, time
+import argparse, hashlib, json, os, re, sys, tempfile, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from p13_mbr import PROMPT_OFFICIAL  # noqa: E402
@@ -46,14 +48,35 @@ def parse_choice(raw, n=N_RESP):
     return 0, False
 
 
-NEEDLE = "Copy the first ten words of Response {j} exactly. Output only these ten words."
+ASK = "One of the responses above ends with a file number. Output only that four-digit number."
+SPOTS = (0, 3, 7, 11, 15)
 
 
-def needle_overlap(raw, response):
-    """Share of the first ten words of a response that the output repeats at the same place."""
-    w = lambda t: re.findall(r"\w+", t.lower())[:10]  # noqa: E731
-    a, b = w(raw), w(response)
-    return sum(x == y for x, y in zip(a, b)) / max(1, len(b))
+def file_number(key):
+    return str(1000 + int(hashlib.sha256(key.encode()).hexdigest(), 16) % 9000)
+
+
+def number_text(question, responses, key, j):
+    """USC prompt with the clip's file number at the end of response j and a question for it in place of the selection."""
+    return usc_text(question, [r + (f" File number: {file_number(key)}." if i == j else "") for i, r in enumerate(responses)]).replace(TAIL, ASK)
+
+
+def ids_hash(ids):
+    return hashlib.sha256(json.dumps(list(ids)).encode()).hexdigest()[:16]
+
+
+def compare(ref, tokens, lps, choice):
+    """This engine against the reference on one prompt. lps: one {token id: log-probability} per output token. ref["pos"]: the first output
+    token that is a digit; ref["gap"]: the smallest lead of the chosen token from there to the end of the number, since numbers above 9 take two tokens; delta: mean absolute
+    difference at that position over the reference's top-5 tokens."""
+    same = 0
+    while same < min(len(tokens), len(ref["tokens"])) and tokens[same] == ref["tokens"][same]:
+        same += 1
+    p = ref["pos"]; d = None
+    if same >= p and p < len(lps):
+        x = [abs(lps[p][t] - v) for t, v in ref["top"][p] if t in lps[p]]
+        d = round(sum(x) / len(x), 3) if x else None
+    return dict(choice=choice, ref_choice=ref["choice"], gap=ref["gap"], same_tokens=same, delta=d)
 
 
 def load_descs(paths):
@@ -78,7 +101,7 @@ def main(a):
     todo = [k for k in keys if k not in done]
     model = a.model if a.mode == "self" else TEXT_MODEL
     print(f"USC {a.mode} | model {model} | clips {len(keys)} | to do {len(todo)}", flush=True)
-    if not todo:
+    if not todo and not a.ref:
         return
     kw = dict(model=model, dtype="half", max_model_len=a.max_model_len, gpu_memory_utilization=a.gpu_util, enforce_eager=True, seed=0,
               tensor_parallel_size=a.tp, disable_custom_all_reduce=True)
@@ -94,7 +117,9 @@ def main(a):
         elif a.family == "gemma4":
             from transformers import AutoTokenizer
             proc = tok = AutoTokenizer.from_pretrained(model, revision=GEMMA4_REV)
-            ek = gemma4_engine_kwargs("avt"); mm_lim = ek.pop("limit_mm_per_prompt"); kw.update(ek)
+            ek = gemma4_engine_kwargs("avt", a.batched or None); mm_lim = ek.pop("limit_mm_per_prompt"); kw.update(ek)
+            if a.plain:  # no sliding-window cache, no reuse of prefixes: every layer keeps every token
+                kw.update(disable_hybrid_kv_cache_manager=True, enable_prefix_caching=False)
         else:
             from transformers import AutoProcessor
             proc = AutoProcessor.from_pretrained(model); tok = proc.tokenizer
@@ -122,13 +147,12 @@ def main(a):
         stop = GEMMA4_STOP
     sp = SamplingParams(n=1, temperature=0.0, max_tokens=32, stop_token_ids=stop)
     tmp = tempfile.mkdtemp(); t0 = time.time(); n_done = 0
-    asked = {k: (3, 11, 7, 14)[i % 4] for i, k in enumerate(keys)}
+    asked = {k: SPOTS[i % len(SPOTS)] for i, k in enumerate(keys)}
 
     def make(k):
         it = items[k]; q = PROMPT_OFFICIAL.format(sub=it.get("sub", ""))
-        text = usc_text(q, [cut(s, "turn") for s in D[k]["samples"][:N_RESP]])
-        if a.needle:
-            text = text.replace(TAIL, NEEDLE.format(j=asked[k]))
+        R = [cut(s, "turn") for s in D[k]["samples"][:N_RESP]]
+        text = number_text(q, R, k, asked[k]) if a.needle else usc_text(q, R)
         if a.mode == "self":
             if a.family == "minicpmo":
                 inp, _, _ = build_minicpmo(it, "official", tok, tmp, None, text_turn=text)
@@ -142,8 +166,8 @@ def main(a):
 
     def rec(k, out=None, err=""):
         if a.needle:
-            R = [cut(s, "turn") for s in D[k]["samples"][:N_RESP]]; o = [needle_overlap(out.outputs[0].text, x) for x in R] if out else [0.0] * N_RESP; j = asked[k]
-            return dict(key=k, ds=items[k]["ds"], ok=True, needle=True, asked=j, overlap=round(o[j], 2), others=round(max(o[:j] + o[j + 1:]), 2),
+            got = re.findall(r"\d{4}", out.outputs[0].text)[:3] if out else []
+            return dict(key=k, ds=items[k]["ds"], ok=True, needle=True, asked=asked[k], number=file_number(k), got=got, found=got[:1] == [file_number(k)],
                         prompt_tokens=len(out.prompt_token_ids) if out else None, err=err[:200])
         if out is None and strict and "maximum" not in err.lower():
             return dict(key=k, ds=items[k]["ds"], ok=False, mode=a.mode, model=model, err=err[:200])
@@ -178,6 +202,16 @@ def main(a):
                 r["sec"] = round((time.time() - tb) / len(ks), 2); fo.write(json.dumps(r, ensure_ascii=False) + "\n")
             fo.flush(); n_done += len(ks); el = time.time() - t0
             print(f"{n_done}/{len(todo)} clips, {el:.0f}s, {el / n_done:.2f} s/clip", flush=True)
+    if a.ref:
+        from v1_vllm_omni import gemma4_request
+        C = load_descs(a.ref_descs); sub = {r["key"]: r["sub"] for r in map(json.loads, open(a.ref_items))}
+        rs = SamplingParams(n=1, temperature=0.0, max_tokens=14, stop_token_ids=stop, logprobs=20)
+        with open(a.out, "a") as fo:
+            for r in [r for r in map(json.loads, open(a.ref)) if "ref:" + r["key"] not in done]:
+                req = gemma4_request(usc_text(PROMPT_OFFICIAL.format(sub=sub[r["key"]]), [cut(s, "turn") for s in C[r["key"]]["samples"][:N_RESP]]), tok)
+                o = llm.generate([req], sampling_params=rs, use_tqdm=False)[0].outputs[0]; ids = req["prompt_token_ids"]
+                x = compare(r, list(o.token_ids), [{t: v.logprob for t, v in p.items()} for p in o.logprobs], parse_choice(o.text)[0])
+                fo.write(json.dumps(dict(key="ref:" + r["key"], ds="ref", ok=True, ref=True, same_prompt=ids_hash(ids) == r["sha"], prompt_tokens=len(ids), **x)) + "\n"); fo.flush()
     print("usc finished", flush=True)
 
 
@@ -190,5 +224,8 @@ if __name__ == "__main__":
     ap.add_argument("--family", choices=["qwen_omni", "minicpmo", "gemma4"], default="qwen_omni")
     ap.add_argument("--shard", default=""); ap.add_argument("--limit", type=int, default=0); ap.add_argument("--hours", type=float, default=99)
     ap.add_argument("--batch", type=int, default=4); ap.add_argument("--max_model_len", type=int, default=24576)
-    ap.add_argument("--needle", type=int, default=0); ap.add_argument("--max_num_seqs", type=int, default=16); ap.add_argument("--gpu_util", type=float, default=0.95)
+    ap.add_argument("--needle", type=int, default=0); ap.add_argument("--batched", type=int, default=0); ap.add_argument("--plain", type=int, default=0)
+    for k in ("ref", "ref_descs", "ref_items"):
+        ap.add_argument("--" + k, default="")
+    ap.add_argument("--max_num_seqs", type=int, default=16); ap.add_argument("--gpu_util", type=float, default=0.95)
     main(ap.parse_args())
