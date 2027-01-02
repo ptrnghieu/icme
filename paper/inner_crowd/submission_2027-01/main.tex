@@ -1,0 +1,1532 @@
+\documentclass[11pt]{article}
+\usepackage[review]{acl}
+\usepackage{times}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{adjustbox}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{placeins}
+\usepackage{pifont}
+
+\renewcommand{\dbltopfraction}{0.95}
+\renewcommand{\dblfloatpagefraction}{0.90}
+\setcounter{dbltopnumber}{2}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\newcommand{\ours}{\rowcolor{black!10}}
+\usepackage[most]{tcolorbox}
+\definecolor{navy}{HTML}{2F4B6E}
+\newtcolorbox{prompt}[1]{enhanced,colback=navy!6,colframe=navy!65,colbacktitle=navy!16,coltitle=black,
+  fonttitle=\small\bfseries,fontupper=\small\raggedright,title={#1},boxrule=.5pt,titlerule=0pt,arc=1.5pt,
+  left=5pt,right=5pt,top=3pt,bottom=3pt,toptitle=1.5pt,bottomtitle=1.5pt,before skip=6pt,after skip=6pt}
+\newcommand{\slot}[1]{\texttt{\{#1\}}}
+\SetAlFnt{\small}
+\usepackage{enumitem}
+\usepackage{amsthm}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newcommand{\EWF}{\mathrm{EW\text{-}F}}
+\DeclareRobustCommand{\balance}{\textsc{Balance}}
+\hyphenation{Balance}
+\newcommand{\sd}[1]{{\scriptsize$\pm$#1}}
+\newcommand{\ci}[3]{#1{\scriptsize\,[#2, #3]}}
+\title{Mixed Feelings: Deciding How Many Emotions to Predict in\\Open-Vocabulary Multimodal Emotion Recognition}
+\author{Anonymous ACL submission}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Open-vocabulary multimodal emotion recognition (OV-MER) allows models to describe emotions in free-form words, but leaves open a fundamental question: how many emotions should be predicted? We study this question as a decision problem under uncertainty, given only answers sampled from a frozen multimodal large language model. While existing decoders typically rely on preset thresholds or per-clip objectives, the standard emotion-wheel F-score (EW-F) combines precision and recall after averaging them across clips. We show that this aggregation motivates a shared precision--recall trade-off across clips. Building on this principle, we propose \balance{}, a training-free decoder that maximizes expected precision plus recall, allowing prediction size to adapt to the sampled evidence. Across three OV-MER benchmarks and three model families, \balance{} achieves the highest EW-F among the evaluated label-free decoders, raising a frozen 7B model from 61.75 to 70.07 on OV-MERD+ with 16 sampled answers. Its advantage over per-clip optimization is not significant on a fourth benchmark with sparse references. Optimizing the sampled corpus-level objective also improves upon per-clip decoding without imposing equal weights. Controlled comparisons indicate that much of the advantage arises from differences between the number of emotions named in sampled answers and in human references.
+\end{abstract}
+
+\section{Introduction}
+
+People can feel happy and nervous at the same time, or express regret while still feeling angry. Such mixed emotions are well documented \citep{berrios2015mixed}, and the same emotional expression can have multiple plausible interpretations \citep{plank2022variation}. Open-vocabulary multimodal emotion recognition (OV-MER) accommodates this complexity by allowing models to describe emotions in free-form words rather than select from a predefined set \citep{lian2024ovmer}. Recent approaches primarily adapt multimodal large language models (MLLMs) through supervised fine-tuning or reinforcement learning \citep{lian2025affectgpt,lian2026affectgptrl,han2026oppo,han2026merr1}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_van/fig_teaser.pdf}
+\caption{Setting the number of emotions. (a) EW-F of the $k$ most frequent words, relative to the best $k\le 8$ (large marker). (b) Emotion groups per wheel in one answer and in the human reference. (c) Reference groups named by at least one of $N$ answers. (d) Share of groups found in the reference, by the share of answers naming them. Dashed line: equality. First run; (a), (c), (d): Qwen2.5-Omni-7B.}
+\label{fig:teaser}
+\end{figure}
+
+This freedom raises a question beyond identifying emotions: \emph{how many emotions should a model predict?} Predicting too few emotions lowers recall, whereas predicting too many can lower precision. Existing approaches regulate prediction size through length penalties in training rewards \citep{lian2026affectgptrl} or voting thresholds selected with benchmark feedback \citep{lai2025agentmer,bao2026multimer}. However, the best prediction size varies across benchmarks (Figure~\ref{fig:teaser}a). Individual model answers contain fewer emotion groups than human references on the three OV-MER benchmarks, whereas the opposite holds for EmoS-MELD (Figure~\ref{fig:teaser}b). Thus, the number of emotions in a sampled answer alone provides limited guidance on how many should ultimately be predicted.
+
+Sampling multiple answers provides complementary evidence: reference-group coverage increases from 45--56\% with one answer to 86--91\% with 16 answers on the three OV-MER benchmarks (Figure~\ref{fig:teaser}c). Groups supported by more answers also occur more frequently in human references (Figure~\ref{fig:teaser}d). While minimum Bayes risk decoding typically selects one sampled answer \citep{freitag2022mbr}, set construction can combine evidence across answers \citep{raina2023mbrgec}. The remaining question is how much evidence is sufficient to include an additional emotion.
+
+Multiple candidate emotions may reflect coexisting feelings or alternative interpretations of the same clip. Deciding which to retain involves two considerations. First, EW-F averages precision and recall across clips before combining them, so per-clip optimization need not maximize the corpus-level score \citep{waegeman2014bayes,schultheis2024consistent}. Second, sample frequencies need not reflect reference occurrence probabilities \citep{kotte2026frequencies}, particularly when models and annotators name different numbers of emotions.
+
+We formulate prediction size as a decision under uncertainty, sharing the precision--recall trade-off across clips while adapting prediction size to their individual evidence. Our decoder, \balance{}, constructs emotion sets from sampled answers with equal weights on expected precision and recall, without additional training or reference labels. Our contributions are as follows:
+\begin{itemize}
+\item We formulate prediction size in OV-MER as a decision problem under EW-F, connecting individual predictions through a shared precision--recall trade-off.
+\item We derive \balance{}, a label-free decoder that jointly determines which emotions to predict and how many, separating the role of a shared trade-off from that of equal weighting.
+\item We investigate how sample agreement, adaptive prediction size, and reference density affect the effectiveness of set-valued decoding in OV-MER.
+\end{itemize}
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Prediction cardinality in OV-MER.}
+Supervised references, training rewards, and tuned voting thresholds implicitly determine how many emotions a system predicts \citep{lian2025affectgpt,han2026merr1,lian2026affectgptrl,lai2025agentmer,bao2026multimer}. These approaches reflect particular annotation protocols or benchmark feedback. We ask how to determine prediction size from sampled answers without labels at decoding time.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_van/BALANCE_fig2.pdf}
+\caption{\textbf{From sampled answers to one emotion set.} (a) A frozen MLLM (Qwen2.5-Omni-3B) answers 16 times for an OV-MERD+ clip. (b) Five emotion wheels map the words to groups, and \balance{} counts the answers that support each group (filled: selected; similar groups share a color). (c) It outputs the set with the largest expected precision plus recall (star). This set keeps four emotions the answers support; MBR, with another objective, keeps two (square). Diamonds: nested subsets of the star, not search steps; dashed box: no group on wheel~1.}
+\label{fig:method}
+\end{figure*}
+
+
+\paragraph{Decoding from multiple samples.}
+Self-consistency \citep{wang2023selfconsistency,chen2023usc} and minimum Bayes risk (MBR) decoding \citep{freitag2022mbr} typically select one sampled answer, restricting predictions to existing candidates. Combining answers expands this space but requires determining which and how many items to retain. Voting uses an agreement threshold \citep{goto2026edit}, whereas expected F-score evaluates candidate sets through an instance-level utility \citep{jansche2007meu,raina2023mbrgec}. Concurrently, \citet{kotte2026frequencies} derives a label-free frequency threshold for micro-averaged F1. Despite the shared concern with imperfect sample frequencies, \balance{} instead evaluates sets under EW-F.
+
+\paragraph{Metric-aware decisions.}
+Averaging F-scores permits instance-level optimization \citep{ye2012fmeasure,dembczynski2011exact,waegeman2014bayes,opitz2024closer}, whereas computing a score from aggregated statistics can require shared thresholds or linear utilities \citep{lipton2014thresholding,koyejo2015consistent,schultheis2024consistent,schultheis2023generalized}, as in corpus-level BLEU decoding \citep{tromble-etal-2008-lattice}. We build on this established principle and ask how to choose the shared trade-off without labels when sampled answers need not reflect reference density.
+
+\section{Method}
+\label{sec:method}
+
+We treat predicted emotion sets as decisions, human references as unknown states, and sampled MLLM answers as evidence. Figure~\ref{fig:method} illustrates how \balance{} combines this evidence under a metric-aware utility.
+
+\subsection{Problem Formulation}
+\label{sec:task}
+
+For clip $i=1,\dots,n$, let $\hat Y_i$ and $Y_i$ be the predicted and reference emotion-word sets. Since different words can express the same emotion, we map each set to the groups $G(\cdot)$ that its words cover on an emotion wheel \citep{lian2025affectgpt}. For non-empty mapped sets, precision is $P(\hat Y,Y)=|G(\hat Y)\cap G(Y)|/|G(\hat Y)|$ and recall $R(\hat Y,Y)$ divides by $|G(Y)|$ instead. Both are zero when the prediction covers no group; clips whose references cover no group are excluded from that wheel. EW-F combines the average precision $\bar P$ and recall $\bar R$ over evaluable clips as follows:
+\begin{equation}
+\EWF=F(\bar P,\bar R),\qquad F(x,y)=\frac{2xy}{x+y}.
+\label{eq:ewf}
+\end{equation}
+The aggregation couples decisions across clips: the value of an additional emotion depends on the precision and recall attained over the benchmark. The reported EW-F averages the scores of five wheels (Appendix~\ref{app:formulas}). For clarity, \S\ref{sec:expected}--\ref{sec:mismatch} consider one wheel on which every sampled answer covers a group; \S\ref{sec:balance} extends decoding to all five.
+
+\subsection{Semantic Evidence from Answers}
+\label{sec:expected}
+
+Since human references are unavailable at decoding time, we use model-generated answers as evidence about them. We sample $N=16$ descriptions per clip with the official OV-MER prompt and extract emotion-word sets $L_{i1},\dots,L_{iN}$ using the official extractor \citep{lian2026affectgptrl}. Drawing $L$ uniformly from these sets gives an empirical surrogate for the unknown reference. For a candidate set $Y$, we define expected precision and recall as follows:
+\begin{equation}
+p_i(Y)=\mathbb E[P(Y,L)],\quad r_i(Y)=\mathbb E[R(Y,L)].
+\label{eq:pr}
+\end{equation}
+To distinguish the evidence for each group $g$ from its contribution to recall, define its \emph{support} $q_i(g)=\mathbb E[\mathbf 1[g\in G(L)]]$, the fraction of answers naming it, and its \emph{credit} $c_i(g)=\mathbb E[\mathbf 1[g\in G(L)]/|G(L)|]$, which divides each answer's recall contribution among its groups. Thus, the same support can yield different recall gains when the supporting answers have different sizes. For $G(Y)\ne\varnothing$, the expected scores decompose as follows:
+\begin{equation}
+\begin{aligned}
+p_i(Y)&=\tfrac{1}{|G(Y)|}\textstyle\sum_{g\in G(Y)}q_i(g),\\
+r_i(Y)&=\textstyle\sum_{g\in G(Y)}c_i(g).
+\end{aligned}
+\label{eq:decomp}
+\end{equation}
+Adding a group raises expected recall by its credit but can lower expected precision when its support is below that of the current set on average. Group-level evidence also allows related words to reinforce one another. Following EW-F, we define the label-free surrogate $J=F(\bar p,\bar r)$, where $\bar p$ and $\bar r$ average expected precision and recall across clips. This differs from averaging expected per-clip F-scores: the harmonic mean is applied only after averaging the scores.
+
+\subsection{Corpus-Level Decisions}
+\label{sec:decision}
+
+Maximizing each clip's expected F-score need not maximize $J$, since precision and recall are combined across the benchmark rather than within each clip. Building on prior results for corpus-level metrics, we characterize the shared decision utility as follows.
+
+\begin{proposition}
+\label{prop:main}
+Let $\mathcal D_i$ be the candidate sets of clip $i$ and $\hat Y_1,\dots,\hat Y_n$ predictions with averages $\bar p,\bar r>0$. Define the shared utility as follows:
+\begin{equation}
+p_i(Y)+\lambda\,r_i(Y),\qquad \lambda=(\bar p/\bar r)^2.
+\label{eq:rule}
+\end{equation}
+If every $\hat Y_i$ maximizes this utility over $\mathcal D_i$, the predictions jointly maximize $J$. Conversely, at a joint optimum, each prediction maximizes this utility up to $O(1/n)$, provided $\bar p,\bar r$ are bounded away from zero.
+\end{proposition}
+
+The proposition connects individual predictions through one exchange rate: the tangent plane of $F$ at the attained averages gives an upper bound that separates across clips. Since the rate depends on the predictions themselves, Eq.~\eqref{eq:rule} is a fixed-point condition; a finite discrete optimum need not satisfy it exactly (Appendix~\ref{app:v1proof}). The five-wheel extension gives wheel-specific coefficients and rates, each shared across clips. We use $J^\star$ to denote the optimal sampled objective and, by extension, the shared-rate decoder that approximates it with an optimality certificate (Appendix~\ref{app:certificate}).
+
+By contrast, MBR and \textsc{Clip-F} maximize expected per-clip F-score. The corresponding tangent-based rate $(p_i/r_i)^2$ for $F(p_i,r_i)$ varies across clips and is a diagnostic proxy, not an exact exchange rate for $\mathbb E[F(P,R)]$ (Appendix~\ref{app:cliprate}). A shared rate fixes this trade-off across clips while their evidence determines individual predictions.
+
+\subsection{Adaptive Cardinality through Marginal Utility}
+\label{sec:mismatch}
+
+The shared utility determines both the content and size of a prediction. Consider a candidate $Y$ covering $m\ge1$ groups and an additional group $g\notin G(Y)$. Substituting Eq.~\eqref{eq:decomp} into Eq.~\eqref{eq:rule}, we obtain the condition for a strict utility improvement as follows:
+\begin{equation}
+\lambda\,c_i(g)>\frac{p_i(Y)-q_i(g)}{m+1}.
+\label{eq:marginal}
+\end{equation}
+The left-hand side is the recall gain weighted by the shared rate; the right-hand side is the precision loss when the added group has below-average support. Although the exchange rate is shared, the optimal number of groups varies with the support and credit of each clip.
+
+When each answer names one group and the $m$ predicted groups have total support $S$, the marginal inclusion thresholds for the shared utility ($\lambda=1$) and expected per-clip F-score, respectively, are:
+\begin{equation}
+\frac{S}{m(m+2)}\qquad\text{and}\qquad\frac{S}{m+1}.
+\label{eq:thresholds}
+\end{equation}
+The first threshold is lower whenever $S>0$. For example, if 11 of 16 answers name only \textit{happy} and five name only \textit{nervous}, the shared utility retains both, whereas the per-clip objective retains only \textit{happy}. The objectives can therefore favor different cardinalities despite identical evidence. These marginal conditions explain the effect of adding a group, not a greedy search procedure; \balance{} compares complete candidate sets.
+
+\subsection{\balance{}}
+\label{sec:balance}
+
+The shared rates maximizing the sampled objective $J$ need not be optimal for human references. Proposition~\ref{prop:main} also applies to expectations over human references, but the corresponding precision--recall trade-off remains unknown without labels. On a single emotion wheel, whenever a prediction and its reference have nonzero overlap, their precision-to-recall ratio equals the number of reference groups divided by the number of predicted groups. Changes in annotation density can therefore alter the preferred trade-off even when the sampled evidence remains unchanged.
+
+Optimizing $J$ more precisely does not, by itself, resolve this uncertainty. We therefore adopt equal precision--recall weights ($\lambda=1$) and equal wheel weights as a fixed approximation to the wheel-specific utility. The \balance{} decoding rule is as follows:
+\begin{equation}
+\hat Y_i=\arg\max_{Y\in\mathcal D_i}
+\sum_{w=1}^{5}\bigl[p_{i,w}(Y)+r_{i,w}(Y)\bigr].
+\label{eq:balance}
+\end{equation}
+The objective jointly determines which emotions to predict and how many. We form $\mathcal D_i$ from the $K=12$ most frequent candidate words covered by the official mapping, exhaustively evaluating non-empty subsets of up to $M=6$ words (at most 2,509 sets; Appendix~\ref{app:balancealg}). No reference labels or additional model training are required at decoding time.
+
+Equal weighting is a robust default, not a universally optimal choice. Consider a single-wheel model in which expected precision and recall against human references are $\alpha s p_i$ and $\alpha r_i$, with $0<\alpha\le\min(1,1/s)$. Here $s>1$ models a shift toward denser references in relative precision and recall. Under reciprocal-symmetric uncertainty about $s\in[1/d,d]$ and $\kappa=\bar p/\bar r\in[1/c,c]$, $\lambda=1$ maximizes the worst-case lower bound among fixed rates (Proposition~\ref{prop:fixed}). The guarantee is conditional on this model.
+
+\begin{table*}[t]
+\centering\small\setlength{\tabcolsep}{3.2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{\hspace{4.5pt}}llccccc@{\hspace{9pt}}ccccc@{\hspace{9pt}}ccccc@{\hspace{4.5pt}}}
+\toprule
+ & & \multicolumn{5}{c}{Qwen2.5-Omni-7B} & \multicolumn{5}{c}{MiniCPM-o-2.6} & \multicolumn{5}{c}{Gemma~4 E4B}\\
+\cmidrule(lr{9pt}){3-7}\cmidrule(lr{9pt}){8-12}\cmidrule(l){13-17}
+Family & Decoder & MER25 & MER26 & OV & Avg. & EmoS & MER25 & MER26 & OV & Avg. & EmoS$^\ddagger$ & MER25 & MER26 & OV & Avg. & EmoS$^\ddagger$\\
+\midrule
+\multicolumn{17}{@{\hspace{4.5pt}}l}{\textit{Label-free}}\\
+ & Greedy decoding & 54.64 & 62.45 & 61.75 & 59.61 & 54.41 & 50.39 & 57.48 & 53.29 & 53.72 & 40.80 & 53.01 & 57.82 & 54.87 & 55.23 & 49.10\\
+Frequency & Top-$k$ voting & 57.97 & 67.54 & 65.09 & 63.53 & 57.43 & 53.42 & 59.75 & 54.91 & 56.03 & 43.31 & 55.56 & 62.36 & 57.77 & 58.56 & 48.54\\
+ & Majority voting & 47.26 & 58.08 & 57.68 & 54.34 & 52.24 & 37.86 & 45.72 & 41.63 & 41.74 & 30.63 & 37.36 & 46.34 & 46.48 & 43.39 & 37.69\\
+ & Group Top-$k$ & 52.04 & 61.93 & 60.73 & 58.23 & 54.98 & 47.02 & 54.90 & 49.10 & 50.34 & 40.17 & 46.65 & 54.62 & 51.31 & 50.86 & 46.34\\
+ & Group majority & 60.31 & 66.15 & 65.18 & 63.88 & 55.11 & 55.80 & 61.70 & 56.89 & 58.13 & 45.82 & 56.35 & 62.24 & 58.66 & 59.08 & 48.29\\
+LLM & USC & 53.70 & 61.86 & 60.49 & 58.68 & 53.63 & 49.16 & 53.90 & 50.75 & 51.27 & 39.18 & 48.35 & 54.19 & 52.38 & 51.64 & 46.15\\
+ & USC$^\dagger$ & 54.06 & 61.41 & 61.13 & 58.87 & 53.24 & 51.01 & 55.96 & 51.80 & 52.92 & 42.53 & 49.33 & 54.93 & 52.59 & 52.28 & 44.84\\
+ & LLM fusion & 64.30 & 69.08 & 68.21 & 67.20 & 58.09$^\ddagger$ & 59.75 & 63.33 & 59.83 & 60.97 & -- & 56.61 & 62.63 & 58.85 & 59.36 & 49.33\\
+Utility & MBR & 62.71 & 70.90 & 68.10 & 67.24 & 59.41 & 60.56 & 67.46 & 60.52 & 62.85 & 47.63 & 59.39 & 67.44 & 61.35 & 62.73 & 51.76\\
+ & \textsc{Clip-F} & \underline{64.78} & \underline{72.53} & \underline{68.94} & \underline{68.75} & \underline{60.13} & \underline{62.99} & \underline{69.98} & \underline{62.47} & \underline{65.14} & \underline{48.54} & \underline{60.61} & \underline{68.83} & \underline{62.00} & \underline{63.81} & \underline{52.19}\\
+\rowcolor{black!10}[4.5pt][4.5pt]  & \textbf{\balance{}} (ours) & \textbf{67.31} & \textbf{73.90} & \textbf{70.07} & \textbf{70.43} & \textbf{60.45} & \textbf{65.56} & \textbf{71.10} & \textbf{63.78} & \textbf{66.82} & \textbf{48.85} & \textbf{63.00} & \textbf{69.92} & \textbf{62.98} & \textbf{65.30} & \textbf{52.51}\\
+\midrule
+\multicolumn{17}{@{\hspace{4.5pt}}l}{\textit{Label-informed (one hyperparameter tuned on the evaluated benchmark)}}\\
+Frequency & Agent-MER ($k$) & 67.94 & 73.93 & 68.74 & 70.21 & 57.50 & 64.29 & 66.85 & 61.37 & 64.17 & 45.45 & 63.75 & 67.66 & 61.27 & 64.23 & 49.66\\
+ & MultiMER ($\tau$) & 68.12 & \textbf{75.72} & 68.78 & 70.87 & 58.09 & 64.74 & \underline{70.71} & 61.93 & 65.79 & 45.58 & 64.44 & 69.86 & 62.00 & 65.43 & 50.53\\
+Utility & \textsc{Clip-F} ($\beta$) & \underline{69.16} & 74.45 & \underline{70.37} & \underline{71.33} & \underline{60.17} & \underline{66.01} & 70.59 & \underline{63.55} & \underline{66.72} & \underline{48.54} & \underline{65.08} & \underline{69.90} & \underline{62.99} & \underline{65.99} & \underline{52.19}\\
+\rowcolor{black!10}[4.5pt][4.5pt]  & \textbf{\balance{}} ($\lambda$, ours) & \textbf{69.41} & \underline{74.56} & \textbf{71.00} & \textbf{71.66} & \textbf{60.71} & \textbf{66.86} & \textbf{71.23} & \textbf{64.31} & \textbf{67.47} & \textbf{49.27} & \textbf{65.72} & \textbf{70.50} & \textbf{63.43} & \textbf{66.55} & \textbf{52.86}\\
+\bottomrule
+\end{tabular}}
+\caption{EW-F of decoders (mean of three runs unless noted). All multi-sample decoders share 16 answers; MBR may also return the greedy answer. Avg.: mean of the open-vocabulary benchmarks (standard deviations and prediction sizes: Table~\ref{tab:sd}). $^\dagger$Text-only LLM. $^\ddagger$One run. Best in bold, second best underlined per block.}
+\label{tab:main}
+\end{table*} 
+For any references, another prediction with the same arithmetic mean of precision and recall can improve their harmonic mean by at most $(\bar P-\bar R)^2/[2(\bar P+\bar R)]$ per wheel when $\bar P+\bar R>0$. The arithmetic mean has also been used for OV-MER evaluation \citep{lian2024mer}. The discrepancy is small when the two scores are close, but neither result removes errors from imperfect sampled evidence (Appendix~\ref{app:fixed}).
+
+
+\section{Experiments}
+\label{sec:experiments}
+
+
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_van/fig_gains.pdf}
+\caption{Gain of \balance{} in EW-F on the same answers. (a), (b) Paired differences with 95\% confidence intervals (three runs; EmoS-MELD with MiniCPM-o-2.6 and Gemma~4: one). (c) Finer level-2 groups and a smaller backbone (open-vocabulary averages), a short-answer prompt, and trained models (OV-MERD+).}
+\label{fig:gains}
+\end{figure*}
+
+\subsection{Setup}
+
+\paragraph{Datasets.} We evaluate MER2025-FG \citep[MER25;][]{lian2025mer}, MER2026-FG \citep[MER26;][]{lian2026mer}, and OV-MERD+ \citep[OV;][]{lian2025affectgpt}, with 1,000, 997 scored, and 532 clips. EmoS-MELD (EmoS) provides sparse references: 1,931 MELD training clips \citep{poria2019meld}, re-annotated with GoEmotions categories \citep{guo2026emos,demszky2020goemotions}. Retaining emotions chosen by at least two of three annotators, excluding neutral and unsure, yields 1.3 words per reference. We report EmoS separately because its language and label vocabulary also differ.
+
+\paragraph{Models and baselines.} We use frozen Qwen2.5-Omni-7B \citep{xu2025qwenomni}, MiniCPM-o-2.6 \citep{yao2024minicpmv}, and Gemma~4 E4B \citep{gemmateam2026gemma4}, with $N,K,M$ fixed in preliminary experiments on MER2025-FG using Qwen2.5-Omni-3B. Except for greedy decoding, decoders share 16 sampled answers (MBR may also select the greedy answer). Label-free baselines include word/group voting, universal self-consistency (USC) \citep{chen2023usc}, LLM fusion, MBR, and \textsc{Clip-F}, which greedily maximizes expected per-clip F-score \citep[cf.][]{raina2023mbrgec}. Label-informed comparisons tune one parameter on evaluation labels: Agent-MER's $k$ \citep{lai2025agentmer}, MultiMER's $\tau$ \citep{bao2026multimer}, \textsc{Clip-F}'s $\beta$, or \balance{}'s $\lambda$ (Appendix~\ref{app:data}).
+
+\paragraph{Statistics.} EW-F uses a 0--100 scale; precision and recall are percentages. Brackets are paired 95\% bootstrap intervals (2,000 resamples shared across runs). All nine OV-MER gains over \textsc{Clip-F} survive Holm correction (Appendix~\ref{app:ci}).
+
+\subsection{Main Results}
+
+\paragraph{Label-free decoding.} \balance{} leads all evaluated label-free decoders on the three OV-MER benchmarks with all three models (Table~\ref{tab:main}). Beyond average gains of 10.1--13.1 EW-F points over greedy decoding, it improves over MBR by 2.6--4.0 and \textsc{Clip-F} by 1.5--1.7 on average from the same answers; all nine comparisons with each utility baseline are significant (Figure~\ref{fig:gains}a,b). It also exceeds group-based frequency thresholding \citep{kotte2026frequencies} by 1.9--4.5 points (Appendix~\ref{app:threshold}), with gains retained on finer groups and the smaller backbone (Figure~\ref{fig:gains}c). On EmoS-MELD, the 0.3-point gain over \textsc{Clip-F} is not significant, although gains over MBR are. Per-clip F-scores are similar or higher on OV-MER; on EmoS, \textsc{Clip-F} exceeds \balance{} by 0.85 [0.35, 1.32] with Qwen2.5-Omni-7B (Appendix~\ref{app:emos}). The value of the shared objective is clearest under corpus-level evaluation.
+
+\paragraph{Label-informed decoding.} With one parameter tuned per benchmark, \balance{} ranks first in 11 of 12 cases. Without tuning, it outperforms both tuned voting schemes on average with MiniCPM-o-2.6 and lies between them with the other two models. It approximately matches tuned \textsc{Clip-F} with MiniCPM but trails by 0.9 and 0.7 points with Qwen and Gemma.
+
+\paragraph{Other models, prompts, and cost.} Gains over \textsc{Clip-F} persist with trained models and shorter prompts (Figure~\ref{fig:gains}c). Combination helps AffectGPT-RL less because its 16 answers cover identical groups on 36\% of clips. On OV-MERD+, frozen Qwen2.5-Omni-7B with \balance{} reaches 70.07 versus MER-R1's 70.68 (Table~\ref{tab:published}); training, input, and sampling differ. With both models using \balance{} and 16 answers, its difference from AffectGPT-RL is not significant (1.4 [$-0.78$, 3.64]; Appendix~\ref{app:trained}). Although generating 16 descriptions costs 10.6 times the GPU time of one AffectGPT-RL answer, shared prefill limits latency within the frozen backbone to 22.1 versus 14.0 seconds for greedy decoding, with most of the gain obtained within eight answers (Figure~\ref{fig:ncurve}).
+
+\subsection{Effect of the Decision Objective and Space}
+\label{sec:ablation}
+
+\begin{table}[t]
+\centering\small\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{Qwen2.5-Omni-7B}
+ & \multicolumn{2}{c}{MiniCPM-o-2.6}
+ & \multicolumn{2}{c}{Gemma~4 E4B}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+ & Avg. & EmoS & Avg. & EmoS & Avg. & EmoS\\
+\midrule
+\multicolumn{7}{l}{\textit{Objective, any set of sampled words (EW-F)}}\\
+1. Per-clip F (\textsc{Clip-F})
+& 68.75 & 60.13 & 65.14 & 48.54 & 63.81 & 52.19\\
+2. Shared rate ($J^\star$)
+& 69.93 & \textbf{60.67} & 66.13 & \textbf{49.22} & 64.98 & \textbf{52.66}\\
+\ours 3. $\lambda=1$ (\textbf{\balance{}})
+& \textbf{70.43} & 60.45 & \textbf{66.82} & 48.85 & \textbf{65.30} & 52.51\\
+\midrule
+\multicolumn{7}{l}{\textit{Space, one sampled answer as output (change from \balance{})}}\\
+Per-clip F (MBR)
+& $-$2.72 & $-$1.01 & $-$3.72 & $-$1.22 & $-$2.61 & $-$0.75\\
+$\lambda=1$
+& $-$2.39 & $-$0.84 & $-$3.09 & $-$1.39 & $-$1.72 & $-$0.81\\
+\midrule
+\multicolumn{7}{l}{\textit{Evidence (change from \balance{})}}\\
+Words, not groups
+& $-$0.63 & $-$1.75 & $-$2.62 & $-$3.23 & $-$2.17 & $-$1.83\\
+Independent groups
+& $-$0.09 & +0.18 & $-$0.04 & +0.18 & +0.03 & +0.07\\
+\bottomrule
+\end{tabular}}
+\caption{Ablation of objective, decision space, and evidence
+(three runs, one on EmoS for the last two models; lower blocks:
+first run; per benchmark: Table~\ref{tab:grid}).}
+\label{tab:source}
+\end{table}
+
+\begin{table}[t]
+\centering\small\setlength{\tabcolsep}{1.6pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llcccc@{\hspace{6pt}}cccc@{\hspace{6pt}}cccc@{}}
+\toprule
+ & & \multicolumn{4}{c}{Qwen2.5-Omni-7B}
+ & \multicolumn{4}{c}{MiniCPM-o-2.6}
+ & \multicolumn{4}{c}{Gemma~4 E4B}\\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}\cmidrule(l){11-14}
+ & Decoder
+ & P & R & G & F
+ & P & R & G & F
+ & P & R & G & F\\
+\midrule
+& MBR
+& 74.3 & 54.3 & 1.56 & 62.7
+& 70.9 & 52.9 & 1.58 & 60.6
+& 69.8 & 51.7 & 1.56 & 59.4\\
+& \textsc{Clip-F}
+& 73.9 & 57.7 & 1.71 & 64.8
+& 70.6 & 57.0 & 1.77 & 63.0
+& 69.8 & 53.6 & 1.66 & 60.6\\
+\smash{\raisebox{-1pt}{\rotatebox{90}{\footnotesize MER25}}}
+& $J^\star$
+& 73.3 & 60.4 & 1.90 & 66.2
+& 70.6 & 59.3 & 1.94 & 64.4
+& 70.3 & 56.2 & 1.78 & 62.4\\
+\ours & \textbf{\balance{}}
+& 71.5 & 63.6 & 2.08 & \textbf{67.3}
+& 68.6 & 62.9 & 2.15 & \textbf{65.6}
+& 69.5 & 57.6 & 1.86 & \textbf{63.0}\\
+\midrule
+& MBR
+& 78.8 & 64.4 & 1.40 & 70.9
+& 72.4 & 63.3 & 1.51 & 67.5
+& 73.0 & 62.8 & 1.48 & 67.4\\
+& \textsc{Clip-F}
+& 78.5 & 67.4 & 1.50 & 72.5
+& 72.6 & 67.7 & 1.65 & 70.0
+& 73.2 & 65.1 & 1.56 & 68.8\\
+\smash{\raisebox{-1pt}{\rotatebox{90}{\footnotesize MER26}}}
+& $J^\star$
+& 77.6 & 70.1 & 1.65 & 73.7
+& 72.0 & 69.8 & 1.80 & 70.8
+& 73.2 & 66.8 & 1.65 & 69.8\\
+\ours & \textbf{\balance{}}
+& 76.7 & 71.3 & 1.72 & \textbf{73.9}
+& 70.5 & 71.9 & 1.92 & \textbf{71.1}
+& 72.6 & 67.6 & 1.69 & \textbf{69.9}\\
+\midrule
+& MBR
+& 70.8 & 65.6 & 1.55 & 68.1
+& 61.6 & 59.5 & 1.60 & 60.5
+& 62.6 & 60.2 & 1.61 & 61.3\\
+& \textsc{Clip-F}
+& 70.2 & 67.8 & 1.66 & 68.9
+& 61.9 & 63.1 & 1.74 & 62.5
+& 62.5 & 61.6 & 1.68 & 62.0\\
+\smash{\raisebox{5pt}{\rotatebox{90}{\footnotesize OV}}}
+& $J^\star$
+& 70.0 & 69.8 & 1.81 & 69.9
+& 61.6 & 64.9 & 1.89 & 63.2
+& 62.4 & 63.0 & 1.78 & 62.7\\
+\ours & \textbf{\balance{}}
+& 68.8 & 71.4 & 1.91 & \textbf{70.1}
+& 60.4 & 67.5 & 2.04 & \textbf{63.8}
+& 61.8 & 64.2 & 1.84 & \textbf{63.0}\\
+\bottomrule
+\end{tabular}}
+\caption{Prediction profiles of utility-based decoders
+(mean over three runs): precision (P, \%), recall (R, \%), predicted groups per wheel (G), and EW-F (F).}
+\label{tab:profile}
+\end{table}
+
+\paragraph{Effect of a shared trade-off.}
+The shared-rate decoder $J^\star$ improves on
+\textsc{Clip-F} in all twelve cases without fixing
+$\lambda=1$ (Table~\ref{tab:source}), with average OV-MER
+gains of 1.18 [0.93, 1.43], 0.98 [0.73, 1.25], and
+1.17 [0.92, 1.42], significant in all nine OV-MER cases.
+Search alone cannot explain the gains: with exhaustive
+search for both decoders, \balance{} remains ahead by
+1.0--3.1 EW-F points (Appendix~\ref{app:words}).
+Equal weighting adds 0.50, 0.69, and 0.32 points on
+OV-MER but loses 0.22, 0.37, and 0.15 on EmoS relative
+to $J^\star$.
+Directly optimizing the sampled objective $J$ improves
+it over \balance{} by at most 0.33 points in the
+first OV-MER run (Table~\ref{tab:optgap}).
+Thus, the shared objective is beneficial beyond the
+choice of equal weights, although the preferred rate
+depends on the references.
+
+\paragraph{Precision--recall profiles.}
+Table~\ref{tab:profile} clarifies how the decision
+objective affects prediction cardinality.
+Compared with \textsc{Clip-F}, $J^\star$ consistently
+retains more emotion groups, increasing recall by
+1.5--2.7 percentage points at a precision cost of
+at most 0.9 percentage points.
+Equal weighting further increases prediction size
+and recall across all nine OV-MER settings.
+These results suggest that the shared trade-off
+improves EW-F primarily by recovering additional
+reference groups rather than increasing precision.
+\S\ref{sec:number} examines whether the advantage
+persists at matched prediction sizes.
+
+\paragraph{Combining and grouping emotions.}
+Restricting \balance{} to one sampled answer costs
+1.7--3.1 EW-F points on average on OV-MER.
+Exact-word matching also lowers scores, whereas
+treating groups as independent has little effect
+(Table~\ref{tab:source}).
+Combining complementary answers and pooling
+semantically related evidence therefore matter
+more here than modeling their full co-occurrence
+structure.
+\section{Analysis}
+\label{sec:analysis}
+
+% Unless noted otherwise, results cover the open-vocabulary benchmarks and the first sampling run.
+
+\subsection{Evidence in the Answers}
+\label{sec:agreement}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.967\textwidth]{fig_van/fig_evidence.pdf}
+\caption{Evidence in the sampled answers. (a) Reference-word and group coverage using 16 answers to the same or a different clip. (b) AUROC of word and group support in separating correct from incorrect candidates. (c) EW-F of reference-informed selection and combination. (d) Share of clips whose predicted groups match no sampled answer, and gain over MBR in per-clip F-score, by answer diversity.}
+\label{fig:evidence}
+\end{figure*}
+
+\paragraph{Evidence beyond exact words.} Two answers share 13--21\% of their words but 41--53\% of their groups. The 16 answers cover 79--91\% of reference groups versus 20--44\% of words; however, unrelated clips already yield 57--71\% group coverage (Figure~\ref{fig:evidence}a). More decisively, group support separates reference from non-reference candidates better than word support (AUROC 0.73--0.83 versus 0.56--0.62; Figure~\ref{fig:evidence}b), despite understating the occurrence of low-support groups (Figure~\ref{fig:teaser}d).
+
+\paragraph{Combining answers.} Reference-informed combination reaches 83.1--93.3 EW-F, 4.7--9.1 points above reference-informed selection (Figure~\ref{fig:evidence}c). Evidence is often distributed across answers. Without labels, \balance{} constructs group sets matching no sampled answer on 26--56\% of clips; both this proportion and its per-clip F-score gain over MBR rise with answer diversity (Figure~\ref{fig:evidence}d).
+
+\subsection{Adapting Prediction Size}
+\label{sec:number}
+
+\begin{table}[t]
+\centering\small\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+ & & \multicolumn{3}{c}{Sizes not adapted} & \multicolumn{2}{c}{\textsc{Clip-F}, $\beta$ adjusted}\\
+\cmidrule(lr){3-5}\cmidrule(l){6-7}
+\textbf{\balance{}} minus & & Words & Groups & Shuffled & Words & Groups\\
+\midrule
+Qwen2.5- & MER25 & +1.28$^*$ & +0.22 & +3.33$^*$ & $-$0.31 & $-$0.66$^*$\\
+Omni-7B & MER26 & +1.60$^*$ & +0.82$^*$ & +3.37$^*$ & +0.17 & $-$0.14\\
+ & OV & +2.37$^*$ & +1.91$^*$ & +3.50$^*$ & +0.55 & $-$0.06\\
+\midrule
+MiniCPM- & MER25 & +1.53$^*$ & +0.71$^*$ & +2.89$^*$ & +0.82$^*$ & +0.29\\
+o-2.6 & MER26 & +1.91$^*$ & +1.68$^*$ & +2.90$^*$ & +0.66$^*$ & +0.63$^*$\\
+ & OV & +1.13$^*$ & +0.92$^*$ & +2.87$^*$ & +0.10 & $-$0.01\\
+\midrule
+Gemma~4 & MER25 & +1.76$^*$ & +0.56$^*$ & +3.26$^*$ & +0.78$^*$ & +0.32\\
+E4B & MER26 & +1.43$^*$ & +0.89$^*$ & +2.59$^*$ & +0.83$^*$ & +0.59$^*$\\
+ & OV & +1.74$^*$ & +1.20$^*$ & +2.47$^*$ & +0.73$^*$ & +0.62\\
+\bottomrule
+\end{tabular}}
+\caption{EW-F of \balance{} minus predictions of equal average size (words or groups): one size, shuffled sizes, or \textsc{Clip-F}. $^*$Interval excludes zero (Table~\ref{tab:equalsize}).}
+\label{tab:cardinality}
+\end{table}
+
+\paragraph{Allocation across clips.} Fixing one size across clips lowers EW-F even at equal average word or group counts (Table~\ref{tab:cardinality}; eight of nine group-matched differences are significant). On average, even the best common size in hindsight remains below \balance{} (Figure~\ref{fig:number}b). Shuffling its selected sizes while preserving their distribution costs 2.5--3.5 points. On the least consistent fifth of clips, \balance{} retains 0.5--1.4 more words than \textsc{Clip-F} (Figure~\ref{fig:number}a). The gains depend on adding emotions to the appropriate clips, not just on average size.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_van/fig_number.pdf}
+\caption{Prediction size and rate. (a) Words per prediction by answer disagreement. (b) EW-F relative to \balance{} for one common size. (c) EW-F by rate (large marker: best). (d) Best rate by reference density, also for thinned (MER2025-FG), vote-filtered (EmoS-MELD), or answer-based references. (c), (d): mean and range over models.}
+\label{fig:number}
+\end{figure*}
+
+\paragraph{Size versus selection.} Matching the average group count via $\beta$ narrows differences to $-0.66$--$+0.63$ EW-F points, with one significant result favoring \textsc{Clip-F} and two favoring \balance{}. At matched word counts, all five significant differences favor \balance{} (Table~\ref{tab:cardinality}). Its principal advantage is choosing cardinality without labels, rather than consistently selecting better groups at matched size.
+
+\paragraph{Mixtures and alternatives.} Of predicted group pairs, 52--77\% co-occur in at least two answers. Both groups occur in the reference for 21--39\% of jointly supported pairs versus 9--17\% otherwise (Appendix~\ref{app:pairs}). Joint support indicates joint annotation but not necessarily coexisting emotions.
+
+\begin{table}[t]
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\multicolumn{5}{@{}l}{\textit{(a) \balance{} minus \textsc{Clip-F}, average of the open-vocabulary benchmarks}}\\
+Support of the groups: & sampled & density & relative & calibrated\\
+\midrule
+Qwen2.5-Omni-7B & +1.62$^*$ & +0.14 & $-$0.47$^*$ & +0.25\\
+MiniCPM-o-2.6 & +1.64$^*$ & +0.35$^*$ & $-$0.21 & +0.50$^*$\\
+Gemma~4 E4B & +1.15$^*$ & +0.28$^*$ & +0.13 & +0.55$^*$\\
+\midrule
+\multicolumn{5}{@{}l}{\textit{(b) Best rate of \balance{} and transfer between benchmarks}}\\
+ & MER25 & MER26 & OV & EmoS\\
+\midrule
+\textit{Qwen2.5-Omni-7B:} best rate & 2.0 & 1.5 & 1.5 & 0.8\\
+\hspace{1em}Rate from the other three & 1.1 & 1.5 & 1.25 & 1.75\\
+\hspace{1em}Change in EW-F & +0.56 & +0.62 & +0.48 & $-$2.39\\
+\textit{MiniCPM-o-2.6:} best rate & 2.0 & 1.25 & 1.5 & 0.8\\
+\hspace{1em}Rate from the other three & 1.1 & 1.5 & 1.1 & 1.5\\
+\hspace{1em}Change in EW-F & +0.46 & +0.01 & +0.61 & $-$1.22\\
+\textit{Gemma~4 E4B:} best rate & 3.0 & 1.75 & 1.1 & 0.7\\
+\hspace{1em}Rate from the other three & 1.5 & 2.0 & 1.75 & 2.5\\
+\hspace{1em}Change in EW-F & +1.53 & +0.47 & $-$0.09 & $-$1.50\\
+\bottomrule
+\end{tabular}}
+\caption{Calibration and rate transfer. (a) Calibration of group support assuming independence (three runs). $^*$Interval excludes zero. (b) Best rate and change in EW-F relative to $\lambda=1$ when the rate is chosen on the other three benchmarks (Qwen2.5-Omni-7B: three runs).}
+\label{tab:rates}
+\end{table}
+
+\subsection{When Does the Shared Trade-Off Help?}
+\label{sec:density}
+
+\paragraph{Calibrating the evidence.} To explain why \textsc{Clip-F} retains fewer emotions, we calibrate group support on other folds of each OV-MER benchmark, assuming independent groups. Density correction matches expected group count; relative correction changes relative support while preserving that count. These label-assisted diagnostics are not part of \balance{}.
+
+Density correction alone reduces its EW-F advantage from 1.15--1.64 points to 0.14--0.35; after relative correction alone, it ranges from $-0.47$ to $+0.13$ (Table~\ref{tab:rates}a). Full calibration narrows the gaps to 0.25--0.55. Both density and relative support contribute to the original gap, which remains significant with MiniCPM and Gemma after full calibration.
+
+\paragraph{Reference density.} Unlike OV-MER, EmoS references contain fewer groups per wheel than an answer (0.98 versus 1.54; Figure~\ref{fig:teaser}b). Its best $\lambda$ is 0.7--0.8, compared with 1.1--3.0 on OV-MER (Table~\ref{tab:rates}b, Figure~\ref{fig:number}c). With fixed clips and answers, thinning MER2025-FG references lowers the preferred rate from 2.0--3.0 to 0.8--1.4; raising the EmoS annotator threshold from one to two votes shifts it from 1.1--1.75 to 0.7--0.8 (Figure~\ref{fig:number}d). These interventions support a density effect, although density is not sufficient to determine the rate: at a similar density to EmoS, thinned MER2025-FG still favors higher rates (0.9--1.9).
+
+\paragraph{Choosing a rate without labels.} Tuning $\lambda$ on evaluation labels adds 0.1--2.7 EW-F points; transferring it from three benchmarks to the fourth yields no significant average gain ($-0.2$ to 0.1; Appendix~\ref{app:density}), with losses of 1.2--2.4 on EmoS (Table~\ref{tab:rates}b). MultiMER exhibits a similar transfer limitation (Figure~\ref{fig:conditions}c). A regression on sample size, group coverage and vote entropy also yields negative $R^2$ on all held-out OV-MER benchmarks (Appendix~\ref{app:density}). Equal weighting is thus a practical default, not a universal optimum. Benchmarks should report prediction and reference sizes alongside EW-F.
+
+\section{Conclusion}
+
+We studied emotion cardinality under EW-F, which motivates a shared precision--recall trade-off across clips. \balance{} combines sampled answers under equal weights without additional training or reference labels, improving over per-clip optimization on three OV-MER benchmarks but not significantly on a fourth with sparse references. The benefit of a shared trade-off also holds without imposing equal weights. Controlled comparisons identify adaptive cardinality and annotation density as important factors. These findings highlight the importance of considering both prediction size and annotation density when evaluating OV-MER systems. 
+% Estimating reference density without labels remains an open problem.
+
+\section*{Limitations}
+Our formulation focuses on OV-MER and its standard evaluation metric, EW-F. Its applicability to other tasks and evaluation metrics remains to be investigated. The current implementation relies on the official emotion-group mapping and an LLM-based extractor, with its constants fixed on MER2025-FG using a smaller backbone. Gains in corpus-level EW-F do not necessarily translate into consistent improvements in per-clip F-scores. Sampled answers provide imperfect evidence about human annotations. In particular, estimating reference density without labels remains challenging, and our evaluation of sparse references is limited to one benchmark that also differs in language and label vocabulary. Moreover, multiple predicted emotions may represent either coexisting affective states or competing interpretations. Distinguishing these cases, incorporating abstention, and developing evidence-adaptive trade-offs are promising directions for future work.
+
+\section*{Ethical Considerations}
+
+The experiments use existing research corpora under the terms of their distributors, and no new data were collected (Appendix~\ref{app:datasets}). Emotion labels describe how observers perceive a scene and may differ from what a person feels. The decoders are intended for research on recorded media, for example to assist human annotators, who keep the final say, and not for decisions about individuals. Since \balance{} predicts more emotions when the answers disagree, a long list signals uncertainty; reporting the share of answers that support each emotion allows such cases to be passed to human review.
+
+
+\bibliography{refs}
+
+\appendix
+\raggedbottom
+\renewcommand{\topfraction}{0.95}\renewcommand{\dbltopfraction}{0.95}\renewcommand{\textfraction}{0.05}\renewcommand{\floatpagefraction}{0.8}\renewcommand{\dblfloatpagefraction}{0.8}
+\setcounter{topnumber}{4}\setcounter{dbltopnumber}{4}\setcounter{totalnumber}{6}
+
+
+% \newpage
+\section{Appendix}
+
+\subsection{Method Details}
+\label{app:algorithm}
+
+\subsubsection{Emotion-Wheel F-Score}
+\label{app:formulas}
+Let $V_w$ contain the words mapped to a level-1 group on wheel $w\in\{1,\ldots,5\}$, and let $g_w(y)$ denote the group of $y\in V_w$. Each emotion-word set is represented by $G_w(Y)=\{g_w(y):y\in Y\cap V_w\}$. For clip $i$, precision and recall are defined as follows:
+\begin{equation}
+\begin{aligned}
+P_{i,w}&=\frac{|G_w(\hat Y_i)\cap G_w(Y_i)|}{|G_w(\hat Y_i)|},\\
+R_{i,w}&=\frac{|G_w(\hat Y_i)\cap G_w(Y_i)|}{|G_w(Y_i)|},
+\end{aligned}
+\label{eq:wheel_pr}
+\end{equation}
+Both scores are zero if the prediction covers no group. Clips whose reference covers no group on wheel $w$ are excluded from that wheel. Averaging over evaluable clips yields $\bar P_w$ and $\bar R_w$, and $\EWF=\frac15\sum_{w=1}^{5}F(\bar P_w,\bar R_w)$ (Figure~\ref{fig:wheel}).
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\columnwidth]{fig_van/fig_wheel.pdf}
+\caption{Computation of EW-F. (a) Words are mapped to level-1 groups on each of five wheels (wheel~1 shown). (b) Precision and recall compare the groups of the prediction $\hat Y$ and the reference $Y$.}
+\label{fig:wheel}
+\end{figure}
+
+\subsubsection{Evidence and Corpus-Level Decisions}
+\label{app:v1proof}
+
+\paragraph{Surrogate objective.}
+Unmapped sampled answers contribute zero on wheel $w$. Let $m_{i,w}$ denote the fraction of answers covering at least one group for clip $i$ and $S_w=\sum_i m_{i,w}>0$. The normalized surrogate is:
+\begin{equation}
+\begin{aligned}
+J&=\tfrac15\sum_w F(\bar p_w,\bar r_w),\\
+\bar p_w&=\tfrac1{S_w}\sum_i p_{i,w}(\hat Y_i),\\
+\bar r_w&=\tfrac1{S_w}\sum_i r_{i,w}(\hat Y_i).
+\end{aligned}
+\label{eq:wheel_surrogate}
+\end{equation}
+Here $S_w$ is the expected number of evaluable clips, independent of predictions, and equals $n$ in the single-wheel setting. The normalized objective is defined on expected statistics; with varying evaluability it need not equal the expectation of the finite-benchmark EW-F. We set $F(0,0)=0$.
+
+\paragraph{Evidence decomposition and marginal utility.}
+Expanding $|G(Y)\cap G(L)|$ as $\sum_{g\in G(Y)}\mathbf 1[g\in G(L)]$ and taking expectations gives Eq.~\eqref{eq:decomp}. Let $Y^+$ cover $G(Y)\cup\{g\}$ on the wheel, where $m=|G(Y)|>0$ and $g\notin G(Y)$. The changes in expected precision and recall are as follows:
+\begin{equation}
+\begin{aligned}
+p_i(Y^+)-p_i(Y)&=\frac{q_i(g)-p_i(Y)}{m+1},\\
+r_i(Y^+)-r_i(Y)&=c_i(g).
+\end{aligned}
+\label{eq:group_gain}
+\end{equation}
+Substitution in Eq.~\eqref{eq:rule} yields Eq.~\eqref{eq:marginal}.
+
+For singleton mapped answers, $c_i=q_i$ and $(p_i,r_i)=(S/m,S)$, where $S$ is the total support of the $m$ predicted groups. The condition for a strict improvement in the shared utility when adding a group of support $q$ is:
+\begin{equation}
+q>\frac{S}{m[1+\lambda(m+1)]}.
+\label{eq:singleton_threshold}
+\end{equation}
+The per-clip F-score improves iff $2(S+q)/(m+2)>2S/(m+1)$, or $q>S/(m+1)$. Setting $\lambda=1$ yields Eq.~\eqref{eq:thresholds}. The shared utility has a strictly lower threshold for $S>0$. These marginal conditions do not prescribe greedy decoding.
+
+\begin{lemma}[Linear upper bound]\label{lem:plane}
+For $\bar p,\bar r>0$, define $a=2\bar r^2/(\bar p+\bar r)^2$ and $b=2\bar p^2/(\bar p+\bar r)^2$. For $x,y\ge0$ with $x+y>0$, the following identity holds:
+\begin{equation}
+ax+by-F(x,y)=
+\frac{2(\bar r x-\bar p y)^2}
+     {(\bar p+\bar r)^2(x+y)}\ge0,
+\label{eq:tangent_identity}
+\end{equation}
+with equality at $(\bar p,\bar r)$. The inequality also holds at $(0,0)$.
+\end{lemma}
+\begin{proof}
+The identity follows by bringing the terms on the left to a common denominator. Nonnegativity follows from the squared numerator.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:main}]
+For positive attained averages, let $a_w,b_w$ be the coefficients of Lemma~\ref{lem:plane} at $(\bar p_w,\bar r_w)$. Define the wheel-weighted utility as follows:
+\begin{equation}
+u_i(Y)=\sum_w\frac{a_wp_{i,w}(Y)+b_wr_{i,w}(Y)}{S_w}.
+\label{eq:wheel_utility}
+\end{equation}
+For an alternative prediction tuple $(Y'_i)_i$ with wheel averages $x_w,y_w$ and objective $J'$, the linear bound gives:
+\begin{equation}
+\begin{aligned}
+5J'&\le\sum_w(a_wx_w+b_wy_w)\\
+&=\sum_i u_i(Y'_i)\\
+&\le\sum_i u_i(\hat Y_i)\\
+&=5J,
+\end{aligned}
+\label{eq:linear_upper_proof}
+\end{equation}
+where the second inequality holds if every $\hat Y_i$ maximizes $u_i$ over $\mathcal D_i$. On a single wheel, this condition is equivalent to Eq.~\eqref{eq:rule}, since $b/a=(\bar p/\bar r)^2$.
+
+Conversely, assume a single wheel and an optimal tuple. Replacing $\hat Y_i$ by $Y\in\mathcal D_i$ changes its scores by $(\Delta p,\Delta r)$ and the averages to $(x,y)=(\bar p+\Delta p/n,\bar r+\Delta r/n)$. For $x+y>0$, Lemma~\ref{lem:plane} gives the following expression:
+\begin{equation}
+\begin{aligned}
+F(x,y)-J
+&=\frac{a(\Delta p+\lambda\Delta r)}n-\rho,\\
+\rho&=\frac{2(\bar r\Delta p-\bar p\Delta r)^2}
+{n^2(\bar p+\bar r)^2(x+y)}\\
+&\le\frac{2}{n^2(x+y)}.
+\end{aligned}
+\label{eq:deviation}
+\end{equation}
+Optimality implies $F(x,y)-J\le0$ and hence the following bound:
+\begin{equation}
+\Delta p+\lambda\Delta r\le\frac{2}{an(x+y)}.
+\label{eq:converse_bound}
+\end{equation}
+Since $x+y\ge\bar p+\bar r-2/n$, both $a$ and $x+y$ are bounded away from zero for sufficiently large $n$ under the stated assumptions. Maximizing over $Y\in\mathcal D_i$ proves the claim.
+\end{proof}
+
+\begin{lemma}[Monotonicity]\label{lem:mono}
+Let $0\le\lambda<\lambda'$. If $\hat Y_i$ and $\hat Y'_i$ maximize $p_i+\lambda r_i$ and $p_i+\lambda' r_i$, respectively, over $\mathcal D_i$, then $p_i(\hat Y_i)\ge p_i(\hat Y'_i)$ and $r_i(\hat Y_i)\le r_i(\hat Y'_i)$.
+\end{lemma}
+\begin{proof}
+Write $(p,r)=(p_i(\hat Y_i),r_i(\hat Y_i))$ and $(p',r')=(p_i(\hat Y'_i),r_i(\hat Y'_i))$. Combining the two optimality conditions yields:
+\begin{equation}
+\lambda(r'-r)\le p-p'\le\lambda'(r'-r).
+\label{eq:monotonicity}
+\end{equation}
+Since $\lambda'>\lambda\ge0$, it follows that $r'\ge r$ and $p\ge p'$.
+\end{proof}
+
+The ratio $\bar p/\bar r$ is non-increasing wherever defined, whereas $\sqrt\lambda$ increases strictly. Thus at most one positive rate satisfies the fixed-point equality. At a discontinuous crossing, exchanging tied predictions one clip at a time gives an $O(n^{-1})$ discrepancy under nondegenerate averages, but exact equality need not hold.
+
+\subsubsection{Equal Weighting under Density Uncertainty}
+\label{app:fixed}
+
+\paragraph{Arithmetic--harmonic discrepancy.}
+Let $A(P,R)=(P+R)/2$ and $P+R>0$. The difference between the means is:
+\begin{equation}
+A(P,R)-F(P,R)=\frac{(P-R)^2}{2(P+R)}.
+\label{eq:mean_discrepancy}
+\end{equation}
+As $F(\bar P',\bar R')\le A(\bar P',\bar R')$, any two predictions evaluated against the same references satisfy the following inequality:
+\begin{equation}
+\begin{aligned}
+&F(\bar P',\bar R')-F(\bar P,\bar R)\\
+&\quad\le\tfrac12\bigl[(\bar P'+\bar R')-(\bar P+\bar R)\bigr]\\
+&\qquad+\frac{(\bar P-\bar R)^2}{2(\bar P+\bar R)}.
+\end{aligned}
+\label{eq:bound}
+\end{equation}
+The last term is an upper bound on the improvement attainable without increasing the arithmetic mean. It is not a bound on the unrestricted regret against human references.
+
+\paragraph{Fixed-rate guarantee.}
+Consider a single-wheel model in which expected precision and recall against the human references are $\alpha s p_i(Y)$ and $\alpha r_i(Y)$, respectively, with $\alpha,s>0$ common to all clips and candidate sets and $\alpha\le\min(1,1/s)$. The factor $s$ represents a relative density shift; $s>1$ models the direction of denser references. Since $F(\alpha sx,\alpha y)=\alpha F(sx,y)$, the common scale $\alpha$ cancels in relative comparisons.
+
+\begin{proposition}[Worst-case lower bound]\label{prop:fixed}
+For a decoder maximizing $p_i+\lambda r_i$ with fixed $\lambda>0$, let $\kappa=\bar p/\bar r>0$. Under the density model, the following quantity lower-bounds its score relative to the optimal candidate-set prediction:
+\begin{equation}
+g_\lambda(s,\kappa)=
+\frac{\kappa(1+\sqrt{s\lambda})^2}
+     {(\lambda+\kappa)(1+s\kappa)}.
+\label{eq:density_guarantee}
+\end{equation}
+For $s\in[1/d,d]$, $\kappa\in[1/c,c]$, and $c,d\ge1$ not both one, the worst-case lower bound $B(\lambda)=\min_{s,\kappa}g_\lambda(s,\kappa)$ is uniquely maximized by $\lambda=1$, yielding:
+\begin{equation}
+B(1)=\frac{c(1+\sqrt d)^2}{(1+c)(1+cd)}.
+\label{eq:worst_case_bound}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Let $(x,y)$ be the average expected precision and recall of any alternative prediction tuple. Since each prediction maximizes the shared utility, $x+\lambda y\le\bar p+\lambda\bar r$. Applying Lemma~\ref{lem:plane} to $(sx,y)$ with a tangency ratio of $\sqrt{s\lambda}$ gives the following bound:
+\begin{equation}
+\begin{aligned}
+F(sx,y)&\le\frac{2s(x+\lambda y)}{(1+\sqrt{s\lambda})^2}\\
+&\le\frac{2s(\bar p+\lambda\bar r)}{(1+\sqrt{s\lambda})^2}.
+\end{aligned}
+\label{eq:density_upper}
+\end{equation}
+Dividing $F(s\bar p,\bar r)$ by this upper bound yields $g_\lambda(s,\kappa)$.
+
+For $\lambda=1$, $g_1$ is unimodal in each argument when the other is fixed, with maxima at $s=1/\kappa^2$ and $\kappa=1/\sqrt{s}$, respectively. Its minimum on the rectangle is therefore attained at a corner. The identity $g_1(s,\kappa)=g_1(1/s,1/\kappa)$ reduces the four corner values to the following two expressions:
+\begin{equation}
+\begin{aligned}
+&\frac{c(1+\sqrt d)^2}{(1+c)(1+cd)}\quad\text{and}\\
+&\frac{c(1+\sqrt d)^2}{(1+c)(c+d)}.
+\end{aligned}
+\label{eq:corner_values}
+\end{equation}
+The first is no greater than the second because $(c-1)(d-1)\ge0$.
+
+For fixed $(s,\kappa)$, differentiating $g_\lambda$ with respect to $\lambda$ shows that it increases up to $\lambda=s\kappa^2$ and decreases thereafter. If $\lambda>1$, evaluating at $(s,\kappa)=(1/d,1/c)$ gives $B(\lambda)<B(1)$. If $\lambda<1$, the same conclusion follows at $(d,c)$. Hence $\lambda=1$ uniquely maximizes $B(\lambda)$.
+\end{proof}
+
+For $d=1$, the bound reduces to $4c/(1+c)^2$, or 96\% at $c=1.5$. The result concerns the worst-case lower bound under a specified uncertainty model, not the exact minimax regret of the finite five-wheel decoder. Related approximate F-measure guarantees appear in \citet{parambath2014fmeasures}.
+
+\subsubsection{Five-Wheel Approximation and Optimality Certificate}
+\label{app:certificate}
+
+Eq.~\eqref{eq:bound} extends to EW-F by averaging over wheels. For the surrogate, let $A_J=\frac1{10}\sum_w(\bar p_w+\bar r_w)$. Since $J\le A_J$, the objective gap satisfies the following bound:
+\begin{equation}
+J^\star-J_{\mathrm{BALANCE}}\le\max A_J-J_{\mathrm{BALANCE}}.
+\label{eq:surrogate_gap}
+\end{equation}
+The maximum decomposes over clips using $\frac1{10}\sum_w[p_{i,w}(Y)+r_{i,w}(Y)]/S_w$. This accounts for the difference between Eq.~\eqref{eq:balance} and normalized wheel weights ($S_w/n=0.83$--$0.96$).
+
+For the shared-rate decoder, we initialize with the predictions of \balance{}, recompute $a_w,b_w$ from the current averages, and maximize the resulting linear utility separately for each clip. Each step supplies an upper bound on $J^\star=\max J$:
+\begin{equation}
+U=\frac15\sum_i\max_{Y\in\mathcal D_i}
+\sum_w\frac{a_wp_{i,w}(Y)+b_wr_{i,w}(Y)}{S_w}.
+\label{eq:certificate}
+\end{equation}
+The best feasible objective is a lower bound on $J^\star$; the smallest such upper bound provides a certificate of the remaining optimality gap. This argument does not require monotone improvement of the feasible objective. In the reported OV-MER experiments, the certified gap reaches at most 0.002 on the 0--100 scale after a few steps (Table~\ref{tab:optgap}). With Gemma~4 E4B, $J^\star-J$ is 0.02--0.07.
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l ccc}
+\toprule
+& MER25 & MER26 & OV \\
+\midrule
+\multicolumn{4}{l}{\emph{Qwen2.5-Omni-7B}} \\
+$J$ of \textbf{\balance{}} & 79.01 & 83.59 & 82.30 \\
+Bound, answers as references & 0.71 & 0.20 & 0.40 \\
+$J^\star-J$ & 0.23 & 0.06 & 0.11 \\
+Bound, human references & 0.28 & 0.11 & 0.05 \\
+\midrule
+\multicolumn{4}{l}{\emph{MiniCPM-o-2.6}} \\
+$J$ of \textbf{\balance{}} & 77.08 & 80.59 & 79.88 \\
+Bound, answers as references & 0.97 & 0.47 & 0.61 \\
+$J^\star-J$ & 0.33 & 0.15 & 0.20 \\
+Bound, human references & 0.19 & 0.10 & 0.18 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{Cost of equal weights (0--100 scale, first run). The second row in each block bounds the possible gain in $J$; the third reports the attained gain from the shared-rate decoder (optimality gap at most 0.002). The last row reports the arithmetic--harmonic discrepancy on human references, averaged over wheels.}
+\label{tab:optgap}
+\end{table}
+
+\subsubsection{Decoding}
+\label{app:balancealg}\label{app:cliprate}\label{app:case}
+
+\paragraph{\balance{}.}
+Among words mapping to identical groups on all five wheels, only the most frequent representative is retained within the $K$ candidates. We evaluate Eq.~\eqref{eq:balance} exhaustively over non-empty sets up to size $M$, at most $\sum_{m=1}^{6}\binom{12}{m}=2{,}509$ per clip. On each wheel, the sum over answers covering a group is divided by $N$; ties favor smaller sets. Group support can be reported with the resulting prediction.
+
+\paragraph{MBR and \textsc{Clip-F}.}
+Both decoders use the expected per-clip F-score as their objective:
+\begin{equation}
+\bar F_i(Y)=\mathbb{E}\big[F\big(P(Y,L),R(Y,L)\big)\big].
+\label{eq:clipf}
+\end{equation}
+For each sampled reference $L$, average the F-score over wheels on which it covers a group, then average over answers. MBR selects the sampled or greedy answer with the highest $\bar F_i$. \textsc{Clip-F} greedily adds the word that most increases $\bar F_i$, stopping at no improvement or $M$ words.
+
+\paragraph{Rate of the per-clip objective.}
+For a fixed candidate $Y$ on one wheel, write $P=P(Y,L)$, $R=R(Y,L)$, $p_i=\mathbb E[P]$, and $r_i=\mathbb E[R]$. When $p_i,r_i>0$, taking expectations in Lemma~\ref{lem:plane} gives the following identity:
+\begin{equation}
+\begin{aligned}
+&F(p_i,r_i)-\mathbb E[F(P,R)]\\
+&\quad=\mathbb E\left[
+\frac{2(r_iP-p_iR)^2}
+{(p_i+r_i)^2(P+R)}\right]\ge0.
+\end{aligned}
+\label{eq:clipf_gap}
+\end{equation}
+where the integrand is zero if $P+R=0$. Thus $(p_i/r_i)^2$ is the exact tangent-based rate of $F(p_i,r_i)$, but is only a diagnostic proxy for the objective in Eq.~\eqref{eq:clipf}. The median proxy rate for \textsc{Clip-F} with the main backbone is 1.05--1.09 in the most consistent quintile and 0.44--0.60 in the least consistent quintile.
+
+\paragraph{Example clip.}
+Figure~\ref{fig:method} uses Qwen2.5-Omni-3B answers. The constructed prediction differs from every sampled answer; its words are displayed sequentially by marginal gain (averaged over wheels), although decoding evaluates complete sets. The reference F-scores are 0.43 for \balance{}, 0.36 for MBR, and 0.49 for \textsc{Clip-F}.
+
+\subsection{Experimental Details}
+\label{app:data}
+
+\subsubsection{Benchmarks}
+\label{app:datasets}
+Table~\ref{tab:data} summarizes the benchmarks. The MER clips primarily show one speaker in Chinese films or television series \citep{lian2024ovmer,lian2025mer}; their challenge licenses permit academic research but prohibit redistribution. Only code and aggregate results are released, apart from the clip example in Figure~\ref{fig:method}. MER2025-FG merges earlier systems' outputs followed by human verification, retaining words chosen by at least two annotators \citep{lian2025mer}; MER2026-FG (Track~2) follows the same protocol \citep{lian2026mer}. OV-MERD+ extends OV-MERD, whose emotion words were extracted from human-checked descriptions \citep{lian2024ovmer,lian2025affectgpt}. Unmapped reference words do not affect EW-F. The MER benchmarks share no clip names and do not overlap with the English television series MELD.
+
+EmoS \citep{guo2026emos} re-annotates 5,000 MELD clips \citep{poria2019meld} using 28 GoEmotions categories and \textit{unsure}, with three annotators per clip. We retain categories selected by at least two annotators, excluding \textit{neutral} and \textit{unsure}. Of 2,732 clips with non-empty references, 800 randomly drawn clips used in preliminary decoder comparisons and one exceeding the main backbone's context length are excluded, leaving 1,931. MELD uses GPL-3.0; EmoS permits academic, non-commercial research.
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l r r r r}
+\toprule
+& MER25 & MER26 & OV & EmoS \\
+\midrule
+Clips scored & 1{,}000 & 997 & 532 & 1{,}931 \\
+Words per reference & 6.23 & 5.07 & 3.84 & 1.31 \\
+Distinct reference words & 583 & 193 & 323 & 26 \\
+Reference words in the mapping & 75.9\% & 76.5\% & 88.7\% & 98.7\% \\
+\midrule
+\multicolumn{5}{l}{Words per sampled answer} \\
+\quad Qwen2.5-Omni-7B & 2.55 & 2.46 & 2.44 & 2.60 \\
+\quad MiniCPM-o-2.6 & 2.95 & 2.84 & 2.88 & 3.11 \\
+\quad Gemma~4 E4B & 3.37 & 3.25 & 3.28 & 3.40 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{Benchmark statistics. One MER2026-FG clip has no reference words and is not scored; empty answers are not counted.}
+\label{tab:data}
+\end{table}
+
+\subsubsection{Models and Extraction}
+\label{app:models}
+
+\paragraph{Models.}
+Qwen2.5-Omni-7B and -3B (thinker only) run in fp16 using vLLM 0.34 \citep{kwon2023vllm}, default frame sampling and size from \texttt{qwen-omni-utils} (median 4 MER frames and 6 EmoS-MELD frames), 16\,kHz audio, and English subtitles (released MER translations or original MELD utterances). MiniCPM-o-2.6 (\texttt{cf0b69a}) uses the same input and prompt in its own chat template, with at most 16 frames. Gemma~4 E4B (\texttt{4ecc2ba}) also receives this input and prompt in its own chat template, with at most 32 frames and 30 seconds of audio, and generates at most 768 tokens per description. For A+T and V+T comparisons in Table~\ref{tab:published}, video or audio is omitted, respectively; A+T uses the official audio prompt. Qwen2.5-Omni-7B, MiniCPM-o-2.6, Gemma~4 E4B, and Qwen2.5-7B-Instruct use Apache~2.0; Qwen2.5-Omni-3B uses the Qwen Research License.
+
+\paragraph{Hyperparameters.}
+Descriptions use temperature 1.0, min-$p$ 0.05 \citep{nguyen2025minp}, and a fixed seed per request; greedy answers are generated separately. These settings and $N=16$, $K=12$, $M=6$ were fixed using Qwen2.5-Omni-3B on MER2025-FG. Alternative sampling settings (temperatures 1.0 and 0.7 with top-$p$ 0.95 and top-$k$ 50) differ by at most 1.1 EW-F points. Varying $K\in\{8,16\}$ or $M\in\{4,8\}$ changes EW-F by at most 0.64 and 1.04 points with the two main backbones; Appendix~\ref{app:ncurve} varies $N$.
+
+\paragraph{Extraction and scoring.}
+The official extractor, Qwen2.5-7B-Instruct \citep{qwen2024qwen25}, uses temperature 0.7, top-$p$ 0.8, repetition penalty 1.05, and a limit of four labels. Any later dialogue turns generated after the description are removed before extraction. Scoring reimplements official EW-F using the official mapping file.
+
+\subsubsection{Baselines}
+\label{app:decoders}
+Top-$k$ retains the most frequent words with $k$ equal to the median non-empty answer length. Majority voting \citep{wang2023selfconsistency} retains words named by at least half the answers (at most six), falling back to the most frequent word. Restricting either to mapped words improves EW-F by 0.3--2.1 points but remains more than 4 points below \balance{}. Group variants rank words by support averaged over their mapped wheels and count words with identical group mappings once.
+
+USC \citep{chen2023usc} asks the backbone (with the clip) or Qwen2.5-7B-Instruct (text only) to select the most consistent of 16 numbered descriptions. It predicts the selected description's extracted words, defaulting to the first for unparsable choices. LLM fusion asks Qwen2.5-7B-Instruct to return one list from the descriptions. Both decode greedily.
+
+Agent-MER tunes minimum vote count $k\in\{1,\ldots,16\}$ \citep{lai2025agentmer}. MultiMER follows released normalization and rank-decayed voting \citep{bao2026multimer}, keeping votes above or equal to $\tau$ times the maximum and clipping output length to 3--6 words ($\tau\in\{0.05,0.10,\ldots,1.00\}$). \textsc{Clip-F} tunes $\beta$ over 13 values in $[0.5,3]$, and \balance{} tunes $\lambda$ over 15 values in $[0.25,4]$.
+
+\subsubsection{Prompts}
+\label{app:prompts}
+The system prompt of Qwen2.5-Omni and the extraction prompt are the official ones. Text in braces is filled in for each clip.
+
+\begin{prompt}{Description prompt (official OV-MER prompt)}
+Subtitle content of the video: \slot{subtitle} As an expert in the field of emotions, please focus on the facial expressions, body movements, environment, subtitle content, etc., in the video to discern clues related to the emotions of the individual. Please provide a detailed description and ultimately predict the emotional state of the individual in the video.
+\end{prompt}
+
+\begin{prompt}{Short-answer prompt (after AffectGPT-RL)}
+The subtitle of this video is: \textless Subtitle\textgreater\slot{subtitle}\textless/Subtitle\textgreater. Now, please answer my question based on all the provided information. Please recognize all possible emotional states of the character. Answer in one sentence of the form: The character's emotional state is \textless comma-separated emotion words\textgreater.
+\end{prompt}
+
+\begin{prompt}{Fusion prompt}
+Please assume the role of an expert in the field of emotions. Below are 16 descriptions of the same video clip, written independently by different observers. Based on all of them, please identify the emotional states of the main character. The main character is the one with the most detailed clues. You may combine emotions mentioned in different descriptions. Please separate different emotional categories with commas and output only the clearly identifiable emotional categories in a list format. If none are identified, please output an empty list. Example output: [happy, sad, angry]\par\slot{numbered descriptions}
+\end{prompt}
+
+\begin{prompt}{USC prompt}
+I have generated the following responses to the question: \slot{description prompt}\par\slot{numbered responses}\par Evaluate these responses. Select the most consistent response based on majority consensus. Start your answer with ``The most consistent response is Response X'' (without quotes).
+\end{prompt}
+
+\subsubsection{Inference Cost}
+\label{app:cost}
+We measure latency and GPU time on 48 OV-MERD+ clips using two T4 GPUs, one clip per request, and cache clearing between requests (Table~\ref{tab:cost}). Answers share a multimodal prefill \citep{kwon2023vllm} and decode in parallel; candidate search costs about 20\,ms on one CPU core. The short-answer comparison uses raw video for both systems and AffectGPT-RL's released checkpoint and inference code (fp16 across two GPUs). OpenFace face cropping adds 5.5\,s of CPU time for AffectGPT-RL, so latencies are similar despite higher GPU time for \balance{} (4.1$\times$ with the short prompt; 10.6$\times$ with descriptions). With short answers, EW-F is 67.7 for \balance{} versus 67.9 for one AffectGPT-RL answer ($-$0.20 [$-$2.70, 2.21]).
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l cc}
+\toprule
+& Latency (s) & GPU time (s) \\
+\midrule
+\multicolumn{3}{l}{\emph{Short-answer prompt}} \\
+AffectGPT-RL & 7.75 & 4.07 \\
+Greedy decoding & 6.34 & 11.55 \\
+\ours \textbf{\balance{}}, $N=16$ & 8.93 & 16.71 \\
+\midrule
+\multicolumn{3}{l}{\emph{Description prompt}} \\
+Greedy decoding & 13.96 & 26.83 \\
+\ours \textbf{\balance{}}, $N=8$ & 19.67 & 38.25 \\
+\ours \textbf{\balance{}}, $N=16$ & 22.09 & 43.09 \\
+LLM fusion & 22.53 & 43.98 \\
+MBR & 23.23 & 45.36 \\
+USC$^\dagger$ & 24.43 & 47.76 \\
+USC & 29.37 & 57.65 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{Inference cost per clip on OV-MERD+ with Qwen2.5-Omni-7B (mean of 48 clips). $^\dagger$Text-only LLM.}
+\label{tab:cost}
+\end{table}
+
+\subsection{Additional Results}
+\label{app:results}
+
+\subsubsection{Confidence Intervals}
+\label{app:ci}
+Tables~\ref{tab:sd}, \ref{tab:ci}, and \ref{tab:emos} give run variability and paired confidence intervals. Each of 2,000 clip bootstrap resamples is shared across runs, and differences are averaged over runs. All nine OV-MER gains over \textsc{Clip-F} remain significant at 5\% after Holm correction (normal approximation). With hyperparameters selected on the other two OV-MER benchmarks, \balance{} leads \textsc{Clip-F} by 0.12 [$-$0.09, 0.32], 1.29 [1.02, 1.54], and 0.35 [0.15, 0.54] points with Qwen2.5-Omni-7B, MiniCPM-o-2.6, and Gemma~4 E4B.
+
+\begin{table*}[!htb]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l ccccc ccccc ccccc}
+\toprule
+& \multicolumn{5}{c}{Qwen2.5-Omni-7B} & \multicolumn{5}{c}{MiniCPM-o-2.6} & \multicolumn{5}{c}{Gemma~4 E4B} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}\cmidrule(lr){12-16}
+& MER25 & MER26 & OV & Avg. & Words & MER25 & MER26 & OV & Avg. & Words & MER25 & MER26 & OV & Avg. & Words \\
+\midrule
+Greedy decoding & 0.05 & 0.01 & 0.17 & 0.05 & 2.4 & 0.29 & 0.18 & 0.31 & 0.25 & 2.8 & 0.02 & 0.25 & 0.21 & 0.14 & 3.3 \\
+Top-$k$ voting & 0.25 & 0.59 & 0.65 & 0.32 & 2.2 & 0.39 & 0.34 & 0.16 & 0.14 & 2.8 & 0.31 & 0.57 & 0.53 & 0.17 & 3.4 \\
+Majority voting & 0.18 & 0.76 & 0.58 & 0.24 & 1.3 & 0.69 & 0.84 & 0.13 & 0.31 & 1.2 & 0.70 & 0.85 & 0.41 & 0.24 & 1.3 \\
+Group Top-$k$ & 0.34 & 0.50 & 0.29 & 0.14 & 1.8 & 0.41 & 0.27 & 0.95 & 0.43 & 2.1 & 0.18 & 0.47 & 0.85 & 0.44 & 2.2 \\
+Group majority & 0.34 & 0.54 & 0.57 & 0.10 & 3.9 & 0.18 & 0.36 & 0.26 & 0.19 & 4.5 & 0.33 & 0.56 & 0.39 & 0.25 & 4.8 \\
+USC & 0.81 & 0.44 & 0.84 & 0.20 & 2.5 & 1.13 & 0.61 & 0.84 & 0.47 & 2.9 & 0.36 & 0.58 & 1.36 & 0.53 & 3.3 \\
+USC$^\dagger$ & 0.64 & 0.31 & 1.55 & 0.38 & 2.5 & 0.66 & 0.48 & 1.77 & 0.36 & 2.9 & 0.75 & 0.88 & 1.33 & 0.89 & 3.3 \\
+LLM fusion & 0.09 & 0.36 & 0.45 & 0.18 & 3.4 & 0.43 & 0.41 & 0.63 & 0.12 & 3.6 & 0.19 & 0.69 & 0.44 & 0.16 & 3.7 \\
+MBR & 0.31 & 0.14 & 0.13 & 0.19 & 2.6 & 0.41 & 0.59 & 0.16 & 0.05 & 3.1 & 0.11 & 0.38 & 0.09 & 0.13 & 3.4 \\
+\textsc{Clip-F} & 0.50 & 0.35 & 0.47 & 0.27 & 2.2 & 0.39 & 0.39 & 0.60 & 0.31 & 2.7 & 0.23 & 0.44 & 0.23 & 0.16 & 2.4 \\
+\ours \textbf{\balance{}} & 0.48 & 0.35 & 0.50 & 0.26 & 2.6 & 0.04 & 0.19 & 0.81 & 0.32 & 3.1 & 0.21 & 0.23 & 0.56 & 0.27 & 2.7 \\
+\midrule
+\multicolumn{16}{l}{\emph{Label-informed}} \\
+Agent-MER ($k$) & 0.17 & 0.46 & 0.56 & 0.30 & 6.1 & 0.34 & 0.52 & 0.78 & 0.47 & 9.1 & 0.19 & 0.53 & 0.39 & 0.31 & 15.2 \\
+MultiMER ($\tau$) & 0.24 & 0.44 & 0.44 & 0.29 & 4.3 & 0.20 & 0.08 & 0.84 & 0.23 & 4.8 & 0.29 & 0.12 & 0.55 & 0.20 & 5.4 \\
+\textsc{Clip-F} ($\beta$) & 0.49 & 0.23 & 0.56 & 0.11 & 3.2 & 0.22 & 0.33 & 0.74 & 0.27 & 3.5 & 0.03 & 0.36 & 0.30 & 0.19 & 3.4 \\
+\ours \textbf{\balance{}} ($\lambda$) & 0.38 & 0.21 & 0.47 & 0.08 & 3.2 & 0.42 & 0.21 & 0.38 & 0.17 & 3.5 & 0.26 & 0.19 & 0.44 & 0.15 & 3.3 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{Standard deviations of the EW-F in Table~\ref{tab:main} over three runs, and words per prediction (mean over the open-vocabulary benchmarks). $^\dagger$Text-only LLM.}
+\label{tab:sd}
+\end{table*}
+
+\begin{table*}[!htb]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l ccc ccc ccc}
+\toprule
+& \multicolumn{3}{c}{Qwen2.5-Omni-7B} & \multicolumn{3}{c}{MiniCPM-o-2.6} & \multicolumn{3}{c}{Gemma~4 E4B} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+& MER25 & MER26 & OV & MER25 & MER26 & OV & MER25 & MER26 & OV \\
+\midrule
+\multicolumn{10}{l}{\emph{Label-free decoders}} \\[2pt]
+Greedy decoding & \shortstack{+12.67\\[-1pt]{\scriptsize[11.27, 14.04]}} & \shortstack{+11.45\\[-1pt]{\scriptsize[9.87, 13.09]}} & \shortstack{+8.32\\[-1pt]{\scriptsize[6.34, 10.35]}} & \shortstack{+15.17\\[-1pt]{\scriptsize[13.80, 16.48]}} & \shortstack{+13.62\\[-1pt]{\scriptsize[12.09, 15.14]}} & \shortstack{+10.49\\[-1pt]{\scriptsize[8.50, 12.54]}} & \shortstack{+9.98\\[-1pt]{\scriptsize[8.62, 11.27]}} & \shortstack{+12.10\\[-1pt]{\scriptsize[10.70, 13.69]}} & \shortstack{+8.12\\[-1pt]{\scriptsize[6.29, 9.91]}} \\[4pt]
+MBR & \shortstack{+4.59\\[-1pt]{\scriptsize[3.94, 5.28]}} & \shortstack{+3.00\\[-1pt]{\scriptsize[2.35, 3.67]}} & \shortstack{+1.97\\[-1pt]{\scriptsize[1.24, 2.75]}} & \shortstack{+5.00\\[-1pt]{\scriptsize[4.36, 5.62]}} & \shortstack{+3.64\\[-1pt]{\scriptsize[3.03, 4.23]}} & \shortstack{+3.26\\[-1pt]{\scriptsize[2.50, 4.09]}} & \shortstack{+3.61\\[-1pt]{\scriptsize[3.08, 4.13]}} & \shortstack{+2.48\\[-1pt]{\scriptsize[1.96, 3.00]}} & \shortstack{+1.63\\[-1pt]{\scriptsize[1.09, 2.23]}} \\[4pt]
+\textsc{Clip-F} & \shortstack{+2.53\\[-1pt]{\scriptsize[2.06, 3.04]}} & \shortstack{+1.38\\[-1pt]{\scriptsize[0.92, 1.86]}} & \shortstack{+1.13\\[-1pt]{\scriptsize[0.62, 1.69]}} & \shortstack{+2.58\\[-1pt]{\scriptsize[2.09, 3.03]}} & \shortstack{+1.12\\[-1pt]{\scriptsize[0.71, 1.53]}} & \shortstack{+1.32\\[-1pt]{\scriptsize[0.76, 1.90]}} & \shortstack{+2.39\\[-1pt]{\scriptsize[1.95, 2.84]}} & \shortstack{+1.10\\[-1pt]{\scriptsize[0.71, 1.50]}} & \shortstack{+0.98\\[-1pt]{\scriptsize[0.53, 1.47]}} \\[4pt]
+\midrule
+\multicolumn{10}{l}{\emph{Voting schemes tuned on the evaluated benchmark}} \\[2pt]
+Agent-MER & \shortstack{$-$0.63\\[-1pt]{\scriptsize[$-$1.30, 0.06]}} & \shortstack{$-$0.03\\[-1pt]{\scriptsize[$-$0.71, 0.67]}} & \shortstack{+1.33\\[-1pt]{\scriptsize[0.48, 2.23]}} & \shortstack{+1.27\\[-1pt]{\scriptsize[0.64, 1.86]}} & \shortstack{+4.26\\[-1pt]{\scriptsize[3.52, 4.96]}} & \shortstack{+2.41\\[-1pt]{\scriptsize[1.38, 3.38]}} & \shortstack{$-$0.76\\[-1pt]{\scriptsize[$-$1.78, 0.28]}} & \shortstack{+2.26\\[-1pt]{\scriptsize[1.53, 3.00]}} & \shortstack{+1.72\\[-1pt]{\scriptsize[0.70, 2.76]}} \\[4pt]
+MultiMER & \shortstack{$-$0.81\\[-1pt]{\scriptsize[$-$1.54, $-$0.06]}} & \shortstack{$-$1.82\\[-1pt]{\scriptsize[$-$2.58, $-$1.05]}} & \shortstack{+1.29\\[-1pt]{\scriptsize[0.44, 2.14]}} & \shortstack{+0.82\\[-1pt]{\scriptsize[0.07, 1.60]}} & \shortstack{+0.39\\[-1pt]{\scriptsize[$-$0.39, 1.19]}} & \shortstack{+1.85\\[-1pt]{\scriptsize[0.82, 2.87]}} & \shortstack{$-$1.44\\[-1pt]{\scriptsize[$-$2.35, $-$0.54]}} & \shortstack{+0.06\\[-1pt]{\scriptsize[$-$0.76, 0.87]}} & \shortstack{+0.98\\[-1pt]{\scriptsize[$-$0.07, 1.97]}} \\[4pt]
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{EW-F of label-free \balance{} minus that of other decoders, with paired 95\% confidence intervals.}
+\label{tab:ci}
+\end{table*}
+
+% \subsubsection{Precision, Recall, and Prediction Size}
+% Table~\ref{tab:profile} reports the precision, recall, and group counts underlying the decision-objective comparison in \S\ref{sec:ablation}. The shared-rate decoder consistently retains more groups than \textsc{Clip-F} and increases mean recall; equal weighting further increases recall.
+
+% \begin{table}[!htb]
+% \centering\small\setlength{\tabcolsep}{3pt}
+% \resizebox{\columnwidth}{!}{%
+% \begin{tabular}{ll cccc cccc}
+% \toprule
+%  & & \multicolumn{4}{c}{Qwen2.5-Omni-7B} & \multicolumn{4}{c}{MiniCPM-o-2.6}\\
+% \cmidrule(lr){3-6}\cmidrule(l){7-10}
+%  & Decoder & P & R & Groups & EW-F & P & R & Groups & EW-F\\
+% \midrule
+% MER25 & MBR & 74.3 & 54.3 & 1.56 & 62.7 & 70.9 & 52.9 & 1.58 & 60.6\\
+%  & \textsc{Clip-F} & 73.9 & 57.7 & 1.71 & 64.8 & 70.6 & 57.0 & 1.77 & 63.0\\
+%  & Shared rate ($J^\star$) & 73.3 & 60.4 & 1.90 & 66.2 & 70.6 & 59.3 & 1.94 & 64.4\\
+% \ours  & \textbf{\balance{}} & 71.5 & 63.6 & 2.08 & \textbf{67.3} & 68.6 & 62.9 & 2.15 & \textbf{65.6}\\
+% \midrule
+% MER26 & MBR & 78.8 & 64.4 & 1.40 & 70.9 & 72.4 & 63.3 & 1.51 & 67.5\\
+%  & \textsc{Clip-F} & 78.5 & 67.4 & 1.50 & 72.5 & 72.6 & 67.7 & 1.65 & 70.0\\
+%  & Shared rate ($J^\star$) & 77.6 & 70.1 & 1.65 & 73.7 & 72.0 & 69.8 & 1.80 & 70.8\\
+% \ours  & \textbf{\balance{}} & 76.7 & 71.3 & 1.72 & \textbf{73.9} & 70.5 & 71.9 & 1.92 & \textbf{71.1}\\
+% \midrule
+% OV & MBR & 70.8 & 65.6 & 1.55 & 68.1 & 61.6 & 59.5 & 1.60 & 60.5\\
+%  & \textsc{Clip-F} & 70.2 & 67.8 & 1.66 & 68.9 & 61.9 & 63.1 & 1.74 & 62.5\\
+%  & Shared rate ($J^\star$) & 70.0 & 69.8 & 1.81 & 69.9 & 61.6 & 64.9 & 1.89 & 63.2\\
+% \ours  & \textbf{\balance{}} & 68.8 & 71.4 & 1.91 & \textbf{70.1} & 60.4 & 67.5 & 2.04 & \textbf{63.8}\\
+% \bottomrule
+% \end{tabular}}
+% \caption{Mean precision (P, \%) and recall (R, \%), groups per wheel, and EW-F of label-free decoders (three runs).}
+% \label{tab:profile}
+% \end{table}
+
+\subsubsection{Other Backbones and Measures}
+\label{app:3b}\label{app:measures}
+With Gemma~4 E4B, level-2 gains average 1.3 points over MBR and 0.7 over \textsc{Clip-F} (first run); the intervals include zero on OV-MERD+ for both baselines and on MER2026-FG for \textsc{Clip-F}. Per-clip F-scores on OV-MER exceed those of MBR by 1.0--2.6 and of \textsc{Clip-F} by 0.3--1.5 points.
+
+On Qwen2.5-Omni-3B, \balance{} improves over MBR by 2.5--5.0 EW-F points and \textsc{Clip-F} by 1.1--3.1 on the three OV-MER benchmarks, with all intervals excluding zero (Table~\ref{tab:main3b}); EmoS-MELD is effectively tied (59.49 versus 59.50). Level-2 evaluation yields gains of 1.6--2.9 over MBR and 0.7--1.7 over \textsc{Clip-F} in all six OV-MER cases (Table~\ref{tab:measures}); \balance{} also ranks first under the two-level average used by MER2025 \citep{lian2025mer}. Its per-clip F-score exceeds MBR by 0.5--3.1 points and is at most 0.2 below \textsc{Clip-F} on OV-MER. Table~\ref{tab:profile} provides precision and recall; EmoS-MELD is analyzed separately in Appendix~\ref{app:emos}.
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l ccc}
+\toprule
+& MER25 & MER26 & OV \\
+\midrule
+Greedy decoding & 52.00 & 60.93 & 62.16 \\
+\midrule
+Top-$k$ voting & 57.51 & 66.80 & 63.57 \\
+Majority voting & 46.97 & 58.52 & 57.65 \\
+Group Top-$k$ & 51.00 & 61.54 & 58.79 \\
+Group majority & 58.70 & 66.34 & 62.62 \\
+\midrule
+USC & 53.68 & 58.85 & 58.33 \\
+USC$^\dagger$ & 53.36 & 61.86 & 58.94 \\
+\midrule
+MBR & 63.36 & 70.54 & 66.57 \\
+\textsc{Clip-F} & \underline{65.25} & \underline{72.37} & \underline{67.65} \\
+\ours \textbf{\balance{}} & \textbf{68.37} & \textbf{73.48} & \textbf{69.09} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{EW-F of label-free decoders with Qwen2.5-Omni-3B (one run).}
+\label{tab:main3b}
+\end{table}
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l ccc ccc}
+\toprule
+& \multicolumn{3}{c}{Qwen2.5-Omni-7B} & \multicolumn{3}{c}{MiniCPM-o-2.6} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+& MER25 & MER26 & OV & MER25 & MER26 & OV \\
+\midrule
+Greedy decoding & 37.72 & 51.65 & 47.23 & 33.73 & 44.62 & 38.87 \\
+Top-$k$ voting & 40.82 & 57.80 & 50.69 & 36.39 & 47.75 & 38.85 \\
+Majority voting & 32.52 & 49.75 & 45.36 & 25.70 & 37.78 & 28.63 \\
+MBR & 43.74 & 59.05 & 52.71 & 40.93 & 52.60 & 42.63 \\
+\textsc{Clip-F} & \underline{44.71} & \underline{60.30} & \underline{53.77} & \underline{41.74} & \underline{54.58} & \underline{43.54} \\
+\ours \textbf{\balance{}} & \textbf{46.35} & \textbf{61.75} & \textbf{54.43} & \textbf{43.45} & \textbf{55.50} & \textbf{44.26} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{EW-F with the finer groups of wheel level~2 (first run).}
+\label{tab:measures}
+\end{table}
+
+\subsubsection{Label-Free Threshold}
+\label{app:threshold}
+\citet{kotte2026frequencies} retains candidates at or above a single label-free frequency threshold per benchmark. For micro-F1, let $s$ range over candidate frequencies across clips; their rule selects the $\theta$ maximizing $\sum_{s\ge\theta}s\,/\,\big(|\{s\ge\theta\}|+\sum_s s\big)$. We apply it to both word frequencies and group support (Table~\ref{tab:threshold}). \balance{} improves by 3.4--10.5 and 1.9--4.5 points, respectively, with all paired 95\% intervals excluding zero.
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l ccc}
+\toprule
+& MER25 & MER26 & OV \\
+\midrule
+\multicolumn{4}{l}{\emph{Qwen2.5-Omni-7B}} \\
+Threshold on words & 60.47 & 68.25 & 66.63 \\
+Threshold on groups & 65.45 & 70.34 & 67.18 \\
+\ours \textbf{\balance{}} & \textbf{67.31} & \textbf{73.90} & \textbf{70.07} \\
+\midrule
+\multicolumn{4}{l}{\emph{MiniCPM-o-2.6}} \\
+Threshold on words & 55.05 & 62.29 & 56.10 \\
+Threshold on groups & 62.54 & 66.64 & 60.37 \\
+\ours \textbf{\balance{}} & \textbf{65.56} & \textbf{71.10} & \textbf{63.78} \\
+\midrule
+\multicolumn{4}{l}{\emph{Gemma~4 E4B}} \\
+Threshold on words & 54.98 & 62.72 & 58.49 \\
+Threshold on groups & 60.44 & 65.41 & 59.49 \\
+\ours \textbf{\balance{}} & \textbf{63.00} & \textbf{69.92} & \textbf{62.98} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{EW-F of the label-free threshold of \citet{kotte2026frequencies} on the support of words or groups (mean of three runs).}
+\label{tab:threshold}
+\end{table}
+
+\subsubsection{Number of Sampled Answers}
+\label{app:ncurve}
+With at least two sampled answers, \balance{} outperforms MBR on every OV-MER benchmark (Figure~\ref{fig:ncurve}a). Increasing $N$ from 8 to 16 adds 0.5--0.9 points; majority voting instead deteriorates beyond two answers as fewer words receive half the votes.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\columnwidth]{fig_van/fig_ncurve.pdf}
+\caption{Accuracy and cost (main backbone, first run). (a) EW-F by number of sampled answers $N$, averaged over the open-vocabulary benchmarks ($N<16$: mean of 20 random subsets). (b) EW-F on OV-MERD+ by latency (mean of 48 clips). $^\dagger$Text-only LLM.}
+\label{fig:ncurve}
+\end{figure}
+
+\subsubsection{Other Models, Prompts, and Reported Systems}
+\label{app:trained}
+Table~\ref{tab:trained} evaluates the short-answer prompt and official AffectGPT and AffectGPT-RL checkpoints. One AffectGPT-RL answer reproduces the reported score, whereas AffectGPT is 1.9 points below its reported 62.52. Gains of \balance{} over \textsc{Clip-F} are 1.08 [0.37, 1.84] and 1.85 [0.97, 2.79] for Qwen2.5-Omni-7B and MiniCPM-o-2.6 with short answers, and 0.99 [0.33, 1.70] and 0.34 [0.02, 0.71] for AffectGPT and AffectGPT-RL. The short prompt lowers EW-F with Qwen but raises it with MiniCPM. Combining answers improves over a single answer by 6.40 [5.41, 7.37] points for AffectGPT and 0.83 [0.43, 1.24] for AffectGPT-RL, whose answers cover identical groups on 36\% of clips. Across three runs, frozen Qwen2.5-Omni-7B with \balance{} leads one AffectGPT-RL answer by 2.2 [0.06, 4.40] points and AffectGPT-RL with the same decoder and 16 answers by 1.4 [$-$0.78, 3.64].
+
+\paragraph{Reported systems.} Table~\ref{tab:published} compares complete systems, not matched decoding conditions. Scores come from the cited papers; results for Emotion-LLaMA, AffectGPT, and AffectGPT-RL follow \citet{lian2026affectgptrl}. The latter two use face crops. We restrict the comparison to OV-MERD+ because AffectGPT-RL trains on MER2025-FG and MER2026-FG was released in 2026. Backbones, inputs, training data, and sample counts differ across systems.
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l ccccc}
+\toprule
+& One answer & MBR & \textsc{Clip-F} & \textbf{\balance{}} & Same (\%) \\
+\midrule
+\multicolumn{6}{l}{\emph{Frozen, description prompt}} \\
+Qwen2.5-Omni-7B & 59.60\sd{1.18} & 68.21 & 68.52 & 69.97 & 0.2 \\
+MiniCPM-o-2.6 & 50.37\sd{1.12} & 60.30 & 62.13 & 63.07 & 0.0 \\
+\midrule
+\multicolumn{6}{l}{\emph{Frozen, short-answer prompt}} \\
+Qwen2.5-Omni-7B & 58.52\sd{0.91} & 66.11 & 66.58 & 67.66 & 1.3 \\
+MiniCPM-o-2.6 & 53.60\sd{0.94} & 64.12 & 65.44 & 67.30 & 0.6 \\
+\midrule
+\multicolumn{6}{l}{\emph{Trained for emotion recognition}} \\
+AffectGPT & 60.63\sd{0.74} & 65.60 & 66.03 & 67.02 & 0.8 \\
+AffectGPT-RL & 67.86\sd{0.41} & 68.29 & 68.35 & 68.69 & 36.1 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{EW-F on OV-MERD+ by prompt and model (first run). One answer: mean \sd{SD} over 16 answers. Same: clips whose answers all cover the same groups.}
+\label{tab:trained}
+\end{table}
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{l ccc}
+\toprule
+Method & A+T & V+T & A+V+T \\
+\midrule
+\multicolumn{4}{l}{\emph{Supervised fine-tuning}} \\
+Emotion-LLaMA \citep{cheng2024emotionllama} & -- & -- & 52.97 \\
+AffectGPT \citep{lian2025affectgpt} & 59.98 & 61.65 & 62.52 \\
+Nano-EmoX \citep{huang2026nanoemox} & -- & -- & 64.75 \\
+\midrule
+\multicolumn{4}{l}{\emph{Reinforcement learning}} \\
+Light-MER \citep{zheng2026lightmer} & 53.75 & 51.51 & 63.28 \\
+EmoAgent-R1 \citep{fang2026emoagentr1} & -- & \underline{64.29} & -- \\
+AffectGPT + AffectAgent \citep{wang2026affectagent} & -- & -- & 65.13 \\
+OPPO \citep{han2026oppo} & -- & -- & 67.16 \\
+AffectGPT-RL$^\ddagger$ \citep{lian2026affectgptrl} & \textbf{65.49} & 62.42 & 68.05\sd{0.33} \\
+MER-R1 \citep{han2026merr1} & -- & -- & \textbf{70.68} \\
+\midrule
+\multicolumn{4}{l}{\emph{Training-free}} \\
+Qwen3-VL-8B + VEENA \citep{zhang2026veena} & -- & 49.86 & -- \\
+AffectGPT + LAMR$^\S$ \citep{huang2026lamr} & -- & -- & 61.04 \\
+Qwen2.5-Omni-7B (greedy) & 54.72\sd{0.03} & 61.21\sd{0.00} & 61.75\sd{0.17} \\
+\ours Qwen2.5-Omni-7B + \textbf{\balance{}} (ours) & \underline{64.85}\sd{0.20} & \textbf{68.56}\sd{0.31} & \underline{70.07}\sd{0.50} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{Published results on OV-MERD+ (EW-F; $\pm$: SD over runs; --: not reported). A: audio; V: video; T: text. $^\ddagger$Uses MER2025-FG for reinforcement learning. $^\S$Applied to the fine-tuned AffectGPT. \balance{} uses 16 answers per clip, most other methods one.}
+\label{tab:published}
+\end{table}
+
+\subsubsection{EmoS-MELD}
+\label{app:emos}
+On EmoS-MELD, \balance{} leads evaluated label-free baselines in EW-F, but not significantly over \textsc{Clip-F}; $J^\star$ scores 60.67 and 49.22, 0.22 and 0.37 points above \balance{} with Qwen2.5-Omni-7B and MiniCPM-o-2.6 (Tables~\ref{tab:emos}, \ref{tab:source}). \textsc{Clip-F} leads under level-2 evaluation by 0.56 [$-$0.07, 1.16] and 0.04 [$-$0.60, 0.66], and under per-clip F-score by 0.85 [0.35, 1.32] and 0.46 [$-$0.01, 0.93] points (first run). At matched word or group counts, \balance{} leads by 0.5--1.1 points. The preferred rate is below one for this sparse benchmark (Table~\ref{tab:rates}). With Gemma~4 E4B (one run), \balance{} leads MBR by 0.75 [0.24, 1.25] and \textsc{Clip-F} by 0.32 [$-$0.09, 0.72] points, and trails $J^\star$ by 0.15 [$-$0.15, 0.46].
+
+\begin{table}[!htb]
+\centering\small
+\renewcommand{\arraystretch}{1.25}\renewcommand{\ci}[3]{\shortstack{#1\\[-1pt]{\scriptsize[#2, #3]}}}
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l ccc}
+\toprule
+\textbf{\balance{}} minus & Qwen2.5-Omni-7B & MiniCPM-o-2.6 & Gemma~4 E4B \\
+\midrule
+Greedy decoding & \ci{+6.04}{5.00}{7.12} & \ci{+8.06}{6.78}{9.33} & \ci{+3.41}{2.37}{4.44} \\
+MBR & \ci{+1.04}{0.63}{1.46} & \ci{+1.22}{0.50}{1.88} & \ci{+0.75}{0.24}{1.25} \\
+\textsc{Clip-F} & \ci{+0.32}{$-$0.01}{0.65} & \ci{+0.31}{$-$0.21}{0.85} & \ci{+0.32}{$-$0.09}{0.72} \\
+\midrule
+\multicolumn{4}{l}{\emph{First sampling run}} \\
+\textsc{Clip-F} ($\beta$), equal words & \ci{+0.86}{0.44}{1.28} & \ci{+0.75}{0.33}{1.16} & \ci{+0.46}{0.09}{0.84} \\
+\textsc{Clip-F} ($\beta$), equal groups & \ci{+1.10}{0.65}{1.56} & \ci{+1.06}{0.60}{1.51} & \ci{+0.57}{0.18}{0.96} \\
+One sampled answer as output & \ci{+0.84}{0.28}{1.38} & \ci{+1.39}{0.73}{2.01} & \ci{+0.81}{0.37}{1.24} \\
+Words instead of groups & \ci{+1.75}{1.08}{2.39} & \ci{+3.23}{2.57}{3.89} & \ci{+1.83}{1.11}{2.52} \\
+Groups treated as independent & \ci{$-$0.18}{$-$0.45}{0.09} & \ci{$-$0.18}{$-$0.42}{0.07} & \ci{$-$0.07}{$-$0.28}{0.15} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{Differences in EW-F on EmoS-MELD with paired 95\% confidence intervals (upper block: three runs with Qwen2.5-Omni-7B, one with the other models).}
+\label{tab:emos}
+\end{table}
+
+\subsection{Additional Analysis}
+\label{app:analysis}
+
+\subsubsection{Agreement among Sampled Answers}
+\label{app:agreement}\label{app:extraction}
+Table~\ref{tab:agreement} expands \S\ref{sec:agreement}. Counting each group only once per clip still gives AUROC 0.73--0.81 for group support, versus 0.56--0.65 for clip-independent group frequency, ruling out repeated representations of frequent groups as the sole explanation.
+
+Sampling the extractor 16 times on a single description yields identical groups on 87--89\% of clips and reduces \balance{} to 54.9--62.9 EW-F. Conversely, greedy extraction of all 16 descriptions changes EW-F by at most 0.25 points, and removing or raising the four-label extraction limit to eight changes it by at most 0.4. Thus variation mainly originates in the generated descriptions.
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l ccc}
+\toprule
+& MER25 & MER26 & OV \\
+\midrule
+\multicolumn{4}{l}{\emph{Qwen2.5-Omni-7B}} \\
+Words shared by two answers (\%) & 17.2 & 21.2 & 21.3 \\
+\quad answers to different clips & 4.0 & 6.5 & 4.2 \\
+Groups shared by two answers (\%) & 46.9 & 53.0 & 52.9 \\
+\quad answers to different clips & 20.7 & 25.4 & 19.4 \\
+AUROC, word support & 0.578 & 0.616 & 0.589 \\
+AUROC, group support & 0.761 & 0.831 & 0.774 \\
+Reference groups covered (\%) & 86.4 & 90.8 & 89.0 \\
+\quad by the answers to a different clip & 69.1 & 66.1 & 64.0 \\
+Reference words covered (\%) & 34.0 & 20.1 & 43.6 \\
+\quad by the answers to a different clip & 15.1 & 7.8 & 13.3 \\
+Calibration error, group support & 0.149 & 0.096 & 0.086 \\
+Precision, most consistent fifth & 89.5 & 94.2 & 89.7 \\
+Precision, least consistent fifth & 52.7 & 52.4 & 43.7 \\
+\midrule
+\multicolumn{4}{l}{\emph{MiniCPM-o-2.6}} \\
+Words shared by two answers (\%) & 12.5 & 15.0 & 13.5 \\
+\quad answers to different clips & 3.8 & 5.4 & 2.9 \\
+Groups shared by two answers (\%) & 40.5 & 45.0 & 44.9 \\
+\quad answers to different clips & 20.3 & 23.7 & 18.7 \\
+AUROC, word support & 0.572 & 0.603 & 0.574 \\
+AUROC, group support & 0.756 & 0.826 & 0.745 \\
+Reference groups covered (\%) & 85.7 & 89.1 & 86.3 \\
+\quad by the answers to a different clip & 71.1 & 71.3 & 63.3 \\
+Reference words covered (\%) & 30.5 & 32.6 & 35.9 \\
+\quad by the answers to a different clip & 13.7 & 14.4 & 10.6 \\
+Calibration error, group support & 0.145 & 0.067 & 0.099 \\
+Precision, most consistent fifth & 79.8 & 87.4 & 78.1 \\
+Precision, least consistent fifth & 51.6 & 51.8 & 41.2 \\
+\midrule
+\multicolumn{4}{l}{\emph{Gemma~4 E4B}} \\
+Words shared by two answers (\%) & 13.3 & 15.0 & 14.7 \\
+\quad answers to different clips & 2.1 & 3.3 & 1.6 \\
+Groups shared by two answers (\%) & 46.5 & 49.3 & 51.3 \\
+\quad answers to different clips & 19.7 & 22.9 & 18.6 \\
+AUROC, word support & 0.581 & 0.598 & 0.563 \\
+AUROC, group support & 0.736 & 0.798 & 0.725 \\
+Reference groups covered (\%) & 79.1 & 84.4 & 82.4 \\
+\quad by the answers to a different clip & 62.7 & 63.2 & 56.5 \\
+Reference words covered (\%) & 25.5 & 34.7 & 35.7 \\
+\quad by the answers to a different clip & 10.8 & 14.6 & 9.8 \\
+Calibration error, group support & 0.152 & 0.094 & 0.117 \\
+Precision, most consistent fifth & 79.8 & 84.7 & 81.2 \\
+Precision, least consistent fifth & 56.5 & 59.4 & 47.9 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{Agreement among the 16 sampled answers. Shared: mean Jaccard similarity. Consistency: entropy of the group votes. Precision (\%): predictions of \balance{}.}
+\label{tab:agreement}
+\end{table}
+
+\subsubsection{Components and Set Construction}
+\label{app:components}
+Table~\ref{tab:grid} expands the ablation of Table~\ref{tab:source}. The word-level variant computes precision and recall over words; the independence variant estimates recall assuming independent group occurrences. A constructed set is new if its groups across all five wheels differ from every sampled answer; diversity is mean pairwise Jaccard distance between answer groups. The reference-informed oracles in Figure~\ref{fig:evidence} select by per-clip F-score among sampled and greedy answers, or among all sets of up to six of their words.
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l ccc}
+\toprule
+& MER25 & MER26 & OV \\
+\midrule
+\multicolumn{4}{l}{\emph{Qwen2.5-Omni-7B}} \\
+\ours \textbf{\balance{}} & \textbf{66.91} & \textbf{73.50} & \textbf{69.97} \\
+\cmidrule(l){1-4}
+\quad per-clip F-score as objective (\textsc{Clip-F}) & $-$2.25 & $-$1.37 & $-$1.45 \\
+\quad one sampled answer as output & $-$3.56 & $-$2.03 & $-$1.59 \\
+\quad both (MBR) & $-$3.88 & $-$2.52 & $-$1.75 \\
+\cmidrule(l){1-4}
+\quad words instead of groups & $-$0.64 & +0.37 & $-$1.63 \\
+\quad groups treated as independent & $-$0.30 & $-$0.22 & +0.24 \\
+\quad greedy instead of exhaustive search & $-$0.41 & $-$0.04 & +0.14 \\
+\midrule
+\multicolumn{4}{l}{\emph{MiniCPM-o-2.6}} \\
+\ours \textbf{\balance{}} & \textbf{65.52} & \textbf{71.13} & \textbf{63.07} \\
+\cmidrule(l){1-4}
+\quad per-clip F-score as objective (\textsc{Clip-F}) & $-$2.84 & $-$1.32 & $-$0.94 \\
+\quad one sampled answer as output & $-$3.58 & $-$3.31 & $-$2.39 \\
+\quad both (MBR) & $-$4.77 & $-$3.67 & $-$2.72 \\
+\cmidrule(l){1-4}
+\quad words instead of groups & $-$2.42 & $-$3.85 & $-$1.59 \\
+\quad groups treated as independent & $-$0.05 & $-$0.01 & $-$0.05 \\
+\quad greedy instead of exhaustive search & $-$0.52 & $-$0.07 & $-$0.30 \\
+\midrule
+\multicolumn{4}{l}{\emph{Gemma~4 E4B}} \\
+\ours \textbf{\balance{}} & \textbf{63.06} & \textbf{69.66} & \textbf{62.88} \\
+\cmidrule(l){1-4}
+\quad per-clip F-score as objective (\textsc{Clip-F}) & $-$2.19 & $-$1.33 & $-$1.14 \\
+\quad one sampled answer as output & $-$2.53 & $-$1.43 & $-$1.20 \\
+\quad both (MBR) & $-$3.79 & $-$2.62 & $-$1.43 \\
+\cmidrule(l){1-4}
+\quad words instead of groups & $-$2.21 & $-$2.37 & $-$1.93 \\
+\quad groups treated as independent & +0.07 & +0.01 & +0.01 \\
+\quad greedy instead of exhaustive search & $-$0.25 & $-$0.04 & +0.06 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{EW-F of \balance{} and change when one component is replaced.}
+\label{tab:grid}
+\end{table}
+
+\subsubsection{Cardinality and Search}
+\label{app:words}
+For Table~\ref{tab:equalsize}, uniform sizes preserve the objective and candidates of \balance{} (fractional target sizes randomly mix adjacent integers). \textsc{Clip-F} adjusts $\beta$ to match the average number of words or groups. Figure~\ref{fig:answers} varies the minimum word frequency to control prediction size: recall rises as more words are retained, but the precision cost eventually offsets it in EW-F. The shared-rate decoder (Appendix~\ref{app:certificate}) improves over \textsc{Clip-F} by 0.7--1.8 points in the nine OV-MER cases, with all 95\% intervals excluding zero, but uses exhaustive rather than greedy search. Making \balance{} greedy costs 0.10, 0.30, and 0.08 points on average (Table~\ref{tab:grid}); with exhaustive search for both decoders, its gains are 1.0--3.1 points, and 0.7--2.4 when both additionally weight wheels as in Eq.~\eqref{eq:balance}.
+
+\begin{figure}[!htb]
+\centering
+\IfFileExists{fig_van/fig_coverage.pdf}{\includegraphics[width=.75\columnwidth]{fig_van/fig_coverage.pdf}}{\includegraphics[width=.75\columnwidth]{fig_coverage.pdf}}
+\caption{Precision, recall, and EW-F by prediction size (OV-MERD+, main backbone).}
+\label{fig:answers}
+\end{figure}
+
+\begin{table*}[!htb]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l ccc ccc ccc}
+\toprule
+& \multicolumn{3}{c}{Qwen2.5-Omni-7B} & \multicolumn{3}{c}{MiniCPM-o-2.6} & \multicolumn{3}{c}{Gemma~4 E4B} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+& MER25 & MER26 & OV & MER25 & MER26 & OV & MER25 & MER26 & OV \\
+\midrule
+One size for all clips, equal words & \shortstack{+1.28\\[-1pt]{\scriptsize[0.70, 1.89]}} & \shortstack{+1.60\\[-1pt]{\scriptsize[0.98, 2.23]}} & \shortstack{+2.37\\[-1pt]{\scriptsize[1.56, 3.30]}} & \shortstack{+1.53\\[-1pt]{\scriptsize[0.99, 2.07]}} & \shortstack{+1.91\\[-1pt]{\scriptsize[1.29, 2.51]}} & \shortstack{+1.13\\[-1pt]{\scriptsize[0.51, 1.79]}} & \shortstack{+1.76\\[-1pt]{\scriptsize[1.28, 2.26]}} & \shortstack{+1.43\\[-1pt]{\scriptsize[0.96, 1.96]}} & \shortstack{+1.74\\[-1pt]{\scriptsize[0.99, 2.45]}} \\[4pt]
+One size for all clips, equal groups & \shortstack{+0.22\\[-1pt]{\scriptsize[$-$0.34, 0.78]}} & \shortstack{+0.82\\[-1pt]{\scriptsize[0.22, 1.38]}} & \shortstack{+1.91\\[-1pt]{\scriptsize[1.06, 2.82]}} & \shortstack{+0.71\\[-1pt]{\scriptsize[0.21, 1.22]}} & \shortstack{+1.68\\[-1pt]{\scriptsize[1.15, 2.21]}} & \shortstack{+0.92\\[-1pt]{\scriptsize[0.33, 1.53]}} & \shortstack{+0.56\\[-1pt]{\scriptsize[0.15, 0.99]}} & \shortstack{+0.89\\[-1pt]{\scriptsize[0.45, 1.36]}} & \shortstack{+1.20\\[-1pt]{\scriptsize[0.41, 1.95]}} \\[4pt]
+Sizes of \textbf{\balance{}}, shuffled & \shortstack{+3.33\\[-1pt]{\scriptsize[2.75, 3.89]}} & \shortstack{+3.37\\[-1pt]{\scriptsize[2.73, 4.04]}} & \shortstack{+3.50\\[-1pt]{\scriptsize[2.63, 4.41]}} & \shortstack{+2.89\\[-1pt]{\scriptsize[2.37, 3.39]}} & \shortstack{+2.90\\[-1pt]{\scriptsize[2.30, 3.46]}} & \shortstack{+2.87\\[-1pt]{\scriptsize[2.15, 3.56]}} & \shortstack{+3.26\\[-1pt]{\scriptsize[2.78, 3.74]}} & \shortstack{+2.59\\[-1pt]{\scriptsize[2.07, 3.11]}} & \shortstack{+2.47\\[-1pt]{\scriptsize[1.71, 3.14]}} \\[4pt]
+\textsc{Clip-F} ($\beta$), equal words & \shortstack{$-$0.31\\[-1pt]{\scriptsize[$-$0.83, 0.20]}} & \shortstack{+0.17\\[-1pt]{\scriptsize[$-$0.35, 0.72]}} & \shortstack{+0.55\\[-1pt]{\scriptsize[$-$0.21, 1.33]}} & \shortstack{+0.82\\[-1pt]{\scriptsize[0.24, 1.41]}} & \shortstack{+0.66\\[-1pt]{\scriptsize[0.14, 1.19]}} & \shortstack{+0.10\\[-1pt]{\scriptsize[$-$0.54, 0.74]}} & \shortstack{+0.78\\[-1pt]{\scriptsize[0.28, 1.29]}} & \shortstack{+0.83\\[-1pt]{\scriptsize[0.36, 1.30]}} & \shortstack{+0.73\\[-1pt]{\scriptsize[0.05, 1.39]}} \\[4pt]
+\textsc{Clip-F} ($\beta$), equal groups & \shortstack{$-$0.66\\[-1pt]{\scriptsize[$-$1.18, $-$0.13]}} & \shortstack{$-$0.14\\[-1pt]{\scriptsize[$-$0.68, 0.43]}} & \shortstack{$-$0.06\\[-1pt]{\scriptsize[$-$0.80, 0.72]}} & \shortstack{+0.29\\[-1pt]{\scriptsize[$-$0.29, 0.87]}} & \shortstack{+0.63\\[-1pt]{\scriptsize[0.10, 1.15]}} & \shortstack{$-$0.01\\[-1pt]{\scriptsize[$-$0.66, 0.66]}} & \shortstack{+0.32\\[-1pt]{\scriptsize[$-$0.14, 0.81]}} & \shortstack{+0.59\\[-1pt]{\scriptsize[0.13, 1.04]}} & \shortstack{+0.62\\[-1pt]{\scriptsize[$-$0.09, 1.33]}} \\[4pt]
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{EW-F of \balance{} minus that of predictions of the same average size, with paired 95\% confidence intervals.}
+\label{tab:equalsize}
+\end{table*}
+
+\subsubsection{Pairs of Emotions}
+\label{app:pairs}
+In Table~\ref{tab:pairs}, a predicted within-wheel pair is jointly supported if at least two sampled answers name both groups. For about half of predicted pairs on MER benchmarks, the reference contains exactly one group, which is compatible with competing interpretations but does not establish whether the emotions coexist.
+
+
+\subsubsection{Calibrated Support}
+\label{app:calibration}
+
+On each wheel, isotonic regression maps support to empirical reference occurrence probabilities, fitting each clip's mapping on the other four of five random folds. Treating groups as independent alone changes \balance{} by at most 0.3 EW-F points; the uncalibrated gaps over \textsc{Clip-F} are 1.62, 1.64, and 1.15. Density correction rescales support by one factor per wheel to match mean reference cardinality; relative correction rescales calibrated support to preserve original cardinality. Figure~\ref{fig:density} shows their distinct effects on the preferred rate: density correction leaves it at 1.16--2.26, relative correction shifts it to 0.57--0.83, and full calibration yields 0.67--0.99. The mean EW-F gaps are given separately in Table~\ref{tab:rates}a; after full calibration they are 0.25 [$-0.01$, 0.50], 0.50 [0.22, 0.75], and 0.55 [0.30, 0.79]. Across individual benchmarks, the gaps range from $-0.03$ to $+0.49$ for density correction and from $-0.97$ to $+0.53$ for relative correction. Full calibration changes \balance{} by $-0.16$ to $+2.69$ EW-F points and \textsc{Clip-F} by $+0.84$ to $+4.46$. Groups named by at most one eighth of answers have mean support of one twelfth but appear in 16--28\% of references. Under alternative folds or logistic regression the preferred calibrated rates remain 0.69--1.06, and 0.65--1.32 with calibration learned on the other two benchmarks. Calibration is a label-assisted diagnostic, not part of decoding.
+
+\begin{figure}[!htb]
+\centering
+\IfFileExists{fig_van/fig_density.pdf}{\includegraphics[width=\columnwidth]{fig_van/fig_density.pdf}}{\includegraphics[width=\columnwidth]{fig_density.pdf}}
+\caption{Best rate $\lambda$ when the support is corrected or the references are sparser (bar: mean, line: range over the open-vocabulary benchmarks; dotted: $\lambda=1$). Both: calibrated support. One emotion: references reduced to one emotion (first run; others: three runs).}
+\label{fig:density}
+\end{figure}
+
+% Numerical source of Figure fig:density (retained for verification; not typeset).
+% \begin{table*}[!htb]
+% \centering\small
+% \setlength{\tabcolsep}{4pt}
+% \begin{adjustbox}{max width=\linewidth}
+% \begin{tabular}{l ccc ccc}
+% \toprule
+% & \multicolumn{3}{c}{Qwen2.5-Omni-7B} & \multicolumn{3}{c}{MiniCPM-o-2.6} \\
+% \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+% & MER25 & MER26 & OV & MER25 & MER26 & OV \\
+% \midrule
+% \multicolumn{7}{l}{\emph{Groups per wheel}} \\
+% Human reference & 2.19 & 1.74 & 1.66 & 2.19 & 1.74 & 1.66 \\
+% One sampled answer & 1.39 & 1.31 & 1.42 & 1.35 & 1.33 & 1.40 \\
+% \ours \textbf{\balance{}} & 2.07 & 1.74 & 1.92 & 2.15 & 1.92 & 2.03 \\
+% $R^2$ of the size predicted from the answers & $-$0.31 & $-$0.01 & $-$0.29 & $-$0.33 & $-$0.02 & $-$0.26 \\
+% \midrule
+% \multicolumn{7}{l}{\emph{Support as sampled}} \\
+% Best rate $\lambda$ & 2.24 & 1.49 & 1.63 & 1.97 & 1.19 & 1.52 \\
+% Best rate minus $\lambda=1$ & +2.01 & +0.62 & +0.71 & +1.26 & +0.06 & +0.51 \\
+% $\lambda=1.25$ minus $\lambda=1$ & +0.92 & +0.50 & +0.48 & +0.66 & +0.06 & +0.24 \\
+% \midrule
+% \multicolumn{7}{l}{\emph{Density correction only}} \\
+% Best rate $\lambda$ & 2.01 & 1.69 & 1.95 & 1.57 & 1.16 & 1.43 \\
+% \textbf{\balance{}} minus \textsc{Clip-F} & $-$0.01 & $-$0.03 & +0.45 & +0.29 & +0.36 & +0.40 \\
+% \midrule
+% \multicolumn{7}{l}{\emph{Relative correction only}} \\
+% Best rate $\lambda$ & 0.62 & 0.65 & 0.78 & 0.60 & 0.76 & 0.57 \\
+% \textbf{\balance{}} minus \textsc{Clip-F} & $-$0.97 & $-$0.48 & +0.05 & $-$0.59 & +0.22 & $-$0.27 \\
+% \midrule
+% \multicolumn{7}{l}{\emph{Calibrated support}} \\
+% Best rate $\lambda$ & 0.92 & 0.84 & 0.93 & 0.97 & 0.93 & 0.67 \\
+% $\lambda=1.5$ minus $\lambda=1$ & $-$1.10 & $-$0.86 & $-$1.24 & $-$1.28 & $-$1.31 & $-$1.41 \\
+% Gain of \textbf{\balance{}} from calibration & +2.09 & +0.45 & +0.69 & +1.43 & +0.30 & $-$0.16 \\
+% Gain of \textsc{Clip-F} from calibration & +4.46 & +1.57 & +1.30 & +3.23 & +0.94 & +0.84 \\
+% \midrule
+% \multicolumn{7}{l}{\emph{Human references reduced to one emotion}} \\
+% Best rate $\lambda$ & 1.23 & 0.88 & 0.92 & 0.99 & 0.81 & 1.14 \\
+% \textbf{\balance{}} minus MBR & +0.90 & +0.74 & +0.93 & +1.59 & +1.59 & +1.02 \\
+% \textbf{\balance{}} minus \textsc{Clip-F} & +0.40 & +0.14 & +0.83 & +1.03 & +0.17 & $-$0.22 \\
+% \bottomrule
+% \end{tabular}
+% \end{adjustbox}
+% \caption{Reference density and rate $\lambda$; differences in EW-F (first and last blocks: first run; others: mean of three).}
+% \label{tab:density}
+% \end{table*}
+
+\begin{figure*}[!htb]
+\centering
+\IfFileExists{fig_van/fig_conditions.pdf}{\includegraphics[width=\textwidth]{fig_van/fig_conditions.pdf}}{\includegraphics[width=\textwidth]{fig_conditions.pdf}}
+\caption{Further results on calibration and density. (a) EW-F by rate with sampled (solid) and calibrated (dashed) support. (b) Advantage of \balance{} when human references are thinned. (c) EW-F relative to $\lambda=1$ when the rate of \balance{} (top) or the threshold of MultiMER (bottom) is selected on the row's benchmark (main backbone).}
+\label{fig:conditions}
+\end{figure*}
+
+
+
+\subsubsection{Reference Density}
+\label{app:density}
+
+The reciprocal-symmetric intervals in Proposition~\ref{prop:fixed} are modeling assumptions, not empirical estimates; observed sampled-answer ratios $\kappa$ are 0.70--0.97. The calibration results support the direction of the density effect, not the exact scaling model. The mean groups per wheel in MER25, MER26, OV, and EmoS are 2.19, 1.74, 1.66, and 0.98 in the references; 1.39, 1.31, 1.42, and 1.54 in Qwen2.5-Omni-7B answers; 1.35, 1.33, 1.40, and 1.54 in MiniCPM-o-2.6 answers (Figure~\ref{fig:teaser}b); and 1.33, 1.27, 1.41, and 1.54 in Gemma~4 E4B answers. Linear regression predicts reference size from mean groups per answer, groups across all answers, and vote entropy, fitted on the other two OV-MER benchmarks; held-out $R^2$ ranges from $-0.33$ to $-0.01$. Single-emotion references retain one distinct emotion uniformly at random (20 draws): preferred rates are 0.74--1.51 (Figure~\ref{fig:density}), with \balance{} leading MBR by 0.74--1.59 points and differing from \textsc{Clip-F} by $-0.22$ to $+1.03$. Figure~\ref{fig:conditions}b illustrates the effects of thinning; panel (c) compares transfer of the two tuning parameters. Choosing $\lambda$ on the other three benchmarks changes the average EW-F by $-0.18$ [$-0.52$, 0.17] with Qwen2.5-Omni-7B, $-0.04$ [$-0.39$, 0.32] with MiniCPM-o-2.6, and +0.10 [$-0.59$, 0.62] with Gemma~4 E4B. Table~\ref{tab:unknown} constructs references from one emotion of an answer, one full answer, or unions of two to four answers; with disjoint answer halves for decoding and reference construction, $\lambda=1$ retains at least 96.3\% of the best EW-F.
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l ccc}
+\toprule
+Size of the references & Groups & Rate & Retained (\%) \\
+\midrule
+One to two answers & 1.4--1.9 & 1 & 99.3 \\
+One emotion to two answers & 0.7--1.9 & 0.9 & 98.1 \\
+One to three answers & 1.4--2.2 & 1.25 & 97.0 \\
+One emotion to three answers & 0.7--2.2 & 1.1 & 97.0 \\
+One emotion to four answers & 0.7--2.4 & 1.25 & 94.6 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{Fixed rates when reference sizes lie in a range. Rate: smallest worst-case loss. Retained: lowest share of the best EW-F attained by $\lambda=1$ over all benchmarks and models.}
+\label{tab:unknown}
+\end{table}
+
+
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l cccc}
+\toprule
+& MER25 & MER26 & OV & EmoS \\
+\midrule
+\multicolumn{5}{l}{\emph{Qwen2.5-Omni-7B}} \\
+Pairs per clip and wheel & 1.72 & 1.13 & 1.44 & 1.65 \\
+Named together (\%) & 52.3 & 51.8 & 59.1 & 63.1 \\
+Both groups in the reference (\%) & 28.1 & 23.1 & 18.7 & 3.0 \\
+\quad pairs named together & 38.5 & 34.9 & 25.1 & 4.4 \\
+\quad other pairs & 16.7 & 10.3 & 9.5 & 0.7 \\
+Exactly one group in the reference (\%) & 50.6 & 52.6 & 53.2 & 50.1 \\
+\midrule
+\multicolumn{5}{l}{\emph{MiniCPM-o-2.6}} \\
+Pairs per clip and wheel & 1.81 & 1.37 & 1.56 & 2.29 \\
+Named together (\%) & 54.7 & 58.8 & 62.7 & 60.3 \\
+Both groups in the reference (\%) & 28.2 & 21.1 & 16.4 & 2.1 \\
+\quad pairs named together & 38.2 & 28.9 & 21.1 & 3.1 \\
+\quad other pairs & 16.0 & 9.9 & 8.5 & 0.6 \\
+Exactly one group in the reference (\%) & 51.4 & 55.1 & 54.3 & 45.1 \\
+\midrule
+\multicolumn{5}{l}{\emph{Gemma~4 E4B}} \\
+Pairs per clip and wheel & 1.24 & 0.94 & 1.20 & 1.34 \\
+Named together (\%) & 70.7 & 75.4 & 77.2 & 76.7 \\
+Both groups in the reference (\%) & 30.7 & 24.1 & 19.9 & 3.6 \\
+\quad pairs named together & 37.1 & 28.5 & 22.7 & 4.5 \\
+\quad other pairs & 15.2 & 10.5 & 10.6 & 0.9 \\
+Exactly one group in the reference (\%) & 50.9 & 56.1 & 53.3 & 50.3 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{Pairs of groups predicted by \balance{} on wheels on which the reference covers a group.}
+\label{tab:pairs}
+\end{table}
+
+\paragraph{Thinned references and annotator votes.}
+Tables~\ref{tab:thinned} and~\ref{tab:votes} support Figure~\ref{fig:number}d. Thinning MER2025-FG randomly retains at most $k$ distinct emotions per reference (identical mappings across all wheels count once); the best rate drops from 2.0 to 1.1 with Qwen2.5-Omni-7B, 2.0 to 0.8 with MiniCPM-o-2.6, and 3.0 to 1.4 with Gemma~4 E4B when groups per wheel decrease from 2.2 to 0.7. For EmoS-MELD, requiring one rather than two votes changes reference density on the same 1,931 clips with fixed sampled answers: increasing the threshold from one to two lowers the best rate from 1.25 to 0.8 for Qwen2.5-Omni-7B, from 1.1 to 0.8 for MiniCPM-o-2.6, and from 1.75 to 0.7 for Gemma~4 E4B. Requiring all three votes retains only 913 clips (best rates 0.8, 0.7, and 0.6), confounding density with clip selection. Moreover, sparser references can change which clips are evaluable on a wheel (Appendix~\ref{app:formulas}).
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l ccccc}
+\toprule
+& & & \multicolumn{3}{c}{EW-F relative to $\lambda=1$} \\
+\cmidrule(l){4-6}
+Emotions kept & Groups & Best $\lambda$ & Best $\lambda$ & $\lambda=1.5$ & $\lambda=2$ \\
+\midrule
+$k=1$ & 0.72 & 1.12 & +0.32 & $-$0.13 & $-$0.49 \\
+$k=2$ & 1.30 & 1.48 & +0.51 & +0.39 & +0.19 \\
+$k=3$ & 1.73 & 1.81 & +1.13 & +0.97 & +1.07 \\
+$k=4$ & 1.99 & 2.02 & +1.82 & +1.40 & +1.82 \\
+$k=5$ & 2.12 & 2.00 & +2.17 & +1.62 & +2.17 \\
+$k=6$ & 2.17 & 2.00 & +2.32 & +1.70 & +2.32 \\
+All & 2.19 & 2.00 & +2.38 & +1.73 & +2.38 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{MER2025-FG with thinned references (main backbone, mean of 20 draws).}
+\label{tab:thinned}
+\end{table}
+
+\begin{table}[ht!]
+\centering\small
+\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.25}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l ccc}
+\toprule
+Annotators required & $\ge1$ & $\ge2$ & 3 \\
+\midrule
+Clips with a reference & 1{,}931 & 1{,}931 & 913 \\
+Words per reference & 2.59 & 1.31 & 1.08 \\
+Groups per reference & 1.57 & 0.98 & 0.91 \\
+\midrule
+\multicolumn{4}{l}{\emph{Qwen2.5-Omni-7B}} \\
+Best rate $\lambda$ & 1.25 & 0.8 & 0.8 \\
+$\lambda=0.8$ minus $\lambda=1$ & \shortstack{$-$0.32\\[-1pt]{\scriptsize[$-$0.64, 0.01]}} & \shortstack{+0.45\\[-1pt]{\scriptsize[0.07, 0.82]}} & \shortstack{+0.70\\[-1pt]{\scriptsize[0.22, 1.19]}} \\
+$\lambda=1.5$ minus $\lambda=1$ & \shortstack{$-$0.15\\[-1pt]{\scriptsize[$-$0.59, 0.28]}} & \shortstack{$-$1.39\\[-1pt]{\scriptsize[$-$1.94, $-$0.85]}} & \shortstack{$-$2.35\\[-1pt]{\scriptsize[$-$3.12, $-$1.58]}} \\
+\textbf{\balance{}} minus \textsc{Clip-F} & \shortstack{+1.04\\[-1pt]{\scriptsize[0.60, 1.50]}} & \shortstack{+0.09\\[-1pt]{\scriptsize[$-$0.39, 0.60]}} & \shortstack{$-$0.15\\[-1pt]{\scriptsize[$-$0.80, 0.48]}} \\
+\midrule
+\multicolumn{4}{l}{\emph{MiniCPM-o-2.6}} \\
+Best rate $\lambda$ & 1.1 & 0.8 & 0.7 \\
+$\lambda=0.8$ minus $\lambda=1$ & \shortstack{$-$0.13\\[-1pt]{\scriptsize[$-$0.44, 0.18]}} & \shortstack{+0.41\\[-1pt]{\scriptsize[0.07, 0.76]}} & \shortstack{+0.87\\[-1pt]{\scriptsize[0.33, 1.43]}} \\
+$\lambda=1.5$ minus $\lambda=1$ & \shortstack{$-$0.42\\[-1pt]{\scriptsize[$-$0.84, $-$0.01]}} & \shortstack{$-$1.22\\[-1pt]{\scriptsize[$-$1.71, $-$0.71]}} & \shortstack{$-$1.72\\[-1pt]{\scriptsize[$-$2.44, $-$1.02]}} \\
+\textbf{\balance{}} minus \textsc{Clip-F} & \shortstack{+1.21\\[-1pt]{\scriptsize[0.75, 1.68]}} & \shortstack{+0.31\\[-1pt]{\scriptsize[$-$0.21, 0.85]}} & \shortstack{$-$0.16\\[-1pt]{\scriptsize[$-$0.92, 0.60]}} \\
+\midrule
+\multicolumn{4}{l}{\emph{Gemma~4 E4B}} \\
+Best rate $\lambda$ & 1.75 & 0.7 & 0.6 \\
+$\lambda=0.8$ minus $\lambda=1$ & \shortstack{$-$0.20\\[-1pt]{\scriptsize[$-$0.50, 0.11]}} & \shortstack{+0.31\\[-1pt]{\scriptsize[$-$0.04, 0.65]}} & \shortstack{+0.47\\[-1pt]{\scriptsize[$-$0.03, 0.96]}} \\
+$\lambda=1.5$ minus $\lambda=1$ & \shortstack{+0.77\\[-1pt]{\scriptsize[0.37, 1.18]}} & \shortstack{$-$0.16\\[-1pt]{\scriptsize[$-$0.64, 0.31]}} & \shortstack{$-$0.17\\[-1pt]{\scriptsize[$-$0.93, 0.62]}} \\
+\textbf{\balance{}} minus \textsc{Clip-F} & \shortstack{+0.87\\[-1pt]{\scriptsize[0.49, 1.25]}} & \shortstack{+0.32\\[-1pt]{\scriptsize[$-$0.09, 0.72]}} & \shortstack{+0.08\\[-1pt]{\scriptsize[$-$0.44, 0.59]}} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{EmoS-MELD by required annotator votes, with 95\% confidence intervals. The third column covers fewer clips.}
+\label{tab:votes}
+
+\end{table}
+
+\end{document}
