@@ -1,0 +1,126 @@
+"""Edits that add Gemma 4 E4B to the current paper (main.tex of 31/12/2026, sent by the user on 02/01/2027). Not applied to the user's file until approved.
+Usage: python gemma_items_main_2027-01-02.py IN.tex OUT.tex REFS.bib     (numbers: data/gemma_runs_v98.json, data/gemma_checks_v99.json; aggregate only)"""
+import json, os, re, sys
+import numpy as np
+H = os.path.dirname(os.path.abspath(__file__)); D = json.load(open(f"{H}/data/gemma_runs_v98.json")); K = json.load(open(f"{H}/data/gemma_checks_v99.json")); S = ("MER2025-FG", "MER2026-FG", "OV-MERD+"); E = "EmoS-MELD"; ALL = (*S, E)
+KEY = {"Greedy decoding": "GREEDY", "Top-$k$ voting": "TOPK", "Majority voting": "VOTE", "Group Top-$k$": "GROUP-TOPK", "Group majority": "GROUP-MAJ", "USC": "USC", "USC$^\\dagger$": "USCT", "LLM fusion": "FUSE", "MBR": "MBR", "\\textsc{Clip-F}": "CLIP-F", "\\textbf{\\balance{}} (ours)": "BALANCE",
+       "Agent-MER ($k$)": "KOFN*", "MultiMER ($\\tau$)": "THR*", "\\textsc{Clip-F} ($\\beta$)": "CFB", "\\textbf{\\balance{}} ($\\lambda$, ours)": "BALANCE-lambda*"}
+neg = lambda x: ("$-$" if x < 0 else "") + f"{abs(x):.2f}"  # noqa: E731
+
+
+def sub(t, a, b): assert t.count(a) == 1, (t.count(a), a[:90]); return t.replace(a, b)
+def span(t, lab, env): i = t.index(f"\\label{{{lab}}}"); a = t.rindex(f"\\begin{{{env}}}", 0, i); e = t.index(f"\\end{{{env}}}", i) + len(f"\\end{{{env}}}"); return a, e  # noqa: E302
+
+
+def gem(m):
+    R = [[D[s]["runs"][r]["ewf"][m] for s in S] for r in range(3)]; av = [np.mean(r) for r in R]
+    return dict(m=[*np.mean(R, 0), np.mean(av), D[E]["runs"][0]["ewf"][m]], sd=[*np.std(R, 0, ddof=1), np.std(av, ddof=1)], w=np.mean([D[s]["runs"][r]["words"][m] for s in S for r in range(3)]))
+
+
+G = {k: gem(v) for k, v in KEY.items()}; BL = [list(KEY)[:11], list(KEY)[11:]]
+
+
+def mark(n, c):
+    v = sorted({round(G[x]["m"][c], 2) for x in [b for b in BL if n in b][0]}, reverse=True); x = round(G[n]["m"][c], 2); s = f"{x:.2f}"
+    return f"\\textbf{{{s}}}" if x == v[0] else f"\\underline{{{s}}}" if x == v[1] else s
+
+
+def main_table(t):
+    """Table 1: three model blocks; SD and words move to tab:sd."""
+    rows = []
+    for l in t.split("\n"):
+        m = re.match(r"(\\rowcolor\{black!10\}\[4\.5pt\]\[4\.5pt\] )?\s*(Frequency|LLM|Utility)?\s*& (.*)\\\\\s*$", l)
+        if m and m[3].count("&") == 12: rows.append((bool(m[1]), m[2] or "", [x.strip() for x in m[3].split(" & ")]))
+    assert len(rows) == 15; no = lambda x: re.sub(r"\\sd\{[^}]*\}", "", x); B = "@{\\hspace{9pt}}"; n = 17  # noqa: E731
+    o = [f"\\begin{{tabular}}{{@{{\\hspace{{4.5pt}}}}llccccc{B}ccccc{B}ccccc@{{\\hspace{{4.5pt}}}}}}", "\\toprule", " & & \\multicolumn{5}{c}{Qwen2.5-Omni-7B} & \\multicolumn{5}{c}{MiniCPM-o-2.6} & \\multicolumn{5}{c}{Gemma~4 E4B}\\\\",
+         "\\cmidrule(lr{9pt}){3-7}\\cmidrule(lr{9pt}){8-12}\\cmidrule(l){13-17}", "Family & Decoder & " + " & ".join("MER25 & MER26 & OV & Avg. & EmoS" + x for x in ("", "$^\\ddagger$", "$^\\ddagger$")) + "\\\\", "\\midrule"]
+    for k, (ours, f, c) in enumerate(rows):
+        if k in (0, 11): o += (["\\midrule"] if k else []) + [f"\\multicolumn{{{n}}}{{@{{\\hspace{{4.5pt}}}}l}}{{\\textit{{{'Label-informed (one hyperparameter tuned on the evaluated benchmark)' if k else 'Label-free'}}}}}\\\\"]
+        o.append(("\\rowcolor{black!10}[4.5pt][4.5pt] " if ours else "") + " & ".join([f, c[0], *map(no, c[1:6]), *map(no, c[7:12]), *[mark(c[0], q) for q in range(5)]]) + "\\\\")
+    a = t.index("\\begin{tabular}"); e = t.index("\\end{tabular}") + 13; words = {r[2][0]: (r[2][6], r[2][12]) for r in rows}
+    return t[:a] + "\n".join(o + ["\\bottomrule", "\\end{tabular}"]) + t[e:], words
+
+
+def sd_table(t, words):
+    """tab:sd: full width, one block per model, with the words per prediction that leave Table 1."""
+    L = []; seen = []
+    for l in t.split("\n"):
+        m = re.match(r"(\\ours )?(.+?) & (.*) \\\\$", l)
+        if m and m[3].count("&") == 7:
+            q = [x for x in KEY if x.replace(" (ours)", "").replace(", ours", "") == m[2]]; assert len(q) == 1, m[2]; q = q[0]; seen.append(q); c = [x.strip() for x in m[3].split("&")]
+            L.append((m[1] or "") + " & ".join([m[2], *c[:4], words[q][0], *c[4:], words[q][1], *[f"{x:.2f}" for x in G[q]["sd"]], f"{G[q]['w']:.1f}"]) + " \\\\")
+        elif l.startswith("\\multicolumn{9}"): L.append(l.replace("{9}", "{16}", 1))
+        elif l.startswith("& \\multicolumn{4}{c}{Qwen"): L.append("& " + " & ".join(f"\\multicolumn{{5}}{{c}}{{{x}}}" for x in ("Qwen2.5-Omni-7B", "MiniCPM-o-2.6", "Gemma~4 E4B")) + " \\\\")
+        elif l.startswith("\\cmidrule(lr){2-5}"): L.append("\\cmidrule(lr){2-6}\\cmidrule(lr){7-11}\\cmidrule(lr){12-16}")
+        elif l.startswith("& MER25 & MER26 & OV & Avg."): L.append("& " + " & ".join(["MER25 & MER26 & OV & Avg. & Words"] * 3) + " \\\\")
+        else: L.append(l)
+    assert len(seen) == 15; t = "\n".join(L)
+    for a, b in (("\\begin{table}[!htb]", "\\begin{table*}[!htb]"), ("\\end{table}", "\\end{table*}"), ("{l cccc cccc}", "{l ccccc ccccc ccccc}"), ("\\caption{Standard deviations of the EW-F in Table~\\ref{tab:main} over three runs. ", "\\caption{Standard deviations of the EW-F in Table~\\ref{tab:main} over three runs, and words per prediction (mean over the open-vocabulary benchmarks). ")): t = sub(t, a, b)
+    return t
+
+
+def ci_table(t):
+    st = lambda v: f"\\shortstack{{{'+' if v[0] >= 0 else '$-$'}{abs(v[0]):.2f}\\\\[-1pt]{{\\scriptsize[{neg(v[1])}, {neg(v[2])}]}}}}"  # noqa: E731
+    for n, m in (("Greedy decoding", "GREEDY"), ("MBR", "MBR"), ("\\textsc{Clip-F}", "CLIP-F"), ("Agent-MER", "KOFN*"), ("MultiMER", "THR*")):
+        i = t.index("\n" + n + " & "); j = t.index(" \\\\[4pt]", i); t = t[:j] + "".join(" & " + st(D[s]["ci"]["BALANCE-" + m]) for s in S) + t[j:]
+    for a, b in (("{l ccc ccc}", "{l ccc ccc ccc}"), ("\\multicolumn{3}{c}{MiniCPM-o-2.6} \\\\", "\\multicolumn{3}{c}{MiniCPM-o-2.6} & \\multicolumn{3}{c}{Gemma~4 E4B} \\\\"), ("\\cmidrule(lr){5-7}", "\\cmidrule(lr){5-7}\\cmidrule(lr){8-10}"),
+                 ("& MER25 & MER26 & OV & MER25 & MER26 & OV \\\\", "& MER25 & MER26 & OV & MER25 & MER26 & OV & MER25 & MER26 & OV \\\\")): t = sub(t, a, b)
+    return t.replace("\\multicolumn{7}{l}", "\\multicolumn{10}{l}").replace("\\setlength{\\tabcolsep}{4pt}", "\\setlength{\\tabcolsep}{3pt}", 1)
+
+
+def gemma_table():
+    """Precision, recall, groups and EW-F of the utility-based decoders, as Table 3."""
+    L = []
+    for s, n in zip(ALL, ("MER25", "MER26", "OV", "EmoS")):
+        if L: L.append("\\midrule")
+        b = max(round(K[s]["level1"][m], 1) for m in ("MBR", "CLIP-F", "JMAX", "BALANCE"))
+        for j, (m, l) in enumerate((("MBR", "MBR"), ("CLIP-F", "\\textsc{Clip-F}"), ("JMAX", "$J^\\star$"), ("BALANCE", "\\textbf{\\balance{}}"))):
+            p, r, g, _ = K[s]["profile"][m]; e = K[s]["level1"][m]; x = f"{e:.1f}"; L.append(("\\ours " if m == "BALANCE" else "") + f"{'' if j else n} & {l} & {p:.1f} & {r:.1f} & {g:.2f} & " + (f"\\textbf{{{x}}}" if round(e, 1) == b else x) + " \\\\")
+    return "\n".join(["\\begin{table}[!htb]", "\\centering\\small", "\\setlength{\\tabcolsep}{5pt}", "\\begin{tabular}{ll cccc}", "\\toprule", "& Decoder & P & R & G & EW-F \\\\", "\\midrule", *L, "\\bottomrule", "\\end{tabular}",
+                      "\\caption{Prediction profiles with Gemma~4 E4B (mean of three runs; EmoS: one), as in Table~\\ref{tab:profile}.}", "\\label{tab:gemma}", "\\end{table}"])
+
+
+BIB = """@misc{gemmateam2026gemma4,
+  title         = {Gemma 4 Technical Report},
+  author        = {{Gemma Team}},
+  year          = {2026},
+  eprint        = {2607.02770},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL},
+  url           = {https://arxiv.org/abs/2607.02770}
+}
+"""
+TEXT = [  # (place, old, new)
+    ("Abstract", "Across three OV-MER benchmarks and two model families,", "Across three OV-MER benchmarks and three model families,"),
+    ("4.1", r"We use frozen Qwen2.5-Omni-7B \citep{xu2025qwenomni} and MiniCPM-o-2.6 \citep{yao2024minicpmv}, with $N,K,M$ fixed in preliminary experiments on MER2025-FG using Qwen2.5-Omni-3B.",
+     r"We use frozen Qwen2.5-Omni-7B \citep{xu2025qwenomni}, MiniCPM-o-2.6 \citep{yao2024minicpmv}, and Gemma~4 E4B \citep{gemmateam2026gemma4}, with $N,K,M$ fixed in preliminary experiments on MER2025-FG using Qwen2.5-Omni-3B. \S\ref{sec:ablation} and \S\ref{sec:analysis} focus on the first two."),
+    ("4.1", r"The six OV-MER gains over \textsc{Clip-F} survive Holm correction", r"All nine OV-MER gains over \textsc{Clip-F} survive Holm correction"),
+    ("4.2", r"on the three OV-MER benchmarks with both models (Table~\ref{tab:main}). Beyond average gains of 10.8 and 13.1 EW-F points over greedy decoding, it improves over MBR by 3.2--4.0 and \textsc{Clip-F} by 1.7 on average with the same sampled evidence; all six comparisons with each utility baseline are significant",
+     r"on the three OV-MER benchmarks with all three models (Table~\ref{tab:main}). Beyond average gains of 10.1--13.1 EW-F points over greedy decoding, it improves over MBR by 2.6--4.0 and \textsc{Clip-F} by 1.5--1.7 on average from the same answers; all nine comparisons with each utility baseline are significant"),
+    ("4.2", r"Per-clip F-scores are similar on OV-MER;", r"Per-clip F-scores are similar or higher on OV-MER;"),
+    ("4.2", r"\balance{} ranks first in seven of eight cases. Without tuning, it outperforms both tuned voting schemes on average with MiniCPM-o-2.6 and lies between them with Qwen2.5-Omni-7B. It approximately matches tuned \textsc{Clip-F} with MiniCPM but trails by 0.9 points with Qwen.",
+     r"\balance{} ranks first in 11 of 12 cases. Without tuning, it outperforms both tuned voting schemes on average with MiniCPM-o-2.6 and lies between them with the other two models. It approximately matches tuned \textsc{Clip-F} with MiniCPM but trails by 0.9 and 0.7 points with Qwen and Gemma."),
+    ("Figure 3", r"(three runs; EmoS-MELD with MiniCPM-o-2.6: one). (c) Finer level-2 groups and a smaller backbone (averages of the open-vocabulary benchmarks), and a short-answer prompt and trained models (OV-MERD+).",
+     r"(three runs; EmoS-MELD with MiniCPM-o-2.6 and Gemma~4: one). (c) Finer level-2 groups and a smaller backbone (open-vocabulary averages), a short-answer prompt, and trained models (OV-MERD+)."),
+    ("Table 1", r"Avg.\ ($\pm$SD) and Words (prediction size) cover the open-vocabulary benchmarks. $^\dagger$Text-only LLM.", r"Avg.: mean of the open-vocabulary benchmarks (standard deviations and prediction sizes: Table~\ref{tab:sd}). $^\dagger$Text-only LLM."),
+    ("4.3", "significant in all six OV-MER cases.\n", "significant in all six OV-MER cases.\nGemma~4 E4B shows the same gain (1.17 [0.92, 1.42];\nTable~\\ref{tab:gemma}).\n"),
+    ("4.3", "reference groups rather than increasing precision.\nWhether the advantage persists at matched prediction\nsizes is examined in \\S\\ref{sec:number}.", "reference groups rather than increasing precision.\n\\S\\ref{sec:number} examines whether the advantage\npersists at matched prediction sizes."),
+    ("A.2.1", "\\quad MiniCPM-o-2.6 & 2.95 & 2.84 & 2.88 & 3.11 \\\\\n", "\\quad MiniCPM-o-2.6 & 2.95 & 2.84 & 2.88 & 3.11 \\\\\n\\quad Gemma~4 E4B & " + " & ".join(f"{K[s]['words_per_answer'][0]:.2f}" for s in ALL) + " \\\\\n"),
+    ("A.2.2", r"in its own chat template, with at most 16 frames. For A+T", r"in its own chat template, with at most 16 frames. Gemma~4 E4B (\texttt{4ecc2ba}) also receives this input and prompt in its own chat template, with at most 32 frames and 30 seconds of audio, and generates at most 768 tokens per description. For A+T"),
+    ("A.2.2", r"Qwen2.5-Omni-7B, MiniCPM-o-2.6, and Qwen2.5-7B-Instruct use Apache~2.0", r"Qwen2.5-Omni-7B, MiniCPM-o-2.6, Gemma~4 E4B, and Qwen2.5-7B-Instruct use Apache~2.0"),
+    ("A.3.1", r"The six OV-MER gains over \textsc{Clip-F} remain", r"All nine OV-MER gains over \textsc{Clip-F} remain"),
+    ("A.3.1", r"by 0.12 [$-$0.09, 0.32] and 1.29 [1.02, 1.54] points.", r"by 0.12 [$-$0.09, 0.32], 1.29 [1.02, 1.54], and 0.35 [0.15, 0.54] points with Qwen2.5-Omni-7B, MiniCPM-o-2.6, and Gemma~4 E4B."),
+    ("A.3.2", r"\subsubsection{Smaller Backbone and Other Measures}", r"\subsubsection{Other Backbones and Measures}"),
+    ("A.3.2", r"On Qwen2.5-Omni-3B, \balance{} improves over MBR", r"With Gemma~4 E4B (Table~\ref{tab:gemma}), $J^\star$ improves over \textsc{Clip-F} on all four benchmarks, by 1.17 [0.92, 1.42] points on average on OV-MER and 0.47 [0.09, 0.83] on EmoS-MELD; equal weighting adds 0.32 [0.22, 0.42] on OV-MER. Level-2 gains average 1.3 points over MBR and 0.7 over \textsc{Clip-F} (first run); the intervals include zero on OV-MERD+ for both baselines and on MER2026-FG for \textsc{Clip-F}. Per-clip F-scores on OV-MER exceed those of MBR by 1.0--2.6 and of \textsc{Clip-F} by 0.3--1.5 points."
+     + "\n\n" + r"On Qwen2.5-Omni-3B, \balance{} improves over MBR"),
+    ("A.3.3", "\\ours \\textbf{\\balance{}} & \\textbf{65.56} & \\textbf{71.10} & \\textbf{63.78} \\\\\n", "\\ours \\textbf{\\balance{}} & \\textbf{65.56} & \\textbf{71.10} & \\textbf{63.78} \\\\\n\\midrule\n\\multicolumn{4}{l}{\\emph{Gemma~4 E4B}} \\\\\n"
+     + "".join(f"{l} & " + " & ".join((f"\\textbf{{{K['threshold (Kotte)'][s]['ewf'][m]:.2f}}}" if m == "BALANCE" else f"{K['threshold (Kotte)'][s]['ewf'][m]:.2f}") for s in S) + " \\\\\n" for l, m in (("Threshold on words", "WORD"), ("Threshold on groups", "GROUP"), ("\\ours \\textbf{\\balance{}}", "BALANCE")))),
+    ("A.3.6", r"The preferred rate is below one for this sparse benchmark (Table~\ref{tab:rates}).", r"The preferred rate is below one for this sparse benchmark (Table~\ref{tab:rates}). With Gemma~4 E4B (one run), \balance{} leads MBR by 0.75 [0.24, 1.25] and \textsc{Clip-F} by 0.32 [$-$0.09, 0.72] points, and trails $J^\star$ by 0.15 [$-$0.15, 0.46].")]
+
+if __name__ == "__main__":
+    t = open(sys.argv[1]).read(); a, e = span(t, "tab:main", "table*"); m, words = main_table(t[a:e]); t = t[:a] + m + t[e:]
+    for _, x, y in TEXT: t = sub(t, x, y)
+    a, e = span(t, "tab:sd", "table"); t = t[:a] + sd_table(t[a:e], words) + t[e:]; a, e = span(t, "tab:ci", "table*"); t = t[:a] + ci_table(t[a:e]) + t[e:]
+    a, e = span(t, "tab:main3b", "table"); t = t[:a] + gemma_table() + "\n\n" + t[a:]; open(sys.argv[2], "w").write(t)
+    b = open(sys.argv[3]).read()
+    if "gemmateam2026gemma4" not in b: open(sys.argv[3], "w").write(b.rstrip() + "\n\n" + BIB)
