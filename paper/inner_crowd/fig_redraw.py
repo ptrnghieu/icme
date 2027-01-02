@@ -95,11 +95,17 @@ def ring(P, x, y, R, spec, names, lw):
         elif k: P.text(x + .62 * R * np.cos(u), y + .62 * R * np.sin(u) - 2.2, str(v), 7.6, "center", color=col, weight="bold")
 
 
-def method(out, case):
+def method(out, case, frames=None):
     P = Page(456, 158); d = json.load(open(case)) if case else DUMMY; c = P.c; arrow = lambda x0, y0, x1, y1: (c.plot([x0, x1], [y0, y1], color=DK, lw=.9, solid_capstyle="butt", zorder=4), c.add_patch(Polygon([(x1 - 2.4, y1 + 1.2), (x1, y1), (x1 - 2.4, y1 - 1.2)] if y0 == y1 else [(x1 + 1.2, y1 + 2.4), (x1, y1), (x1 - 1.2, y1 + 2.4)], fc=DK, ec=DK, lw=.9, zorder=4)))  # noqa: E731
     # (a) clip, model, answers
     for i in range(3): c.add_patch(Rectangle((1 + 5 * i, 125 - 6 * i), 36, 27, fc="white", ec=DK, lw=.8, zorder=2 + i))
-    c.add_patch(Polygon([(25, 120.5), (25, 132.5), (35.5, 126.5)], fc=NV, ec="none", zorder=5))
+    if frames:  # real frames of the clip (never committed): 4:3 crop around the speaker, above the burnt-in subtitle
+        for i, k in enumerate((4, 3, 2)):
+            im = plt.imread(f"{frames}/f{k}.jpg"); h = im.shape[0]; u = h / 360; im = im[int(6 * u):int(300 * u), int(96 * u):int(488 * u)]
+            c.imshow(im, extent=(1 + 5 * i, 37 + 5 * i, 125 - 6 * i, 152 - 6 * i), aspect="auto", interpolation="none", zorder=2.5 + i)
+            c.add_patch(Rectangle((1 + 5 * i, 125 - 6 * i), 36, 27, fc="none", ec=DK, lw=.8, zorder=2.6 + i))
+        c.set(xlim=(0, P.w), ylim=(0, P.h))
+    else: c.add_patch(Polygon([(25, 120.5), (25, 132.5), (35.5, 126.5)], fc=NV, ec="none", zorder=5))  # noqa: E701
     for i, v in enumerate((2, 5, 9, 4, 10, 7, 3, 8, 11, 6, 3, 9, 5, 2)): c.plot([9.5 + 2.2 * i] * 2, [102 - v / 2, 102 + v / 2], color=NV, lw=1, solid_capstyle="projecting")
     L, ln = d["sub"].split(), [""]
     for w in L: ln = ln + [w] if ln[-1] and width(ln[-1] + " " + w, 8, style="italic") > 36 else ln[:-1] + [(ln[-1] + " " + w).strip()]
@@ -168,4 +174,4 @@ def coverage(out):
 
 
 if __name__ == "__main__":
-    OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True); teaser(OUT); method(OUT, sys.argv[2] if len(sys.argv) > 2 else None); ncurve(OUT); coverage(OUT)
+    OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True); teaser(OUT); method(OUT, *(sys.argv[2:4] or [None])); ncurve(OUT); coverage(OUT)
