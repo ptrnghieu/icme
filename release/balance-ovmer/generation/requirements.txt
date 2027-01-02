@@ -1,0 +1,10 @@
+# Python 3.12, two GPUs with 16 GB each (the paper used NVIDIA T4); ffmpeg must be installed
+vllm==0.34.0
+qwen-omni-utils==0.0.9
+librosa
+soundfile
+audioread
+av
+decord
+torchcodec
+huggingface_hub

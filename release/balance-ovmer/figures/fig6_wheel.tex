@@ -1,0 +1,35 @@
+% Figure 6: how EW-F scores a prediction. (a) Groups of wheel 1 with two example words each; (b) a made-up prediction and reference.
+% Positions in bp on a page of 224 x 137. Build: pdflatex fig6_wheel.tex
+\documentclass[border=0pt]{standalone}
+\usepackage[T1]{fontenc}\usepackage{times}\usepackage{tikz}
+\definecolor{ink}{HTML}{333333}\definecolor{navy}{HTML}{2F4B6E}\definecolor{red}{HTML}{A8505A}\definecolor{gold}{HTML}{A8751F}
+\definecolor{fred}{RGB}{224,170,169}\definecolor{fblue}{RGB}{158,179,207}\definecolor{fgold}{RGB}{235,207,155}
+\newcommand{\sz}[1]{\fontsize{#1bp}{#1bp}\selectfont}
+\font\mi=cmmi8 at 8.22bp \font\mis=cmmi5 at 5.75bp \font\mr=cmr8 at 8.22bp
+\newcommand{\hY}{\rlap{\kern1.4bp\raise2.1bp\hbox{\mr\char94}}\hbox{\mi Y}}
+\newcommand{\Fw}{{\mi F}\kern0bp\lower1bp\hbox{\mis w}}
+\begin{document}%
+\begin{tikzpicture}[x=1bp,y=1bp,every node/.style={inner sep=0,outer sep=0,anchor=base}]
+\useasboundingbox (0,0) rectangle (224,137);
+\node[anchor=base west] at (1.9,126.9) {\sz{8.76}\textbf{(a)} Groups on wheel 1};
+\node[anchor=base west] at (123.2,126.9) {\sz{8.76}\textbf{(b)} Scoring a prediction};
+% ---- wheel: group / angle / two words / fill / x of the group, x of the two words, y
+\foreach \g/\a/\u/\v/\c/\x/\xu/\xv/\y in {happy/120/joyful/proud/white/39.25/39.25/39.25/98.5, surprised/60/amazed/confused/white/75.8/75.8/75.8/98.5, scared/0/anxious/worried/fred/91/91.6/92.15/66.9,
+    sad/-60/lonely/hurt/fblue/75.55/76.5/76.15/35.2, disgusted/-120/appalled/nauseated/white/38.25/39.2/38.2/35.2, mad/180/annoyed/furious/fgold/23.75/23.25/24.05/66.9}{
+  \filldraw[fill=\c,draw=ink,line width=.6bp] (57.74,60.79) -- +(\a-30:55.28) arc (\a-30:\a+30:55.28) -- cycle;
+  \node at (\x,\y) {\sz{7.67}\bfseries \g}; \node[text=ink] at (\xu,\y-8.5) {\sz{7.67}\u}; \node[text=ink] at (\xv,\y-16.5) {\sz{7.67}\v};}
+% ---- example: x0 / y0 / x1 / word / fill / edge
+\foreach \x/\y/\z/\w/\c/\e in {131.71/108.13/162.17/anxious/fred/red, 164.18/108.13/193.39/worried/fred/red, 131.73/94.6/165.12/annoyed/fgold/gold,
+    131.73/80.35/163.02/nervous/fred/red, 165.02/80.35/189.23/lonely/fblue/navy}{
+  \filldraw[fill=\c,draw=\e,line width=.5bp,rounded corners=1.5bp] (\x,\y) rectangle (\z,\y+11.4);
+  \node at ({(\x+\z)/2-.25},\y+2.5) {\sz{8.22}\w};}
+\node[anchor=base west] at (122,110.8) {\hY}; \node[anchor=base west] at (122,83) {\mi Y};
+\draw[ink,line width=.6bp] (123.2,75) -- (219.1,75) (123.2,35.3) -- (219.1,35.3);
+\node[anchor=base west] at (123.2,63.7) {\sz{8.22}{\mi G}(\hY\kern2bp) = \{scared, mad\}};
+\node[anchor=base west] at (123.2,53) {\sz{8.22}{\mi G}({\mi Y}\kern2bp) = \{scared, sad\}};
+\node[anchor=base west] at (123.2,42.2) {\sz{8.22}{\mi P}\kern1.2bp{} = 1/2, {\mi R} = 1/2};
+\node[anchor=base west] at (123.2,24.6) {\sz{8.22}\Fw\kern.6bp{} from mean {\mi P}\kern1.2bp{} and {\mi R}};
+\node[anchor=base west] at (123.2,16.1) {\sz{8.22}over the clips; EW-F =};
+\node[anchor=base west] at (123.2,7.6) {\sz{8.22}mean of \Fw\kern.6bp{} over 5 wheels};
+\end{tikzpicture}%
+\end{document}

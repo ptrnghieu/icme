@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+# third-party files and data, see data/
+/data/external/
+/data/clips/
+/media/
+/references/
+/runs/
+/work/
+/demo/references/
+/figures/pdf/

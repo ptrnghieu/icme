@@ -1,0 +1,69 @@
+{
+ "about": "Mean wall-clock and GPU seconds per clip on 48 OV-MERD+ clips, two T4 GPUs, one clip per request, prefix cache cleared between clips (generation/latency.py).",
+ "omni7b": {
+  "seconds": {
+   "greedy": 13.96,
+   "top_k": 22.131,
+   "majority": 22.131,
+   "mbr": 23.226,
+   "clip_f": 22.095,
+   "balance, N = 4": 18.297,
+   "balance, N = 8": 19.674,
+   "balance, N = 16": 22.094,
+   "usc_text": 24.425,
+   "usc": 29.367,
+   "fusion": 22.53
+  },
+  "gpu_seconds": {
+   "greedy": 26.831,
+   "top_k": 43.091,
+   "majority": 43.091,
+   "mbr": 45.358,
+   "clip_f": 43.091,
+   "balance, N = 4": 35.505,
+   "balance, N = 8": 38.254,
+   "balance, N = 16": 43.091,
+   "usc_text": 47.762,
+   "usc": 57.645,
+   "fusion": 43.98
+  }
+ },
+ "minicpmo": {
+  "seconds": {
+   "greedy": 9.537,
+   "top_k": 17.622,
+   "majority": 17.622,
+   "mbr": 18.287,
+   "clip_f": 17.586,
+   "balance, N = 4": 13.099,
+   "balance, N = 8": 15.996,
+   "balance, N = 16": 17.592,
+   "usc_text": 19.688,
+   "usc": 19.971
+  },
+  "gpu_seconds": {
+   "greedy": 17.962,
+   "top_k": 34.049,
+   "majority": 34.049,
+   "mbr": 35.456,
+   "clip_f": 34.049,
+   "balance, N = 4": 25.08,
+   "balance, N = 8": 30.869,
+   "balance, N = 16": 34.049,
+   "usc_text": 38.264,
+   "usc": 38.828
+  }
+ },
+ "short_answers": {
+  "seconds": {
+   "affectgpt_rl": 7.75,
+   "greedy": 6.34,
+   "balance, N = 16": 8.93
+  },
+  "gpu_seconds": {
+   "affectgpt_rl": 4.07,
+   "greedy": 11.55,
+   "balance, N = 16": 16.71
+  }
+ }
+}
