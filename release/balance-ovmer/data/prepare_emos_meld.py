@@ -12,10 +12,10 @@ import argparse
 import io
 import json
 import subprocess
-import urllib.request
 from pathlib import Path
 
 import pandas as pd
+from download import fetch
 
 EMOS = "https://raw.githubusercontent.com/NLP2CT/EmoS/4fd2d8cf287ac28282d7c5525738647b404d4a75/datasets/data-final/English/goemotion/goemotion_soft_labels_{}.xlsx"
 MELD = "https://huggingface.co/datasets/declare-lab/MELD/resolve/main/MELD.Raw.tar.gz"
@@ -23,10 +23,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def annotations():
-    parts = [
-        pd.read_excel(io.BytesIO(urllib.request.urlopen(EMOS.format(s), timeout=60).read()))
-        for s in ("first3000", "last2000")
-    ]
+    parts = [pd.read_excel(io.BytesIO(fetch(EMOS.format(s)))) for s in ("first3000", "last2000")]
     table = pd.concat(parts, ignore_index=True)
     columns = [
         c
