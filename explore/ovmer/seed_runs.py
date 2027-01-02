@@ -13,6 +13,7 @@ Parts
   G4_A, G4_B, G4_D  Gemma 4 E4B, run 1 (seed 1000), on MER2025-FG, OV-MERD+, MER2026-FG: 16 sampled answers + greedy, extraction (notebooks 44;
       plan: ideas/F1_gemma4_plan_2026-12-27.md); G4r2_A, G4r2_D, G4r3_A, G4r3_D and G4r23_B (both runs): seeds 2000 and 3000;
       G4_C1, G4_C2: run 1 on the two halves of EmoS-MELD (open data, no gated access). Items, subtitles, labels and example answers stay out of the output folder and the log.
+  F1_C, F2_C  the same two fusion jobs on EmoS-MELD (notebooks 46)
   G4T1, G4T2, G4T3, G4T_C  LLM fusion and USC-text (Qwen2.5-7B-Instruct, text only) on the stored Gemma answers of runs 1 to 3 (three benchmarks) and
       of run 1 on EmoS-MELD; G4S1, G4S2, G4S3, G4S_C  USC-self: Gemma 4 E4B selects one of its 16 answers with the same video and audio (notebooks 45).
       Input of both: the private dataset fusion_input_gemma (desc_G4r*_*.jsonl, items_G4text.jsonl).
@@ -90,7 +91,9 @@ PARTS = {**_mc("r2", 2000), **_mc("r3", 3000),
          "G4T_C": dict(fusion={"G4r1": "desc_G4r1_{}.jsonl"}, fsets="C", kinds=("fuse", "usc_text"), text_items="items_G4text.jsonl", quiet=True),
          **{f"G4S{x}": _g4s(s, r) for x, s, r in (("1", "ABD", 1), ("2", "ABD", 2), ("3", "ABD", 3), ("_C", "C", 1))},
          "F1": dict(fusion={"O7r2": "desc_O7r2_{}.jsonl", "O7r3": "desc_O7r3_{}.jsonl"}),
-         "F2": dict(fusion={"MCr1": "desc_MCavt_{}.jsonl"})}
+         "F2": dict(fusion={"MCr1": "desc_MCavt_{}.jsonl"}),
+         "F2_C": dict(fusion={"MCr1": "desc_MCavt_{}.jsonl"}, fsets="C", quiet=True),
+         "F1_C": dict(fusion={"O7r2": "desc_O7r2_{}.jsonl", "O7r3": "desc_O7r3_{}.jsonl"}, fsets="C", quiet=True)}
 REF_GAP, REF_DELTA = 1.0, 0.5  # gate of USC with Gemma itself: clear cases of the reference, and the largest median difference in log-probability
 FUSE_SETS = "ABD"  # the three benchmarks of the paper
 FUSE_INPUT = {  # file: clips, fingerprint of the clip keys and the 16 answers (the runs scored for the paper)
@@ -301,7 +304,7 @@ def stored_answers(J, template, sets):
     for f in files:
         n, fp = fp_descs(f"{d}/{f}"); print(f"{f}: {n} clips, fingerprint {fp}", flush=True)
         if (n, fp) != FUSE_INPUT[f]:
-            raise SystemExit(f"Thiếu hoặc sai input {f} (cần {FUSE_INPUT[f][0]} clip): gắn dataset {'fusion_input_gemma' if 'G4' in f else 'fusion_input'} vào notebook, rồi chạy lại.")
+            raise SystemExit(f"Thiếu hoặc sai input {f} (cần {FUSE_INPUT[f][0]} clip): gắn dataset {'fusion_input_gemma' if 'G4' in f else 'fusion_input_emos' if f.endswith('_C.jsonl') else 'fusion_input'} vào notebook, rồi chạy lại.")
     return ",".join(f"{d}/{f}" for f in files)
 
 
