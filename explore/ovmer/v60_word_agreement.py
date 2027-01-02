@@ -27,6 +27,6 @@ def run(r):
 
 
 if __name__ == "__main__":
-    spec = [r for r in json.load(open(SPEC)) if r[0].startswith(("7B/", "MC/", "3B/"))]
+    spec = [r for r in json.load(open(SPEC)) if r[0].startswith(("7B/", "MC/", "3B/", "G4/"))]
     with Pool(4) as p: out = dict(p.map(run, spec, chunksize=1))
     json.dump(out, open(OUT, "w"), indent=0); [print(k, v) for k, v in sorted(out.items())]

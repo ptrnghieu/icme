@@ -12,7 +12,7 @@ def stats(E, one):  # E: [benchmark, rate]
     h = E.mean(0); a = h.max() - h[one]; t = []
     for i in range(4): o = np.delete(E, i, 0).mean(0); t.append(E[i, int(o.argmax())] - E[i, one])
     return a, np.array(t), int(h.argmax()), [int(np.delete(E, i, 0).mean(0).argmax()) for i in range(4)]
-for bb, runs in (("7B", (1, 2, 3)), ("MC", (1,)), ("3B", (1,))):
+for bb, runs in (("7B", (1, 2, 3)), ("MC", (1,)), ("3B", (1,)), ("G4", (1,))):
     if len(sys.argv) > 2 and bb != sys.argv[2]: continue
     Z = [[], [], [], []]; grid = None
     for i, d in enumerate(DS):
